@@ -1,15 +1,17 @@
 import SwiftUI
 
 struct EditMovementExampleView: View {
+  let onFinish: () -> Void
   let originalAmount: String
   let credit: Bool
   @State private var description: String
   @State private var amount: String
   @State private var showingExample = false
 
-  init(title: String, amount: String, credit: Bool) {
+  init(title: String, amount: String, credit: Bool, onFinish: @escaping () -> Void = {}) {
     self.originalAmount = amount
     self.credit = credit
+    self.onFinish = onFinish
     _description = State(initialValue: title)
     _amount = State(initialValue: String(amount.filter { ("0"..."9").contains($0) }))
   }
@@ -75,7 +77,7 @@ struct EditMovementExampleView: View {
     .navigationTitle("Editar movimiento")
     .navigationBarTitleDisplayMode(.inline)
     .alert("Ejemplo de corrección", isPresented: $showingExample) {
-      Button("Entendido", role: .cancel) {}
+      Button("Entendido") { onFinish() }
     } message: {
       Text(
         "Original: \(originalAmount)\n"

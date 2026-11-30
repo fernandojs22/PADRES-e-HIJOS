@@ -111,6 +111,18 @@ una recompensa genera automáticamente un crédito.
   invitaciones y su aceptación en CloudKit son independientes de pertenecer al
   grupo de Apple. No exigir que el usuario cree otra familia en la app; la app
   podrá necesitar una agrupación interna y una vinculación explícita.
+- Flujo propuesto de bienvenida: ofrecer «Comenzar como administrador» y
+  «Tengo una invitación». Para vincular integrantes, evaluar una invitación
+  privada mediante el sistema de compartir de Apple, con un enlace enviado por
+  Mensajes o correo y aceptado por la cuenta autorizada. Preferir que el enlace
+  facilite la incorporación sin pedir el correo del administrador; un código
+  manual es una alternativa por diseñar, no una función automática de CloudKit.
+  El nombre o apodo identifica visualmente a la persona y no sustituye su
+  identidad. El sistema de Apple podrá gestionar la selección del destinatario
+  sin solicitar datos adicionales innecesarios. Validar el recorrido al instalar
+  la app después de recibir el enlace y los requisitos de cuentas infantiles.
+  Esta es una propuesta pendiente de prueba técnica y no implica que el envío,
+  la aceptación ni la autorización estén implementados o garantizados.
 - Autorización: la interfaz no es un control de seguridad. Cada operación
   sensible requiere autorización del lado de confianza antes de escribirse.
   CloudKit desde el cliente no sustituye una política de roles de grano fino.
@@ -204,8 +216,14 @@ app cuando el creador haya elegido una opción.
   español, con claridad profesional y nivel intermedio, qué cambió, por qué,
   los fragmentos de código relevantes, su funcionamiento, pruebas y límites.
   Incluir pantallas cuando aporten valor y distinguir mockups de capturas reales.
-  Al inicio, mostrar un árbol visual limitado al proyecto de Xcode y un mapa con
-  la función de cada elemento relevante. Identificar cada explicación y bloque
+  Al inicio, incluir una sección «Cambios solicitados y aplicados» que interprete
+  y reformule con claridad lo pedido y realizado, sin copiar literalmente el
+  mensaje original ni sus posibles errores. Distinguir cualquier solicitud que
+  no se haya aplicado y explicar su estado. Después, mostrar un árbol visual
+  limitado al proyecto de Xcode. En el árbol, indicar junto al nombre de cada
+  archivo o carpeta relevante una descripción breve de su función, como en el
+  PDF 33. Incluir también un mapa con la función de cada elemento relevante.
+  Identificar cada explicación y bloque
   de código con su ruta de proyecto,
   en un tamaño de letra discretamente menor que el texto principal.
   No generar un PDF cuando el único cambio sea crear una imagen.
@@ -222,6 +240,9 @@ app cuando el creador haya elegido una opción.
   interfaz se localiza y se mantiene en español dominicano como primer idioma.
 - Diseñar para Dynamic Type, VoiceOver, contraste suficiente y entradas de
   importes accesibles.
+- Tras completar un proceso y cerrar su mensaje de resultado, regresar a la
+  pantalla anterior. En operaciones reales, hacerlo solo después de confirmar
+  el resultado; conservar la pantalla y explicar errores o estados pendientes.
 - Escribir pruebas para el cálculo de saldo, aislamiento de familia/alcancía,
   permisos de rol, idempotencia y movimientos compensatorios antes de integrar
   CloudKit.

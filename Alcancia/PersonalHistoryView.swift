@@ -1,0 +1,69 @@
+import SwiftUI
+
+struct PersonalHistoryView: View {
+  var body: some View {
+    Form {
+      Section {
+        Label {
+          VStack(alignment: .leading, spacing: 4) {
+            Text("Tus movimientos").font(.headline)
+            Text("Depósitos y gastos de tu alcancía.")
+              .font(.subheadline)
+              .foregroundStyle(.secondary)
+          }
+        } icon: {
+          Image(systemName: "clock.arrow.circlepath")
+            .font(.title2)
+            .foregroundStyle(.blue)
+            .padding(12)
+            .background(.blue.opacity(0.12), in: Circle())
+            .accessibilityHidden(true)
+        }
+      }
+
+      Section("Hoy · ejemplo") {
+        historyRow(
+          "Aporte familiar", amount: "+ $ 150", symbol: "arrow.down.circle.fill", credit: true)
+      }
+      Section("Ayer · ejemplo") {
+        historyRow("Gasto manual", amount: "− $ 80", symbol: "bag.fill", credit: false)
+      }
+      Section {
+        Text("Estos movimientos son ejemplos y todavía no se guardan.")
+          .font(.footnote)
+          .foregroundStyle(.secondary)
+      }
+    }
+    .scrollContentBackground(.hidden)
+    .background(Color(red: 0.99, green: 0.97, blue: 0.95))
+    .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
+    .navigationTitle("Mi historial")
+    .navigationBarTitleDisplayMode(.inline)
+  }
+
+  private func historyRow(_ title: String, amount: String, symbol: String, credit: Bool)
+    -> some View
+  {
+    HStack(spacing: 12) {
+      Image(systemName: symbol)
+        .font(.title2)
+        .foregroundStyle(credit ? .green : .orange)
+        .frame(width: 44, height: 44)
+        .background(credit ? Color.green.opacity(0.12) : Color.orange.opacity(0.12), in: Circle())
+        .accessibilityHidden(true)
+      Text(title).font(.headline)
+      Spacer(minLength: 8)
+      Text(amount)
+        .font(.headline)
+        .foregroundStyle(credit ? Color.green : Color.primary)
+    }
+    .padding(.vertical, 6)
+    .accessibilityElement(children: .combine)
+  }
+}
+
+struct PersonalHistoryView_Previews: PreviewProvider {
+  static var previews: some View {
+    NavigationStack { PersonalHistoryView() }
+  }
+}

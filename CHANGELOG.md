@@ -2,6 +2,39 @@
 
 ## Sin publicar
 
+- El perfil de cada rol se abre al tocar su avatar en la pantalla principal.
+
+- Añadido un perfil de ejemplo para ambos roles con nombre, avatar y salida de demostración.
+
+- Añadido un formulario de ejemplo para crear una meta con nombre, monto y fecha opcional.
+
+- Añadidos ejemplos de estados de sincronización accesibles para ambos roles.
+
+- El detalle permite simular la finalización de una meta alcanzada sin descontar saldo.
+
+- La meta de ejemplo permite consultar su detalle y probar la edición temporal.
+
+- La meta de ejemplo muestra un plan semanal ilustrativo.
+
+- La pestaña Metas muestra ejemplos activos y completados y un acceso a crear metas.
+
+- El miembro puede consultar un historial personal de ejemplo.
+
+- El nombre visible de la aplicación pasa a ser «Cofre de Sueños».
+
+- La bienvenida muestra el cofre sin fondo y al 125 % de su tamaño anterior.
+
+- La bienvenida muestra el cofre azul aprobado y un fondo azul claro.
+
+- Añadida una vista previa de bienvenida con los caminos de administrador e
+  invitación, accesible desde la selección de roles de demostración.
+- La edición de movimientos vuelve al historial; el detalle de alcancía abre
+  el historial filtrado y las invitaciones de ejemplo se pueden eliminar.
+- El botón de invitación usa «Enviar invitación» y aclara que es demostrativo.
+- Al cerrar los avisos de finalización de ejemplo, la aplicación vuelve a la
+  pantalla anterior del proceso.
+- La vista del miembro permite abrir un formulario de gasto de ejemplo para
+  su propia alcancía, sin seleccionar otro integrante.
 - La edición de depósitos usa la misma lista de conceptos que «Agregar dinero»;
   los gastos mantienen una descripción libre.
 - El detalle de movimientos ofrece opciones demostrativas para editar y

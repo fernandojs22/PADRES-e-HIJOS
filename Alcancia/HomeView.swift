@@ -12,21 +12,17 @@ private enum Palette {
 
 struct HomeView: View {
   let role: AppRole
+  var onExit: () -> Void = {}
 
   var body: some View {
     TabView {
-      NavigationStack { DashboardView(role: role) }
+      NavigationStack { DashboardView(role: role, onExit: onExit) }
         .tabItem { Label("Inicio", systemImage: "house") }
       NavigationStack {
         if role == .administrator {
           PiggyBankListView()
         } else {
-          ContentUnavailableView(
-            "Mis metas",
-            systemImage: "star",
-            description: Text("Esta sección estará disponible próximamente.")
-          )
-          .navigationTitle("Metas")
+          SavingsGoalsView()
         }
       }
       .tabItem { Label(role == .administrator ? "Alcancías" : "Metas", systemImage: "star") }
@@ -109,22 +105,42 @@ private struct PiggyBankListView: View {
     .foregroundStyle(Palette.ink)
     .navigationTitle("Alcancías")
     .navigationBarTitleDisplayMode(.inline)
-    .navigationDestination(isPresented: $showingCreate) {
-      CreatePiggyBankView()
+    .sheet(isPresented: $showingCreate) {
+      NavigationStack {
+        CreatePiggyBankView { showingCreate = false }
+          .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+              Button("Cerrar") { showingCreate = false }
+            }
+          }
+      }
     }
-    .navigationDestination(isPresented: $showingInvite) {
-      InviteMemberView()
+    .sheet(isPresented: $showingInvite) {
+      NavigationStack {
+        InviteMemberView { showingInvite = false }
+          .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+              Button("Cerrar") { showingInvite = false }
+            }
+          }
+      }
     }
   }
 }
 
 private struct DashboardView: View {
   let role: AppRole
-  @State private var showingPlaceholder = false
+  let onExit: () -> Void
 
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 24) {
+        NavigationLink {
+          SyncStatusExampleView()
+        } label: {
+          Label("Ver ejemplos de sincronización", systemImage: "icloud")
+            .font(.subheadline.weight(.semibold))
+        }
         if role == .administrator { administratorContent } else { memberContent }
       }
       .frame(maxWidth: 600, alignment: .leading)
@@ -138,13 +154,6 @@ private struct DashboardView: View {
         Text("Datos de ejemplo").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
       }
     }
-    .alert("Próximamente", isPresented: $showingPlaceholder) {
-      Button("Entendido", role: .cancel) {}
-    } message: {
-      Text(
-        "Esta función estará disponible en una próxima etapa. Los datos mostrados son ejemplos."
-      )
-    }
   }
 
   private var administratorContent: some View {
@@ -153,7 +162,14 @@ private struct DashboardView: View {
         Text("Buenas tardes, Fernando")
           .font(.largeTitle.bold())
           .frame(maxWidth: .infinity, alignment: .leading)
-        AdministratorAvatarView()
+        NavigationLink {
+          ProfileExampleView(role: role, onExit: onExit)
+        } label: {
+          AdministratorAvatarView()
+            .accessibilityHidden(true)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Abrir perfil de Fernando")
       }
       SectionTitle(title: "Tus alcancías")
       ScrollView(.horizontal) {
@@ -226,13 +242,19 @@ private struct DashboardView: View {
           Text("Tu alcancía").font(.title3).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        Image("Xavier")
-          .resizable()
-          .scaledToFit()
-          .frame(width: 56, height: 56)
-          .background(Color.purple.opacity(0.13), in: Circle())
-          .clipShape(Circle())
-          .accessibilityHidden(true)
+        NavigationLink {
+          ProfileExampleView(role: role, onExit: onExit)
+        } label: {
+          Image("Xavier")
+            .resizable()
+            .scaledToFit()
+            .frame(width: 56, height: 56)
+            .background(Color.purple.opacity(0.13), in: Circle())
+            .clipShape(Circle())
+            .accessibilityHidden(true)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Abrir perfil de Xavier")
       }
       HStack {
         VStack(alignment: .leading, spacing: 8) {
@@ -245,7 +267,14 @@ private struct DashboardView: View {
       }
       .padding(20).frame(maxWidth: .infinity, alignment: .leading)
       .background(Palette.mint, in: RoundedRectangle(cornerRadius: 24))
-      actionButton("Registrar gasto", symbol: "pencil", color: Palette.coral)
+      NavigationLink {
+        RegisterExpenseView(member: .xavier)
+      } label: {
+        Label("Registrar gasto", systemImage: "pencil")
+          .font(.headline).foregroundStyle(.white)
+          .frame(maxWidth: .infinity).padding(18)
+          .background(Palette.coral, in: RoundedRectangle(cornerRadius: 18))
+      }
       SectionTitle(title: "Mi meta")
       HStack(spacing: 14) {
         Image("Skate").resizable().scaledToFit().frame(width: 76, height: 76)
@@ -277,18 +306,18 @@ private struct DashboardView: View {
           credit: false
         )
       }.cardStyle()
+      NavigationLink {
+        PersonalHistoryView()
+      } label: {
+        Label("Ver historial personal", systemImage: "clock.arrow.circlepath")
+          .font(.headline)
+          .frame(maxWidth: .infinity)
+          .padding(16)
+          .background(Color.blue.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
+      }
     }
   }
 
-  private func actionButton(_ title: String, symbol: String, color: Color) -> some View {
-    Button {
-      showingPlaceholder = true
-    } label: {
-      Label(title, systemImage: symbol).font(.headline).foregroundStyle(.white)
-        .frame(maxWidth: .infinity).padding(18)
-        .background(color, in: RoundedRectangle(cornerRadius: 18))
-    }
-  }
 }
 
 private struct SectionTitle: View {

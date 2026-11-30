@@ -1,6 +1,24 @@
 import SwiftUI
 
 struct InvitationStatusView: View {
+  @Environment(\.dismiss) private var dismiss
+  @State private var selectedInvitation: InvitationExample?
+  @State private var showingDeleteConfirmation = false
+  @State private var invitations: [InvitationExample] = [
+    InvitationExample(
+      id: 1, name: "María", status: "Pendiente", detail: "Todavía no ha sido aceptada.",
+      symbol: "clock.fill", color: .orange
+    ),
+    InvitationExample(
+      id: 2, name: "Alex", status: "Aceptada", detail: "La persona aceptó la invitación.",
+      symbol: "checkmark.circle.fill", color: .green
+    ),
+    InvitationExample(
+      id: 3, name: "Luis", status: "Cancelada", detail: "La invitación ya no está activa.",
+      symbol: "xmark.circle.fill", color: .secondary
+    ),
+  ]
+
   var body: some View {
     Form {
       Section {
@@ -22,18 +40,20 @@ struct InvitationStatusView: View {
       }
 
       Section {
-        InvitationExampleRow(
-          name: "María", status: "Pendiente", detail: "Todavía no ha sido aceptada.",
-          symbol: "clock.fill", color: .orange
-        )
-        InvitationExampleRow(
-          name: "Alex", status: "Aceptada", detail: "La persona aceptó la invitación.",
-          symbol: "checkmark.circle.fill", color: .green
-        )
-        InvitationExampleRow(
-          name: "Luis", status: "Cancelada", detail: "La invitación ya no está activa.",
-          symbol: "xmark.circle.fill", color: .secondary
-        )
+        ForEach(invitations) { invitation in
+          InvitationExampleRow(
+            name: invitation.name, status: invitation.status, detail: invitation.detail,
+            symbol: invitation.symbol, color: invitation.color
+          )
+          .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button(role: .destructive) {
+              selectedInvitation = invitation
+              showingDeleteConfirmation = true
+            } label: {
+              Label("Eliminar", systemImage: "trash")
+            }
+          }
+        }
       } header: {
         Text("Estados de ejemplo")
       } footer: {
@@ -45,7 +65,30 @@ struct InvitationStatusView: View {
     .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
     .navigationTitle("Invitaciones")
     .navigationBarTitleDisplayMode(.inline)
+    .alert("¿Eliminar invitación?", isPresented: $showingDeleteConfirmation) {
+      Button("Cancelar", role: .cancel) { selectedInvitation = nil }
+      Button("Eliminar invitación", role: .destructive) {
+        guard let selectedInvitation else { return }
+        invitations.removeAll { $0.id == selectedInvitation.id }
+        self.selectedInvitation = nil
+        if invitations.isEmpty { dismiss() }
+      }
+    } message: {
+      Text(
+        "Se quitará la invitación de ejemplo de \(selectedInvitation?.name ?? "esta persona"). "
+          + "No se modifica ninguna invitación real."
+      )
+    }
   }
+}
+
+private struct InvitationExample: Identifiable {
+  let id: Int
+  let name: String
+  let status: String
+  let detail: String
+  let symbol: String
+  let color: Color
 }
 
 private struct InvitationExampleRow: View {

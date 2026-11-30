@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct AddMoneyView: View {
+  @Environment(\.dismiss) private var dismiss
   @State private var selectedMember = "Xavier"
   @State private var amount = ""
   @State private var concept = "Mesada semanal"
@@ -60,7 +61,7 @@ struct AddMoneyView: View {
     .navigationTitle("Agregar dinero")
     .navigationBarTitleDisplayMode(.inline)
     .alert("Detalle del depósito", isPresented: $showingDetails) {
-      Button("Entendido", role: .cancel) {}
+      Button("Entendido") { dismiss() }
     } message: {
       Text(
         "Alcancía: \(selectedMember)\nImporte: $ \(amount)\nConcepto: \(concept)\n"

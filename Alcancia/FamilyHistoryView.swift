@@ -5,6 +5,16 @@ struct FamilyHistoryView: View {
   @State private var typeFilter: HistoryTypeFilter = .all
   @State private var periodFilter: HistoryPeriodFilter = .all
 
+  init(member: ExamplePiggyBank? = nil) {
+    let initialFilter: HistoryMemberFilter
+    switch member {
+    case .xavier: initialFilter = .xavier
+    case .josefina: initialFilter = .josefina
+    case nil: initialFilter = .all
+    }
+    _memberFilter = State(initialValue: initialFilter)
+  }
+
   private let examples: [HistoryExample] = [
     HistoryExample(
       id: 1, member: .xavier, title: "Mesada semanal", amount: "+ $ 150", credit: true, day: .today),

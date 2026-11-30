@@ -1,0 +1,83 @@
+import Foundation
+import SwiftUI
+
+struct RegisterExpenseView: View {
+  @State private var selectedMember = "Xavier"
+  @State private var amount = ""
+  @State private var expenseDescription = ""
+  @State private var date = Date()
+  @State private var showingDetails = false
+
+  var body: some View {
+    Form {
+      Section {
+        Label {
+          VStack(alignment: .leading, spacing: 4) {
+            Text("¡Anota tu gasto!").font(.headline)
+            Text("Registra un ejemplo para ver los detalles de tu compra.")
+              .font(.subheadline)
+              .foregroundStyle(.secondary)
+          }
+        } icon: {
+          Image(systemName: "cart.fill")
+            .font(.title2)
+            .foregroundStyle(.orange)
+            .padding(12)
+            .background(.orange.opacity(0.14), in: Circle())
+            .accessibilityHidden(true)
+        }
+      }
+
+      Section("Datos del gasto") {
+        Picker("Alcancía", selection: $selectedMember) {
+          Text("Xavier").tag("Xavier")
+          Text("Josefina").tag("Josefina")
+        }
+        TextField("Importe en unidades enteras", text: $amount)
+          .keyboardType(.numberPad)
+          .onChange(of: amount) { _, newValue in
+            amount = String(newValue.filter { ("0"..."9").contains($0) })
+          }
+        TextField("Descripción", text: $expenseDescription)
+        DatePicker("Fecha", selection: $date, displayedComponents: .date)
+      }
+
+      Section {
+        Button {
+          showingDetails = true
+        } label: {
+          Label("Completar gasto", systemImage: "checkmark.circle.fill")
+            .frame(maxWidth: .infinity)
+        }
+        .disabled(
+          !amount.contains { $0 != "0" }
+            || expenseDescription.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        )
+        Text("Demostración: no se guardará ningún movimiento.")
+          .font(.footnote)
+          .foregroundStyle(.secondary)
+      }
+    }
+    .scrollContentBackground(.hidden)
+    .background(Color(red: 0.99, green: 0.97, blue: 0.95))
+    .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
+    .navigationTitle("Registrar gasto")
+    .navigationBarTitleDisplayMode(.inline)
+    .alert("Detalle del gasto", isPresented: $showingDetails) {
+      Button("Entendido", role: .cancel) {}
+    } message: {
+      Text(
+        "Alcancía: \(selectedMember)\nImporte: $ \(amount)\n"
+          + "Descripción: \(expenseDescription)\n"
+          + "Fecha: \(date.formatted(date: .abbreviated, time: .omitted))\n\n"
+          + "Es una demostración: no se guardó el gasto ni cambió el saldo."
+      )
+    }
+  }
+}
+
+struct RegisterExpenseView_Previews: PreviewProvider {
+  static var previews: some View {
+    NavigationStack { RegisterExpenseView() }
+  }
+}

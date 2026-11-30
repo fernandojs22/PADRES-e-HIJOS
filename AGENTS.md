@@ -174,16 +174,21 @@ Los mockups de Fase 1 están en `design/mockups/fase-1/` y los activos reutiliza
 en `design/assets/`. Son referencias visuales, no una especificación final ni
 una fuente de verdad de texto o accesibilidad. Mantener experiencias distintas:
 
-Para cada pantalla nueva, generar al final una imagen conceptual coherente con
-la línea visual existente y guardarla en `design/mockups/fase-1/`, además de una
-copia en `Alcancia/AssetsPropuestas/Mockups/`. Mostrarla en el chat e indicar que
-es un mockup, no una captura real de la app.
+Para cambios de pantallas, obtener una captura real de la app ejecutándose en el
+simulador, guardarla en `design/mockups/fase-1/` y mostrarla en el chat. No
+presentar imágenes generadas como capturas ni sustituir la interfaz por una
+interpretación inventada. Si no es posible obtener una captura, comunicarlo.
 
 - Administrador: selección de miembro, crédito ficticio e historial autorizado.
 - Miembro: saldo disponible, gasto manual, movimientos propios y metas.
 
 Los mockups existentes son ejemplos iniciales de padre e hijo; deben actualizarse
 cuando se retome el diseño para representar también miembros adultos.
+
+El avatar identifica al perfil de la persona; el símbolo identifica su alcancía
+y puede mostrarse en la esquina superior derecha de su tarjeta. Más adelante,
+la configuración del miembro permitirá elegir o cambiar su imagen de perfil.
+La selección y persistencia reales quedan pendientes de los módulos respectivos.
 
 Usar símbolos de SF cuando un icono del sistema sea suficiente. Todo recurso
 raster nuevo debe guardarse como archivo individual dentro de `design/assets/`

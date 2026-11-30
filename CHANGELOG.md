@@ -2,6 +2,28 @@
 
 ## Sin publicar
 
+- Las tarjetas de ejemplo del administrador muestran un símbolo en la esquina
+  superior derecha, independiente del avatar del integrante.
+- La creación demostrativa permite indicar saldo inicial y elegir pesos
+  dominicanos o dólares estadounidenses; los importes ya no muestran «RD$».
+- Añadido el formulario demostrativo para crear una alcancía propia, con
+  nombre, símbolo y saldo inicial ilustrativo; no guarda datos.
+- El menú para agregar una alcancía aparece junto a su botón, con iconos para
+  distinguir la creación propia de la invitación.
+- La pestaña «Alcancías» muestra las alcancías de ejemplo y ofrece accesos
+  demostrativos para crear una propia o invitar a otra persona.
+- Los formularios de depósito y gasto incluyen iconos y muestran sus detalles
+  en un mensaje emergente, sin salir de la pantalla ni guardar movimientos.
+- Añadida una revisión demostrativa de depósitos y gastos antes de confirmar;
+  no guarda movimientos ni modifica saldos.
+- Añadido el formulario demostrativo de gastos para el administrador, sin
+  guardar movimientos ni modificar saldos.
+- El formulario de depósito acepta solo dígitos y ofrece conceptos de ejemplo,
+  con «Mesada semanal» seleccionado inicialmente.
+- Añadida la pantalla demostrativa para agregar dinero con alcancía, importe,
+  concepto y fecha; todavía no registra depósitos ni modifica saldos.
+- Las alcancías del administrador se presentan en una lista horizontal
+  desplazable, con una parte de la siguiente tarjeta visible.
 - Añadido el acceso de demostración «Registrar gasto» al panel del administrador.
 - Retirado el avatar de la selección de roles y añadido el nombre de la
   alcancía a los movimientos de ejemplo del administrador.

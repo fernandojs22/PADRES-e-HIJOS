@@ -47,7 +47,7 @@ struct CreatePiggyBankView: View {
         }
         Picker("Moneda", selection: $currency) {
           Text("🇩🇴 Pesos").tag("Peso dominicano")
-          Text("🇺🇸 Dólares estadounidense").tag("Dólar estadounidense")
+          Text("🇺🇸 Dólares").tag("Dólar estadounidense")
         }
         LabeledContent("Saldo inicial") {
           TextField("Saldo inicial", text: $openingAmount)

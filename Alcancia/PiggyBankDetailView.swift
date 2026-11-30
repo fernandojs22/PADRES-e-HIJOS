@@ -1,0 +1,99 @@
+import SwiftUI
+
+enum ExamplePiggyBank {
+  case xavier
+  case josefina
+
+  var name: String { self == .xavier ? "Xavier" : "Josefina" }
+  var balance: String { self == .xavier ? "$ 420" : "$ 650" }
+  var symbol: String { self == .xavier ? "star.fill" : "heart.fill" }
+  var goal: String { self == .xavier ? "Patines" : "Un viaje" }
+  var goalAmount: String { self == .xavier ? "$ 1,200" : "$ 2,000" }
+  var progress: Double { self == .xavier ? 0.35 : 0.325 }
+}
+
+struct PiggyBankDetailView: View {
+  let member: ExamplePiggyBank
+
+  var body: some View {
+    Form {
+      Section {
+        HStack(spacing: 16) {
+          Image(member.name)
+            .resizable()
+            .scaledToFit()
+            .frame(width: 76, height: 76)
+            .background(Color.purple.opacity(0.13), in: Circle())
+            .clipShape(Circle())
+            .accessibilityHidden(true)
+          VStack(alignment: .leading, spacing: 4) {
+            Text(member.name).font(.title2.bold())
+            Text("Disponible").font(.subheadline).foregroundStyle(.secondary)
+            Text(member.balance).font(.title.bold()).foregroundStyle(.green)
+          }
+          Spacer(minLength: 0)
+          Image(systemName: member.symbol)
+            .foregroundStyle(.blue)
+            .accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .combine)
+      } footer: {
+        Text("Datos de ejemplo: esta alcancía y sus movimientos no se guardan todavía.")
+      }
+
+      Section("Meta de ahorro") {
+        Label(member.goal, systemImage: "star.circle.fill")
+          .font(.headline)
+        Text("\(member.balance) de \(member.goalAmount)")
+          .font(.subheadline)
+          .foregroundStyle(.secondary)
+        ProgressView(value: member.progress)
+          .tint(.green)
+          .accessibilityLabel("Progreso de la meta")
+        Text("Las metas son informativas y no reservan dinero.")
+          .font(.footnote)
+          .foregroundStyle(.secondary)
+      }
+
+      Section("Movimientos de ejemplo") {
+        if member == .xavier {
+          DetailMovementRow(title: "Mesada semanal", date: "Hoy", amount: "+ $ 150")
+          DetailMovementRow(title: "Gasto manual", date: "Ayer", amount: "− $ 80")
+        } else {
+          DetailMovementRow(title: "Aporte familiar", date: "Hoy", amount: "+ $ 200")
+          DetailMovementRow(title: "Gasto registrado", date: "Ayer", amount: "− $ 80")
+        }
+      }
+    }
+    .scrollContentBackground(.hidden)
+    .background(Color(red: 0.99, green: 0.97, blue: 0.95))
+    .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
+    .navigationTitle("Detalle de alcancía")
+    .navigationBarTitleDisplayMode(.inline)
+  }
+}
+
+private struct DetailMovementRow: View {
+  let title: String
+  let date: String
+  let amount: String
+
+  var body: some View {
+    HStack {
+      VStack(alignment: .leading, spacing: 4) {
+        Text(title).font(.headline)
+        Text(date).font(.subheadline).foregroundStyle(.secondary)
+      }
+      Spacer(minLength: 8)
+      Text(amount).font(.headline)
+    }
+    .padding(.vertical, 4)
+    .accessibilityElement(children: .combine)
+  }
+}
+
+struct PiggyBankDetailView_Previews: PreviewProvider {
+  static var previews: some View {
+    NavigationStack { PiggyBankDetailView(member: .xavier) }
+  }
+}

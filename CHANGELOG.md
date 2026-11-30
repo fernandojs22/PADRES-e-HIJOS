@@ -2,6 +2,15 @@
 
 ## Sin publicar
 
+- Añadida la pantalla demostrativa de historial familiar, con movimientos
+  identificados por integrante y agrupados por fecha.
+- Añadida la pantalla de detalle de ejemplo para las alcancías de Xavier y
+  Josefina, con saldo, meta y movimientos ilustrativos.
+- Añadida una lista demostrativa de invitaciones pendientes, aceptadas y
+  canceladas, accesible desde la pestaña «Alcancías».
+- Añadida la pantalla de ejemplo para invitar a una persona, sin enviar
+  invitaciones ni vincular dispositivos.
+- Reducido un 40 % el tamaño visual de los símbolos de las tarjetas de alcancías.
 - Las tarjetas de ejemplo del administrador muestran un símbolo en la esquina
   superior derecha, independiente del avatar del integrante.
 - La creación demostrativa permite indicar saldo inicial y elegir pesos

@@ -38,8 +38,7 @@ struct HomeView: View {
 private struct PiggyBankListView: View {
   @State private var showingOptions = false
   @State private var showingCreate = false
-  @State private var showingNotice = false
-  @State private var notice = ""
+  @State private var showingInvite = false
 
   var body: some View {
     ScrollView {
@@ -50,10 +49,8 @@ private struct PiggyBankListView: View {
         Text("Aquí puedes ver las alcancías de tu familia y cuánto tienen disponible.")
           .font(.subheadline)
           .foregroundStyle(.secondary)
-        PiggyBankCard(name: "Xavier", imageName: "Xavier", balance: "$ 420", symbol: "star.fill")
-        PiggyBankCard(
-          name: "Josefina", imageName: "Josefina", balance: "$ 650", symbol: "heart.fill"
-        )
+        PiggyBankLink(member: .xavier)
+        PiggyBankLink(member: .josefina)
         Button {
           showingOptions = true
         } label: {
@@ -80,8 +77,7 @@ private struct PiggyBankListView: View {
             Divider()
             Button {
               showingOptions = false
-              notice = "Las invitaciones a otro iPhone estarán disponibles próximamente."
-              showingNotice = true
+              showingInvite = true
             } label: {
               Label("Invitar a otra persona", systemImage: "person.badge.plus")
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -92,6 +88,15 @@ private struct PiggyBankListView: View {
           .frame(width: 290)
           .foregroundStyle(Palette.ink)
           .presentationCompactAdaptation(.popover)
+        }
+        NavigationLink {
+          InvitationStatusView()
+        } label: {
+          Label("Ver invitaciones", systemImage: "envelope.badge")
+            .font(.headline)
+            .frame(maxWidth: .infinity)
+            .padding(18)
+            .background(Color.blue.opacity(0.10), in: RoundedRectangle(cornerRadius: 18))
         }
         Text("Datos de ejemplo: todavía no se crean ni comparten alcancías.")
           .font(.footnote)
@@ -107,10 +112,8 @@ private struct PiggyBankListView: View {
     .navigationDestination(isPresented: $showingCreate) {
       CreatePiggyBankView()
     }
-    .alert("Próximamente", isPresented: $showingNotice) {
-      Button("Entendido", role: .cancel) {}
-    } message: {
-      Text(notice)
+    .navigationDestination(isPresented: $showingInvite) {
+      InviteMemberView()
     }
   }
 }
@@ -155,14 +158,10 @@ private struct DashboardView: View {
       SectionTitle(title: "Tus alcancías")
       ScrollView(.horizontal) {
         HStack(spacing: 12) {
-          PiggyBankCard(
-            name: "Xavier", imageName: "Xavier", balance: "$ 420", symbol: "star.fill"
-          )
-          .containerRelativeFrame(.horizontal) { width, _ in width * 0.84 }
-          PiggyBankCard(
-            name: "Josefina", imageName: "Josefina", balance: "$ 650", symbol: "heart.fill"
-          )
-          .containerRelativeFrame(.horizontal) { width, _ in width * 0.84 }
+          PiggyBankLink(member: .xavier)
+            .containerRelativeFrame(.horizontal) { width, _ in width * 0.84 }
+          PiggyBankLink(member: .josefina)
+            .containerRelativeFrame(.horizontal) { width, _ in width * 0.84 }
         }
         .scrollTargetLayout()
       }
@@ -209,8 +208,8 @@ private struct DashboardView: View {
           credit: false
         )
       }.cardStyle()
-      Button {
-        showingPlaceholder = true
+      NavigationLink {
+        FamilyHistoryView()
       } label: {
         Label("Ver historial completo", systemImage: "doc.text")
           .font(.headline).frame(maxWidth: .infinity, alignment: .leading).padding(18)
@@ -297,6 +296,22 @@ private struct SectionTitle: View {
   var body: some View { Text(title).font(.title2.bold()).accessibilityAddTraits(.isHeader) }
 }
 
+private struct PiggyBankLink: View {
+  let member: ExamplePiggyBank
+
+  var body: some View {
+    NavigationLink {
+      PiggyBankDetailView(member: member)
+    } label: {
+      PiggyBankCard(
+        name: member.name, imageName: member.name, balance: member.balance, symbol: member.symbol
+      )
+    }
+    .buttonStyle(.plain)
+    .accessibilityHint("Abre el detalle de la alcancía")
+  }
+}
+
 private struct PiggyBankCard: View {
   let name: String
   let imageName: String
@@ -323,6 +338,7 @@ private struct PiggyBankCard: View {
         .foregroundStyle(Palette.ink)
         .padding(8)
         .background(Color.blue.opacity(0.10), in: Circle())
+        .scaleEffect(0.6, anchor: .topTrailing)
         .accessibilityHidden(true)
     }
     .cardStyle()

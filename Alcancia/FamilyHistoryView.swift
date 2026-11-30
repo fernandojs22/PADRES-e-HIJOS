@@ -1,6 +1,32 @@
 import SwiftUI
 
 struct FamilyHistoryView: View {
+  @State private var memberFilter: HistoryMemberFilter = .all
+  @State private var typeFilter: HistoryTypeFilter = .all
+  @State private var periodFilter: HistoryPeriodFilter = .all
+
+  private let examples: [HistoryExample] = [
+    HistoryExample(
+      id: 1, member: .xavier, title: "Mesada semanal", amount: "+ $ 150", credit: true, day: .today),
+    HistoryExample(
+      id: 2, member: .josefina, title: "Aporte familiar", amount: "+ $ 200", credit: true,
+      day: .today),
+    HistoryExample(
+      id: 3, member: .xavier, title: "Gasto manual", amount: "− $ 80", credit: false,
+      day: .yesterday),
+    HistoryExample(
+      id: 4, member: .josefina, title: "Gasto registrado", amount: "− $ 80", credit: false,
+      day: .yesterday),
+  ]
+
+  private var filteredExamples: [HistoryExample] {
+    examples.filter { entry in
+      (memberFilter == .all || memberFilter.rawValue == entry.member.name)
+        && (typeFilter == .all || (typeFilter == .credit) == entry.credit)
+        && (periodFilter == .all || periodFilter == entry.day)
+    }
+  }
+
   var body: some View {
     Form {
       Section {
@@ -21,22 +47,66 @@ struct FamilyHistoryView: View {
         }
       }
 
-      Section("Hoy · ejemplos") {
-        FamilyHistoryRow(member: .xavier, title: "Mesada semanal", amount: "+ $ 150", credit: true)
-        FamilyHistoryRow(
-          member: .josefina, title: "Aporte familiar", amount: "+ $ 200", credit: true
-        )
+      Section("Filtros") {
+        Picker("Integrante", selection: $memberFilter) {
+          Text("Todos").tag(HistoryMemberFilter.all)
+          Text("Xavier").tag(HistoryMemberFilter.xavier)
+          Text("Josefina").tag(HistoryMemberFilter.josefina)
+        }
+        Picker("Movimiento", selection: $typeFilter) {
+          Text("Todos").tag(HistoryTypeFilter.all)
+          Text("Depósitos").tag(HistoryTypeFilter.credit)
+          Text("Gastos").tag(HistoryTypeFilter.expense)
+        }
+        Picker("Período", selection: $periodFilter) {
+          Text("Todos").tag(HistoryPeriodFilter.all)
+          Text("Hoy").tag(HistoryPeriodFilter.today)
+          Text("Ayer").tag(HistoryPeriodFilter.yesterday)
+        }
+        Button("Limpiar filtros") {
+          memberFilter = .all
+          typeFilter = .all
+          periodFilter = .all
+        }
       }
 
+      if filteredExamples.isEmpty {
+        Section {
+          Label("No hay movimientos para estos filtros.", systemImage: "magnifyingglass")
+          Text("Prueba otra combinación o limpia los filtros.")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
+      } else {
+        ForEach([HistoryPeriodFilter.today, .yesterday], id: \.self) { day in
+          let entries = filteredExamples.filter { $0.day == day }
+          if !entries.isEmpty {
+            Section("\(day.rawValue) · ejemplos") {
+              ForEach(entries) { entry in
+                NavigationLink {
+                  MovementDetailView(
+                    member: entry.member, title: entry.title, amount: entry.amount,
+                    date: entry.day.rawValue,
+                    author: entry.credit || entry.member == .josefina
+                      ? "Fernando" : entry.member.name,
+                    credit: entry.credit
+                  )
+                } label: {
+                  FamilyHistoryRow(
+                    member: entry.member, title: entry.title, amount: entry.amount,
+                    credit: entry.credit
+                  )
+                }
+                .accessibilityHint("Abre el detalle del movimiento")
+              }
+            }
+          }
+        }
+      }
       Section {
-        FamilyHistoryRow(member: .xavier, title: "Gasto manual", amount: "− $ 80", credit: false)
-        FamilyHistoryRow(
-          member: .josefina, title: "Gasto registrado", amount: "− $ 80", credit: false
-        )
-      } header: {
-        Text("Ayer · ejemplos")
-      } footer: {
         Text("Estos movimientos son ejemplos y no representan un historial guardado.")
+          .font(.footnote)
+          .foregroundStyle(.secondary)
       }
     }
     .scrollContentBackground(.hidden)
@@ -45,6 +115,33 @@ struct FamilyHistoryView: View {
     .navigationTitle("Historial familiar")
     .navigationBarTitleDisplayMode(.inline)
   }
+}
+
+private enum HistoryMemberFilter: String {
+  case all = "Todos"
+  case xavier = "Xavier"
+  case josefina = "Josefina"
+}
+
+private enum HistoryTypeFilter {
+  case all
+  case credit
+  case expense
+}
+
+private enum HistoryPeriodFilter: String {
+  case all = "Todos"
+  case today = "Hoy"
+  case yesterday = "Ayer"
+}
+
+private struct HistoryExample: Identifiable {
+  let id: Int
+  let member: ExamplePiggyBank
+  let title: String
+  let amount: String
+  let credit: Bool
+  let day: HistoryPeriodFilter
 }
 
 private struct FamilyHistoryRow: View {

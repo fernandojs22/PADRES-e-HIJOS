@@ -2,6 +2,14 @@
 
 ## Sin publicar
 
+- La edición de depósitos usa la misma lista de conceptos que «Agregar dinero»;
+  los gastos mantienen una descripción libre.
+- El detalle de movimientos ofrece opciones demostrativas para editar y
+  eliminar, explicando la corrección sin alterar el historial original.
+- Añadido el detalle demostrativo de movimientos y una explicación visual de
+  la corrección compensatoria, sin guardar cambios ni modificar saldos.
+- El historial de ejemplo permite combinar filtros por integrante, movimiento
+  y período, y muestra un estado cuando no hay resultados.
 - Añadida la pantalla demostrativa de historial familiar, con movimientos
   identificados por integrante y agrupados por fecha.
 - Añadida la pantalla de detalle de ejemplo para las alcancías de Xavier y

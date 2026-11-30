@@ -37,13 +37,7 @@ struct AddMoneyView: View {
           .onChange(of: amount) { _, newValue in
             amount = String(newValue.filter { ("0"..."9").contains($0) })
           }
-        Picker("Concepto", selection: $concept) {
-          Text("Mesada semanal").tag("Mesada semanal")
-          Text("Regalo de abuelos").tag("Regalo de abuelos")
-          Text("Regalo de cumpleaños").tag("Regalo de cumpleaños")
-          Text("Premio por un buen trabajo").tag("Premio por un buen trabajo")
-          Text("Aporte familiar").tag("Aporte familiar")
-        }
+        DepositConceptPicker(selection: $concept)
         DatePicker("Fecha", selection: $date, displayedComponents: .date)
       }
 

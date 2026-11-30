@@ -18,16 +18,100 @@ struct HomeView: View {
       NavigationStack { DashboardView(role: role) }
         .tabItem { Label("Inicio", systemImage: "house") }
       NavigationStack {
-        ContentUnavailableView(
-          role == .administrator ? "Alcancías" : "Mis metas",
-          systemImage: "star",
-          description: Text("Esta sección estará disponible próximamente.")
-        )
-        .navigationTitle(role == .administrator ? "Alcancías" : "Metas")
+        if role == .administrator {
+          PiggyBankListView()
+        } else {
+          ContentUnavailableView(
+            "Mis metas",
+            systemImage: "star",
+            description: Text("Esta sección estará disponible próximamente.")
+          )
+          .navigationTitle("Metas")
+        }
       }
       .tabItem { Label(role == .administrator ? "Alcancías" : "Metas", systemImage: "star") }
     }
     .tint(Palette.ink)
+  }
+}
+
+private struct PiggyBankListView: View {
+  @State private var showingOptions = false
+  @State private var showingCreate = false
+  @State private var showingNotice = false
+  @State private var notice = ""
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 20) {
+        Text("Tus alcancías")
+          .font(.largeTitle.bold())
+          .accessibilityAddTraits(.isHeader)
+        Text("Aquí puedes ver las alcancías de tu familia y cuánto tienen disponible.")
+          .font(.subheadline)
+          .foregroundStyle(.secondary)
+        PiggyBankCard(name: "Xavier", imageName: "Xavier", balance: "$ 420", symbol: "star.fill")
+        PiggyBankCard(
+          name: "Josefina", imageName: "Josefina", balance: "$ 650", symbol: "heart.fill"
+        )
+        Button {
+          showingOptions = true
+        } label: {
+          Label("Agregar alcancía", systemImage: "plus.circle.fill")
+            .font(.headline)
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity)
+            .padding(18)
+            .background(Palette.ink, in: RoundedRectangle(cornerRadius: 18))
+        }
+        .popover(isPresented: $showingOptions, arrowEdge: .bottom) {
+          VStack(alignment: .leading, spacing: 0) {
+            Text("Agregar alcancía")
+              .font(.headline)
+              .padding(.bottom, 12)
+            Button {
+              showingOptions = false
+              showingCreate = true
+            } label: {
+              Label("Crear una alcancía propia", systemImage: "plus.circle")
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 12)
+            }
+            Divider()
+            Button {
+              showingOptions = false
+              notice = "Las invitaciones a otro iPhone estarán disponibles próximamente."
+              showingNotice = true
+            } label: {
+              Label("Invitar a otra persona", systemImage: "person.badge.plus")
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 12)
+            }
+          }
+          .padding(20)
+          .frame(width: 290)
+          .foregroundStyle(Palette.ink)
+          .presentationCompactAdaptation(.popover)
+        }
+        Text("Datos de ejemplo: todavía no se crean ni comparten alcancías.")
+          .font(.footnote)
+          .foregroundStyle(.secondary)
+      }
+      .frame(maxWidth: 600, alignment: .leading)
+      .padding(20)
+    }
+    .background(Palette.background.ignoresSafeArea())
+    .foregroundStyle(Palette.ink)
+    .navigationTitle("Alcancías")
+    .navigationBarTitleDisplayMode(.inline)
+    .navigationDestination(isPresented: $showingCreate) {
+      CreatePiggyBankView()
+    }
+    .alert("Próximamente", isPresented: $showingNotice) {
+      Button("Entendido", role: .cancel) {}
+    } message: {
+      Text(notice)
+    }
   }
 }
 
@@ -69,17 +153,51 @@ private struct DashboardView: View {
         AdministratorAvatarView()
       }
       SectionTitle(title: "Tus alcancías")
-      PiggyBankCard(name: "Xavier", imageName: "Xavier", balance: "RD$ 420")
-      PiggyBankCard(name: "Josefina", imageName: "Josefina", balance: "RD$ 650")
-      actionButton("Agregar dinero", symbol: "plus", color: Palette.ink)
-      actionButton("Registrar gasto", symbol: "pencil", color: Palette.coral)
+      ScrollView(.horizontal) {
+        HStack(spacing: 12) {
+          PiggyBankCard(
+            name: "Xavier", imageName: "Xavier", balance: "$ 420", symbol: "star.fill"
+          )
+          .containerRelativeFrame(.horizontal) { width, _ in width * 0.84 }
+          PiggyBankCard(
+            name: "Josefina", imageName: "Josefina", balance: "$ 650", symbol: "heart.fill"
+          )
+          .containerRelativeFrame(.horizontal) { width, _ in width * 0.84 }
+        }
+        .scrollTargetLayout()
+      }
+      .scrollTargetBehavior(.viewAligned)
+      .accessibilityLabel("Alcancías de la familia")
+      Text("Desliza para ver más alcancías")
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+      NavigationLink {
+        AddMoneyView()
+      } label: {
+        Label("Agregar dinero", systemImage: "plus")
+          .font(.headline)
+          .foregroundStyle(.white)
+          .frame(maxWidth: .infinity)
+          .padding(18)
+          .background(Palette.ink, in: RoundedRectangle(cornerRadius: 18))
+      }
+      NavigationLink {
+        RegisterExpenseView()
+      } label: {
+        Label("Registrar gasto", systemImage: "pencil")
+          .font(.headline)
+          .foregroundStyle(.white)
+          .frame(maxWidth: .infinity)
+          .padding(18)
+          .background(Palette.coral, in: RoundedRectangle(cornerRadius: 18))
+      }
       SectionTitle(title: "Actividad reciente")
       VStack(spacing: 0) {
         MovementRow(
           symbol: "calendar",
           title: "Mesada semanal",
           detail: "Xavier · Hoy",
-          amount: "+ RD$ 150",
+          amount: "+ $ 150",
           credit: true
         )
         Divider()
@@ -87,7 +205,7 @@ private struct DashboardView: View {
           symbol: "cart",
           title: "Gasto registrado",
           detail: "Josefina · Ayer",
-          amount: "− RD$ 80",
+          amount: "− $ 80",
           credit: false
         )
       }.cardStyle()
@@ -120,7 +238,7 @@ private struct DashboardView: View {
       HStack {
         VStack(alignment: .leading, spacing: 8) {
           Text("Disponible").font(.headline)
-          Text("RD$ 420").font(.largeTitle.bold()).minimumScaleFactor(0.7)
+          Text("$ 420").font(.largeTitle.bold()).minimumScaleFactor(0.7)
         }
         Spacer(minLength: 0)
         Image("Mascot").resizable().scaledToFit().frame(width: 120, height: 120)
@@ -136,7 +254,7 @@ private struct DashboardView: View {
           .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 6) {
           Text("Patines").font(.headline)
-          Text("RD$ 420 de RD$ 1,200").font(.subheadline).foregroundStyle(.secondary)
+          Text("$ 420 de $ 1,200").font(.subheadline).foregroundStyle(.secondary)
           ProgressView(value: 0.35).tint(Palette.green)
             .accessibilityLabel("Progreso de la meta").accessibilityValue("35 por ciento")
         }
@@ -148,7 +266,7 @@ private struct DashboardView: View {
           symbol: "dollarsign.circle",
           title: "Aporte familiar",
           detail: "Hoy",
-          amount: "+ RD$ 150",
+          amount: "+ $ 150",
           credit: true
         )
         Divider()
@@ -156,7 +274,7 @@ private struct DashboardView: View {
           symbol: "bag",
           title: "Gasto manual",
           detail: "Ayer",
-          amount: "− RD$ 80",
+          amount: "− $ 80",
           credit: false
         )
       }.cardStyle()
@@ -183,9 +301,10 @@ private struct PiggyBankCard: View {
   let name: String
   let imageName: String
   let balance: String
+  let symbol: String
 
   var body: some View {
-    HStack(spacing: 16) {
+    HStack(alignment: .top, spacing: 12) {
       Image(imageName)
         .resizable()
         .scaledToFit()
@@ -199,6 +318,12 @@ private struct PiggyBankCard: View {
         Text(balance).font(.title.bold()).foregroundStyle(Palette.green)
       }
       Spacer(minLength: 0)
+      Image(systemName: symbol)
+        .font(.headline)
+        .foregroundStyle(Palette.ink)
+        .padding(8)
+        .background(Color.blue.opacity(0.10), in: Circle())
+        .accessibilityHidden(true)
     }
     .cardStyle()
   }

@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct MovementDetailView: View {
+  @Environment(\.dismiss) private var dismiss
   let member: ExamplePiggyBank
   let title: String
   let amount: String
@@ -8,6 +9,8 @@ struct MovementDetailView: View {
   let author: String
   let credit: Bool
   @State private var showingDeleteExample = false
+  @State private var showingEdit = false
+  @State private var didCompleteEdit = false
 
   private var correctionAmount: String {
     (credit ? "−" : "+") + amount.dropFirst()
@@ -43,8 +46,8 @@ struct MovementDetailView: View {
       }
 
       Section {
-        NavigationLink {
-          EditMovementExampleView(title: title, amount: amount, credit: credit)
+        Button {
+          showingEdit = true
         } label: {
           Label("Editar movimiento", systemImage: "pencil")
             .frame(maxWidth: .infinity)
@@ -68,8 +71,29 @@ struct MovementDetailView: View {
     .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
     .navigationTitle("Movimiento")
     .navigationBarTitleDisplayMode(.inline)
+    .sheet(
+      isPresented: $showingEdit,
+      onDismiss: {
+        if didCompleteEdit {
+          didCompleteEdit = false
+          dismiss()
+        }
+      }
+    ) {
+      NavigationStack {
+        EditMovementExampleView(title: title, amount: amount, credit: credit) {
+          didCompleteEdit = true
+          showingEdit = false
+        }
+        .toolbar {
+          ToolbarItem(placement: .cancellationAction) {
+            Button("Cerrar") { showingEdit = false }
+          }
+        }
+      }
+    }
     .alert("Eliminar movimiento", isPresented: $showingDeleteExample) {
-      Button("Entendido", role: .cancel) {}
+      Button("Entendido") { dismiss() }
     } message: {
       Text(
         "Para anular este movimiento de \(amount), se registraría una corrección "

@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct CreatePiggyBankView: View {
+  var onFinish: () -> Void = {}
   @State private var name = ""
   @State private var symbol = "star.fill"
   @State private var currency = "Peso dominicano"
@@ -84,7 +85,7 @@ struct CreatePiggyBankView: View {
     .navigationTitle("Crear alcancía")
     .navigationBarTitleDisplayMode(.inline)
     .alert("Tu alcancía de ejemplo", isPresented: $showingDetails) {
-      Button("Entendido", role: .cancel) {}
+      Button("Entendido") { onFinish() }
     } message: {
       Text(
         "Nombre: \(name.trimmingCharacters(in: .whitespacesAndNewlines))\n"

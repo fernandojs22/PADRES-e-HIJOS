@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct InviteMemberView: View {
+  var onFinish: () -> Void = {}
   @State private var memberName = ""
   @State private var showingExample = false
 
@@ -43,7 +44,7 @@ struct InviteMemberView: View {
         Button {
           showingExample = true
         } label: {
-          Label("Ver ejemplo de invitación", systemImage: "envelope.badge.fill")
+          Label("Enviar invitación", systemImage: "envelope.badge.fill")
             .frame(maxWidth: .infinity)
         }
         .disabled(memberName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -58,7 +59,7 @@ struct InviteMemberView: View {
     .navigationTitle("Invitar a una persona")
     .navigationBarTitleDisplayMode(.inline)
     .alert("Ejemplo de invitación", isPresented: $showingExample) {
-      Button("Entendido", role: .cancel) {}
+      Button("Entendido") { onFinish() }
     } message: {
       Text(
         "Invitación para \(memberName.trimmingCharacters(in: .whitespacesAndNewlines)).\n\n"

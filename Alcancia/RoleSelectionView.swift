@@ -1,6 +1,9 @@
 import SwiftUI
 
 struct RoleSelectionView: View {
+  @State private var showingAdministrator = false
+  @State private var showingMember = false
+
   var body: some View {
     NavigationStack {
       ScrollView {
@@ -15,8 +18,8 @@ struct RoleSelectionView: View {
           Text("Explora las vistas de tu familia y sus metas de ahorro.")
             .foregroundStyle(.secondary)
 
-          NavigationLink {
-            HomeView(role: .administrator)
+          Button {
+            showingAdministrator = true
           } label: {
             RoleCard(
               title: "Administrar",
@@ -25,13 +28,23 @@ struct RoleSelectionView: View {
             )
           }
 
-          NavigationLink {
-            HomeView(role: .member)
+          Button {
+            showingMember = true
           } label: {
             RoleCard(
               title: "Mi alcancía",
               subtitle: "Consultar mis ahorros y metas",
               symbol: "sparkles"
+            )
+          }
+
+          NavigationLink {
+            WelcomePreviewView()
+          } label: {
+            RoleCard(
+              title: "Ver bienvenida",
+              subtitle: "Explorar la pantalla de inicio propuesta",
+              symbol: "door.left.hand.open"
             )
           }
 
@@ -41,6 +54,12 @@ struct RoleSelectionView: View {
         }
         .padding(24)
         .frame(maxWidth: 600, alignment: .leading)
+      }
+      .navigationDestination(isPresented: $showingAdministrator) {
+        HomeView(role: .administrator, onExit: { showingAdministrator = false })
+      }
+      .navigationDestination(isPresented: $showingMember) {
+        HomeView(role: .member, onExit: { showingMember = false })
       }
       .navigationTitle("Bienvenida")
       .navigationBarTitleDisplayMode(.inline)

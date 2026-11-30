@@ -2,11 +2,17 @@ import Foundation
 import SwiftUI
 
 struct RegisterExpenseView: View {
+  @Environment(\.dismiss) private var dismiss
+  let member: ExamplePiggyBank?
   @State private var selectedMember = "Xavier"
   @State private var amount = ""
   @State private var expenseDescription = ""
   @State private var date = Date()
   @State private var showingDetails = false
+
+  init(member: ExamplePiggyBank? = nil) {
+    self.member = member
+  }
 
   var body: some View {
     Form {
@@ -29,9 +35,13 @@ struct RegisterExpenseView: View {
       }
 
       Section("Datos del gasto") {
-        Picker("Alcancía", selection: $selectedMember) {
-          Text("Xavier").tag("Xavier")
-          Text("Josefina").tag("Josefina")
+        if let member {
+          LabeledContent("Tu alcancía", value: member.name)
+        } else {
+          Picker("Alcancía", selection: $selectedMember) {
+            Text("Xavier").tag("Xavier")
+            Text("Josefina").tag("Josefina")
+          }
         }
         TextField("Importe en unidades enteras", text: $amount)
           .keyboardType(.numberPad)
@@ -64,10 +74,10 @@ struct RegisterExpenseView: View {
     .navigationTitle("Registrar gasto")
     .navigationBarTitleDisplayMode(.inline)
     .alert("Detalle del gasto", isPresented: $showingDetails) {
-      Button("Entendido", role: .cancel) {}
+      Button("Entendido") { dismiss() }
     } message: {
       Text(
-        "Alcancía: \(selectedMember)\nImporte: $ \(amount)\n"
+        "Alcancía: \(member?.name ?? selectedMember)\nImporte: $ \(amount)\n"
           + "Descripción: \(expenseDescription)\n"
           + "Fecha: \(date.formatted(date: .abbreviated, time: .omitted))\n\n"
           + "Es una demostración: no se guardó el gasto ni cambió el saldo."

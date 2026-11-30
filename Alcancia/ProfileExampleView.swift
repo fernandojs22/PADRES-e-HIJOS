@@ -1,0 +1,89 @@
+import SwiftUI
+
+struct ProfileExampleView: View {
+  let role: AppRole
+  let onExit: () -> Void
+  @Environment(\.dismiss) private var dismiss
+  @State private var name: String
+  @State private var avatar: String
+  @State private var showingSaved = false
+  @State private var showingExit = false
+
+  init(role: AppRole, onExit: @escaping () -> Void) {
+    self.role = role
+    self.onExit = onExit
+    _name = State(initialValue: role == .administrator ? "Fernando" : "Xavier")
+    _avatar = State(initialValue: role == .administrator ? "Avatar" : "Xavier")
+  }
+
+  var body: some View {
+    Form {
+      Section {
+        VStack(spacing: 10) {
+          Image(avatar)
+            .resizable()
+            .scaledToFit()
+            .frame(width: 100, height: 100)
+            .background(Color.purple.opacity(0.13), in: Circle())
+            .clipShape(Circle())
+            .accessibilityHidden(true)
+          Text(role == .administrator ? "Administrador" : "Miembro")
+            .font(.headline)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
+      }
+      Section {
+        TextField("Nombre visible", text: $name)
+          .textInputAutocapitalization(.words)
+        Picker("Avatar de ejemplo", selection: $avatar) {
+          Text("Fernando").tag("Avatar")
+          Text("Xavier").tag("Xavier")
+          Text("Josefina").tag("Josefina")
+        }
+      } header: {
+        Text("Tu perfil de ejemplo")
+      } footer: {
+        Text("Elige entre imágenes de ejemplo. Agregar una foto estará disponible más adelante.")
+      }
+      Section {
+        Button {
+          showingSaved = true
+        } label: {
+          Label("Aplicar ejemplo", systemImage: "checkmark.circle.fill")
+            .frame(maxWidth: .infinity)
+        }
+        .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        Text("Los cambios no se guardan ni modifican otros datos de la app.")
+          .font(.footnote)
+          .foregroundStyle(.secondary)
+      }
+      Section {
+        Button(role: .destructive) {
+          showingExit = true
+        } label: {
+          Label("Salir de la demostración", systemImage: "rectangle.portrait.and.arrow.right")
+        }
+        Text("Volverás a la selección de roles; todavía no existe una sesión real.")
+          .font(.footnote)
+          .foregroundStyle(.secondary)
+      }
+    }
+    .scrollContentBackground(.hidden)
+    .background(Color(red: 0.99, green: 0.97, blue: 0.95))
+    .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
+    .navigationTitle("Mi perfil")
+    .navigationBarTitleDisplayMode(.inline)
+    .alert("Cambios de ejemplo", isPresented: $showingSaved) {
+      Button("Entendido") { dismiss() }
+    } message: {
+      Text("Los cambios no se guardaron. Esta función es una demostración.")
+    }
+    .alert("¿Salir de la demostración?", isPresented: $showingExit) {
+      Button("Cancelar", role: .cancel) {}
+      Button("Salir") { onExit() }
+    } message: {
+      Text("Regresarás a la selección de roles. No hay una sesión real que cerrar.")
+    }
+  }
+}

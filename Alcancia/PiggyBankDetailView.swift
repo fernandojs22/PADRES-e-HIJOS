@@ -63,6 +63,11 @@ struct PiggyBankDetailView: View {
           DetailMovementRow(title: "Aporte familiar", date: "Hoy", amount: "+ $ 200")
           DetailMovementRow(title: "Gasto registrado", date: "Ayer", amount: "− $ 80")
         }
+        NavigationLink {
+          FamilyHistoryView(member: member)
+        } label: {
+          Label("Ver historial de \(member.name)", systemImage: "clock.arrow.circlepath")
+        }
       }
     }
     .scrollContentBackground(.hidden)

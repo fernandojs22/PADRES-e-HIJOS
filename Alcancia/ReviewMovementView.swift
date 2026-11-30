@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ReviewMovementView: View {
+  @Environment(\.dismiss) private var dismiss
   let title: String
   let member: String
   let amount: String
@@ -37,7 +38,7 @@ struct ReviewMovementView: View {
     .navigationTitle(title)
     .navigationBarTitleDisplayMode(.inline)
     .alert("Solo es una demostración", isPresented: $showingDemoNotice) {
-      Button("Entendido", role: .cancel) {}
+      Button("Entendido") { dismiss() }
     } message: {
       Text("No se guardó ningún movimiento ni se modificó el saldo.")
     }

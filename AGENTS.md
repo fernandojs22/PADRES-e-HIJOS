@@ -1,0 +1,224 @@
+# Instrucciones para agentes
+
+## Estado del repositorio
+
+La primera prueba de la aplicación está en desarrollo; existen el proyecto de
+Xcode, el `README.md` y el `CHANGELOG.md`.
+
+El alcance activo es únicamente la Fase 1: Alcancía. La Fase 2 (tareas,
+recompensas y metas familiares) es una futura extensión y no debe implementarse
+ni detallarse como trabajo activo.
+
+## Producto de la Fase 1
+
+La aplicación nace para apoyar al hijo del creador, que es autista, en el
+aprendizaje del uso del dinero. Diseñar experiencias claras, predecibles,
+accesibles y adaptables a diferentes preferencias sensoriales, sin asumir que
+todas las personas autistas tienen las mismas necesidades. La app también debe
+servir a otros integrantes de la familia.
+
+Usar el azul como color principal de identidad visual, según la preferencia del
+creador. En la futura descripción de la app se podrá mencionar su propósito de
+apoyar a niños autistas a comprender el dinero, sin prometer resultados
+terapéuticos ni atribuir el mismo significado del color a todas las personas.
+La identidad debe abarcar ahorro y las futuras recompensas, sin implementar
+estas últimas en la Fase 1.
+
+Una sola aplicación iOS tiene dos roles funcionales, independientes de la edad
+o parentesco. Una persona puede administrar alcancías y tener una propia:
+
+- `administrator`: administra las alcancías autorizadas de su familia, registra
+  créditos ficticios y consulta su historial.
+- `member`: consulta su alcancía e historial, registra gastos manuales propios
+  y administra sus metas de ahorro informativas.
+
+Por ejemplo, el padre puede administrar las alcancías de la madre y del hijo.
+El crecimiento de un hijo no requiere reemplazar su perfil ni su historial.
+Los permisos corresponden a la función, no al parentesco ni a la edad.
+
+El saldo siempre se deriva de movimientos inmutables: créditos menos gastos.
+No persistir ni sincronizar un campo de saldo que pueda divergir del historial.
+Los importes se representan en unidades menores (`Int`, por ejemplo centavos),
+nunca como `Double`.
+
+## Planificación por módulos: Fase 1
+
+El orden siguiente expresa dependencias, no fechas comprometidas. Cada módulo
+se considera terminado cuando cumple sus criterios y sus pruebas aplicables.
+
+1. **Fundamentos y diseño:** definir navegación, componentes accesibles,
+   localización y estructura de la app. Resultado: una aplicación iOS ejecutable
+   con vistas base para ambos roles y estados de carga, error y contenido vacío.
+2. **Identidad y familia:** un administrador vincula los perfiles y dispositivos
+   de los integrantes. «En familia» es la configuración de Apple, no algo que
+   el usuario deba crear de nuevo en la app. Resultado:
+   una sesión identifica usuario, permisos y familia, con invitación y
+   revocación comprobadas. Investigar la relación posible con «En familia» de
+   Apple; no asumir que la app puede leer o importar automáticamente el grupo.
+   Validar también los requisitos de las cuentas infantiles de Apple.
+3. **Autorización y privacidad:** aplicar permisos para cada operación, aislar
+   familias y alcancías y definir minimización, eliminación y recuperación de datos.
+   Resultado: las pruebas rechazan acceso cruzado y acciones fuera del rol,
+   incluso si se altera el cliente. Ver `security/AGENTS.md`.
+4. **Movimientos y saldo:** implementar créditos ficticios del administrador,
+   gastos manuales del titular, historial y correcciones compensatorias. Resultado: el
+   saldo se calcula desde el libro mayor, los importes se validan y los
+   reintentos no duplican movimientos. Definir antes de implementar si se
+   permiten gastos superiores al saldo y cómo resolver operaciones simultáneas.
+5. **Metas de ahorro:** crear, consultar, editar y completar metas propias con
+   nombre, objetivo y fecha opcional. Resultado: el progreso refleja el saldo
+   disponible y queda claro que ninguna meta reserva fondos; varias metas pueden
+   mostrar progreso basado en el mismo saldo.
+6. **Sincronización y compartición básica:** evaluar e integrar CloudKit con el modelo
+   de autorización elegido; manejar invitaciones, cambios, desconexión,
+   reintentos y conflictos. Resultado: los movimientos y metas autorizados se
+   reflejan entre los iPhone vinculados sin duplicados ni acceso cruzado. No
+   presentar operaciones pendientes como confirmadas.
+7. **Experiencia de administración:** seleccionar miembro, consultar saldo e
+   historial y registrar un crédito con confirmación. Resultado: el administrador
+   opera solo las alcancías autorizadas y entiende que el dinero es ficticio.
+8. **Experiencia del miembro:** consultar saldo e historial propios, registrar un
+   gasto manual y administrar metas. Resultado: el miembro ve solo sus datos y
+   recibe confirmación clara del estado de cada operación.
+9. **Calidad y primera prueba:** probar reglas de saldo, permisos, correcciones,
+   sincronización entre cuentas, accesibilidad y escenarios sin conexión.
+   Resultado: documentar resultados y limitaciones; al iniciar la primera prueba
+   crear `README.md` y `CHANGELOG.md` en la raíz.
+
+Las notificaciones de créditos son una capacidad deseable por evaluar en esta
+fase, sujeta a permisos y a la arquitectura de sincronización. La recepción de
+gastos por correo queda fuera de la Fase 1.
+
+## Fase 2: Recompensas
+
+Se reserva para una futura experiencia compartida entre padres e hijos con
+tareas, metas familiares y recompensas: el padre podrá crear actividades y
+aprobar recompensas, y el hijo podrá registrar su cumplimiento. Las imágenes de
+`IMAGENES DE REFERENCIAS/` sirven como inspiración. Sus reglas, módulos y
+relación con el saldo se definirán cuando se planifique esa fase; no asumir que
+una recompensa genera automáticamente un crédito.
+
+## Arquitectura prevista
+
+- Objetivo: iPhone con SwiftUI y concurrencia moderna de Swift.
+- Nivel básico: alcancías, movimientos y metas familiares sin suscripción ni
+  cuenta de Supabase. Usar almacenamiento local y evaluar CloudKit para
+  compartir y sincronizar entre cuentas iCloud. CloudKit usa internet e iCloud;
+  no implica conexión directa entre dispositivos. Las operaciones sin conexión
+  se muestran pendientes hasta confirmarse y sincronizarse.
+- «En familia» es la configuración de Apple del usuario. Investigar qué puede
+  aprovecharse sin suponer acceso automático a la lista de integrantes. Las
+  invitaciones y su aceptación en CloudKit son independientes de pertenecer al
+  grupo de Apple. No exigir que el usuario cree otra familia en la app; la app
+  podrá necesitar una agrupación interna y una vinculación explícita.
+- Autorización: la interfaz no es un control de seguridad. Cada operación
+  sensible requiere autorización del lado de confianza antes de escribirse.
+  CloudKit desde el cliente no sustituye una política de roles de grano fino.
+- Antes de desarrollar, realizar una prueba técnica de CloudKit para validar
+  privacidad, autorización e inmutabilidad: un participante con escritura
+  puede modificar o eliminar registros compartidos. Si no se satisfacen los
+  requisitos, evaluar un componente de confianza gratuito o acordar un cambio
+  explícito de reglas; no afirmar que la seguridad ya está resuelta.
+- Modelos mínimos: `Family`, `FamilyMember`, `PiggyBank`, `LedgerEntry` y
+  `SavingsGoal`; relacionar permisos e identidades con la familia y alcancía.
+- `LedgerEntry` contiene identificador, alcancía propietaria, tipo, importe en
+  unidades menores, descripción, fecha de creación y autor. Nunca se edita ni
+  se elimina para corregir un movimiento: se crea un movimiento compensatorio.
+- `SavingsGoal` contiene nombre, importe objetivo, fecha objetivo opcional y
+  estado. No reserva fondos ni altera el saldo disponible.
+- El futuro registro de gastos desde un correo del padre no pertenece a esta
+  fase. Si se diseña después, debe entrar por una integración autenticada en el
+  servidor, nunca por lectura directa y sin validar del correo en la app.
+
+## Funciones avanzadas futuras
+
+- Ofrecer opcionalmente mediante suscripción un panel web y registro de gastos
+  por Alexa. La alcancía básica debe seguir disponible sin suscripción. Evaluar
+  StoreKit y el alcance de la suscripción para el grupo familiar.
+- Activar Supabase solo cuando se contraten y habiliten las funciones avanzadas,
+  con una cuenta vinculada por el administrador y autorización explícita para
+  subir información familiar. Los miembros no necesitan cuenta de Supabase ni
+  suscripción propia: usan sus copias locales y sincronizan mediante CloudKit.
+- En el nivel avanzado, el iPhone del administrador es el puente entre CloudKit
+  y el servicio seguro de Supabase. Los movimientos de miembros viajan por
+  CloudKit al administrador y de ahí a Supabase; los de Alexa y el panel web
+  viajan desde Supabase al administrador y después por CloudKit a los miembros.
+  Los iPhone necesitan internet para sincronizar. Se aceptan demoras cuando el
+  administrador esté apagado, desconectado o la app no pueda ejecutarse; no
+  prometer sincronización inmediata ni ejecución continua en segundo plano.
+- Diseñar Supabase como registro confirmado para las funciones avanzadas y
+  CloudKit como medio activo de intercambio con los miembros, no como una mera
+  copia de archivo. Los dos pueden recibir cambios antes de que pase el puente:
+  definir y probar conciliación bidireccional, autoridad, orden y conflictos.
+  Usar identificadores estables, reintentos idempotentes y estados pendientes;
+  no presentar un cambio pendiente de validación como confirmado en Supabase.
+  Resolver explícitamente gastos simultáneos y la política de saldo insuficiente.
+- Migración propuesta: identificar y vincular a la familia y sus miembros,
+  recopilar el historial de CloudKit, validar y subir movimientos con sus
+  identificadores originales de forma idempotente, comparar historial y saldo,
+  y confirmar el cambio solo cuando la verificación termine. Permitir reanudar
+  interrupciones sin pérdida ni duplicados; tratar dispositivos desconectados y
+  cambios concurrentes antes de habilitar escrituras avanzadas.
+- Diseñar y probar la cancelación y el retorno al nivel básico: conservar y
+  recuperar el historial completo, conciliar operaciones pendientes, evitar
+  escrituras divergentes y no borrar datos por cancelar. Definir exportación,
+  retención y acceso antes de ofrecer la suscripción; no prometer una transición
+  automática hasta verificarla.
+- Alexa requerirá una skill, vinculación de cuenta y autorización; comprobar los
+  requisitos de OAuth, idiomas, regiones y dispositivos infantiles al diseñarla.
+  El panel web y Alexa no forman parte de la implementación activa de Fase 1.
+
+## Interfaz y activos
+
+Los mockups de Fase 1 están en `design/mockups/fase-1/` y los activos reutilizables
+en `design/assets/`. Son referencias visuales, no una especificación final ni
+una fuente de verdad de texto o accesibilidad. Mantener experiencias distintas:
+
+Para cada pantalla nueva, generar al final una imagen conceptual coherente con
+la línea visual existente y guardarla en `design/mockups/fase-1/`, además de una
+copia en `Alcancia/AssetsPropuestas/Mockups/`. Mostrarla en el chat e indicar que
+es un mockup, no una captura real de la app.
+
+- Administrador: selección de miembro, crédito ficticio e historial autorizado.
+- Miembro: saldo disponible, gasto manual, movimientos propios y metas.
+
+Los mockups existentes son ejemplos iniciales de padre e hijo; deben actualizarse
+cuando se retome el diseño para representar también miembros adultos.
+
+Usar símbolos de SF cuando un icono del sistema sea suficiente. Todo recurso
+raster nuevo debe guardarse como archivo individual dentro de `design/assets/`
+y en una ubicación apropiada del proyecto `Alcancia/`, sin sobrescribir activos
+existentes. Las alternativas de iconos se guardan en `design/assets/icons/` y
+`Alcancia/AssetsPropuestas/Iconos/`; solo integrar un icono en el catálogo de la
+app cuando el creador haya elegido una opción.
+
+## Convenciones al comenzar el desarrollo
+
+- Para cada cambio de código o configuración (incluidos Swift y JSON), crear en
+  `aprendiendo-swift/` un PDF que explique en
+  español, con claridad profesional y nivel intermedio, qué cambió, por qué,
+  los fragmentos de código relevantes, su funcionamiento, pruebas y límites.
+  Incluir pantallas cuando aporten valor y distinguir mockups de capturas reales.
+  Al inicio, mostrar un árbol visual limitado al proyecto de Xcode y un mapa con
+  la función de cada elemento relevante. Identificar cada explicación y bloque
+  de código con su ruta de proyecto,
+  en un tamaño de letra discretamente menor que el texto principal.
+  No generar un PDF cuando el único cambio sea crear una imagen.
+  En los PDF, para cambios o ajustes sobre código existente, mostrar las
+  líneas eliminadas en rojo y tachadas, y las líneas añadidas en verde. Los
+  archivos nuevos y los bloques de código completamente nuevos que no cambian
+  código anterior se presentan en negro. Identificar junto a cada comparación
+  o bloque nuevo la guía de estilo y la regla aplicada, sin añadir esas
+  referencias al código fuente.
+  Usar un nombre descriptivo nuevo y conservar las guías anteriores.
+- Cumplir `style-guides/swift.md` para Swift, `style-guides/json.md` para
+  intercambios JSON y `style-guides/markdown.md` para documentación.
+- Usar nombres de dominio claros en inglés dentro del código; el texto de la
+  interfaz se localiza y se mantiene en español dominicano como primer idioma.
+- Diseñar para Dynamic Type, VoiceOver, contraste suficiente y entradas de
+  importes accesibles.
+- Escribir pruebas para el cálculo de saldo, aislamiento de familia/alcancía,
+  permisos de rol, idempotencia y movimientos compensatorios antes de integrar
+  CloudKit.
+- Antes de añadir un endpoint, una regla de compartición o una migración de
+  esquema, leer `security/AGENTS.md`.

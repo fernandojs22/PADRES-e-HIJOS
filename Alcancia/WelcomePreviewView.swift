@@ -1,9 +1,7 @@
 import SwiftUI
 
 struct WelcomePreviewView: View {
-  @State private var showingNotice = false
-  @State private var notice = ""
-
+  var onRecoveryFinished: () -> Void = {}
   private let ink = Color(red: 0.13, green: 0.10, blue: 0.31)
 
   var body: some View {
@@ -26,9 +24,8 @@ struct WelcomePreviewView: View {
         }
 
         VStack(spacing: 14) {
-          Button {
-            notice = "La configuración de administrador estará disponible más adelante."
-            showingNotice = true
+          NavigationLink {
+            AdministratorWelcomeExampleView()
           } label: {
             Label("Comenzar como administrador", systemImage: "person.badge.key.fill")
               .font(.headline)
@@ -38,9 +35,8 @@ struct WelcomePreviewView: View {
               .background(ink, in: RoundedRectangle(cornerRadius: 18))
           }
 
-          Button {
-            notice = "La aceptación de invitaciones estará disponible más adelante."
-            showingNotice = true
+          NavigationLink {
+            InvitationWelcomeExampleView()
           } label: {
             Label("Tengo una invitación", systemImage: "envelope.open.fill")
               .font(.headline)
@@ -49,6 +45,15 @@ struct WelcomePreviewView: View {
               .foregroundStyle(ink)
               .background(Color.blue.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
           }
+        }
+
+        NavigationLink {
+          RestoreAccessExampleView(onFinish: onRecoveryFinished)
+        } label: {
+          Label("¿Ya usaste la app? Recuperar acceso", systemImage: "arrow.clockwise.icloud")
+            .font(.subheadline.weight(.semibold))
+            .multilineTextAlignment(.center)
+            .padding(.vertical, 8)
         }
 
         Text("Vista de demostración: todavía no se crean cuentas ni se aceptan invitaciones.")
@@ -63,11 +68,6 @@ struct WelcomePreviewView: View {
     .foregroundStyle(ink)
     .navigationTitle("Bienvenida")
     .navigationBarTitleDisplayMode(.inline)
-    .alert("Próximamente", isPresented: $showingNotice) {
-      Button("Entendido", role: .cancel) {}
-    } message: {
-      Text(notice)
-    }
   }
 }
 

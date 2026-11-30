@@ -123,6 +123,19 @@ una recompensa genera automáticamente un crédito.
   la app después de recibir el enlace y los requisitos de cuentas infantiles.
   Esta es una propuesta pendiente de prueba técnica y no implica que el envío,
   la aceptación ni la autorización estén implementados o garantizados.
+- Recuperación propuesta para el nivel básico: al reinstalar o restaurar un
+  iPhone, ofrecer de forma visible y discreta «Ya usé la app / Recuperar acceso».
+  La persona debe tener iniciada en iCloud la misma cuenta de Apple utilizada
+  anteriormente; la app comprobará su disponibilidad y recuperará los datos
+  confirmados y las alcancías compartidas cuyo acceso siga vigente. No exigir
+  cuenta de Supabase ni contraseña propia de la app. Diseñar estados de carga,
+  errores, cuenta distinta, acceso revocado y recuperación de participantes;
+  validar específicamente cuentas infantiles y reinstalación en dispositivos.
+  El creador acepta que los cambios locales aún no sincronizados podrían perderse
+  al formatear, pues espera que los dispositivos tengan internet con frecuencia;
+  no garantizar sincronización inmediata ni presentar cambios pendientes como
+  confirmados. La disponibilidad de iCloud, autorización segura y recuperación
+  siguen sujetas a pruebas técnicas; la demostración actual no recupera datos.
 - Autorización: la interfaz no es un control de seguridad. Cada operación
   sensible requiere autorización del lado de confianza antes de escribirse.
   CloudKit desde el cliente no sustituye una política de roles de grano fino.

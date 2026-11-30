@@ -5,22 +5,21 @@ struct ProfileExampleView: View {
   let onExit: () -> Void
   @Environment(\.dismiss) private var dismiss
   @State private var name: String
-  @State private var avatar: String
   @State private var showingSaved = false
   @State private var showingExit = false
+  @State private var showingPhotoOptions = false
 
   init(role: AppRole, onExit: @escaping () -> Void) {
     self.role = role
     self.onExit = onExit
     _name = State(initialValue: role == .administrator ? "Fernando" : "Xavier")
-    _avatar = State(initialValue: role == .administrator ? "Avatar" : "Xavier")
   }
 
   var body: some View {
     Form {
       Section {
         VStack(spacing: 10) {
-          Image(avatar)
+          Image(role == .administrator ? "Avatar" : "Xavier")
             .resizable()
             .scaledToFit()
             .frame(width: 100, height: 100)
@@ -36,21 +35,49 @@ struct ProfileExampleView: View {
       Section {
         TextField("Nombre visible", text: $name)
           .textInputAutocapitalization(.words)
-        Picker("Avatar de ejemplo", selection: $avatar) {
-          Text("Fernando").tag("Avatar")
-          Text("Xavier").tag("Xavier")
-          Text("Josefina").tag("Josefina")
+        Button {
+          showingPhotoOptions = true
+        } label: {
+          Label("Cambiar foto", systemImage: "camera.fill")
+        }
+        .popover(isPresented: $showingPhotoOptions, arrowEdge: .bottom) {
+          VStack(alignment: .leading, spacing: 0) {
+            Text("Cambiar foto")
+              .font(.headline)
+            Text("Opciones de ejemplo, aún no disponibles.")
+              .font(.footnote)
+              .foregroundStyle(.secondary)
+              .padding(.top, 6)
+            Button {
+              showingPhotoOptions = false
+            } label: {
+              Label("Elegir de la fototeca", systemImage: "photo")
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 12)
+            }
+            Divider()
+            Button {
+              showingPhotoOptions = false
+            } label: {
+              Label("Tomar foto", systemImage: "camera")
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 12)
+            }
+          }
+          .padding(18)
+          .frame(maxWidth: 290)
+          .presentationCompactAdaptation(.popover)
         }
       } header: {
         Text("Tu perfil de ejemplo")
       } footer: {
-        Text("Elige entre imágenes de ejemplo. Agregar una foto estará disponible más adelante.")
+        Text("La fototeca y la cámara estarán disponibles más adelante.")
       }
       Section {
         Button {
           showingSaved = true
         } label: {
-          Label("Aplicar ejemplo", systemImage: "checkmark.circle.fill")
+          Label("Aplicar", systemImage: "checkmark.circle.fill")
             .frame(maxWidth: .infinity)
         }
         .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -62,7 +89,7 @@ struct ProfileExampleView: View {
         Button(role: .destructive) {
           showingExit = true
         } label: {
-          Label("Salir de la demostración", systemImage: "rectangle.portrait.and.arrow.right")
+          Label("Salir", systemImage: "rectangle.portrait.and.arrow.right")
         }
         Text("Volverás a la selección de roles; todavía no existe una sesión real.")
           .font(.footnote)

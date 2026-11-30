@@ -3,6 +3,7 @@ import SwiftUI
 struct RoleSelectionView: View {
   @State private var showingAdministrator = false
   @State private var showingMember = false
+  @State private var showingWelcome = false
 
   var body: some View {
     NavigationStack {
@@ -38,8 +39,8 @@ struct RoleSelectionView: View {
             )
           }
 
-          NavigationLink {
-            WelcomePreviewView()
+          Button {
+            showingWelcome = true
           } label: {
             RoleCard(
               title: "Ver bienvenida",
@@ -60,6 +61,9 @@ struct RoleSelectionView: View {
       }
       .navigationDestination(isPresented: $showingMember) {
         HomeView(role: .member, onExit: { showingMember = false })
+      }
+      .navigationDestination(isPresented: $showingWelcome) {
+        WelcomePreviewView(onRecoveryFinished: { showingWelcome = false })
       }
       .navigationTitle("Bienvenida")
       .navigationBarTitleDisplayMode(.inline)

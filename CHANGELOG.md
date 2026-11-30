@@ -2,6 +2,18 @@
 
 ## Sin publicar
 
+- La recuperación de ejemplo muestra un resultado y vuelve a la selección de roles.
+
+- La bienvenida incluye un acceso de ejemplo para recuperar datos mediante iCloud.
+
+- Los dos recorridos de bienvenida muestran un resultado satisfactorio de ejemplo.
+
+- La bienvenida ofrece vistas de ejemplo para administrador e invitación; se simplificaron los botones del perfil.
+
+- El menú de cambiar foto aparece anclado al botón del perfil.
+
+- El perfil muestra un menú de ejemplo para elegir una foto o usar la cámara.
+
 - El perfil de cada rol se abre al tocar su avatar en la pantalla principal.
 
 - Añadido un perfil de ejemplo para ambos roles con nombre, avatar y salida de demostración.

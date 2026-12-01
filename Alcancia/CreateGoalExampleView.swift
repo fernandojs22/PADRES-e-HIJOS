@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct CreateGoalExampleView: View {
+  var piggyBankName: String? = nil
   @Environment(\.dismiss) private var dismiss
   @State private var goalName = ""
   @State private var targetAmount = ""
@@ -37,6 +38,11 @@ struct CreateGoalExampleView: View {
             .padding(12)
             .background(Color.yellow.opacity(0.16), in: Circle())
             .accessibilityHidden(true)
+        }
+      }
+      if let piggyBankName {
+        Section("Alcancía de ejemplo") {
+          LabeledContent("Alcancía", value: piggyBankName)
         }
       }
       Section {

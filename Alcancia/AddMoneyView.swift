@@ -2,11 +2,15 @@ import SwiftUI
 
 struct AddMoneyView: View {
   @Environment(\.dismiss) private var dismiss
-  @State private var selectedMember = "Xavier"
+  @State private var selectedMember: String
   @State private var amount = ""
   @State private var concept = "Mesada semanal"
   @State private var date = Date()
   @State private var showingDetails = false
+
+  init(initialPiggyBank: String = "Xavier") {
+    _selectedMember = State(initialValue: initialPiggyBank)
+  }
 
   var body: some View {
     Form {
@@ -32,7 +36,10 @@ struct AddMoneyView: View {
         Picker("Alcancía", selection: $selectedMember) {
           Text("Xavier").tag("Xavier")
           Text("Josefina").tag("Josefina")
+          Label("Vacaciones", systemImage: "person.2.fill").tag("Vacaciones")
         }
+        .accessibilityValue(
+          selectedMember == "Vacaciones" ? "Vacaciones, compartida" : selectedMember)
         TextField("Importe en unidades enteras", text: $amount)
           .keyboardType(.numberPad)
           .onChange(of: amount) { _, newValue in

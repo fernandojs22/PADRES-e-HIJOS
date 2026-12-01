@@ -4,14 +4,15 @@ import SwiftUI
 struct RegisterExpenseView: View {
   @Environment(\.dismiss) private var dismiss
   let member: ExamplePiggyBank?
-  @State private var selectedMember = "Xavier"
+  @State private var selectedMember: String
   @State private var amount = ""
   @State private var expenseDescription = ""
   @State private var date = Date()
   @State private var showingDetails = false
 
-  init(member: ExamplePiggyBank? = nil) {
+  init(member: ExamplePiggyBank? = nil, initialPiggyBank: String = "Xavier") {
     self.member = member
+    _selectedMember = State(initialValue: initialPiggyBank)
   }
 
   var body: some View {
@@ -41,7 +42,10 @@ struct RegisterExpenseView: View {
           Picker("Alcancía", selection: $selectedMember) {
             Text("Xavier").tag("Xavier")
             Text("Josefina").tag("Josefina")
+            Label("Vacaciones", systemImage: "person.2.fill").tag("Vacaciones")
           }
+          .accessibilityValue(
+            selectedMember == "Vacaciones" ? "Vacaciones, compartida" : selectedMember)
         }
         TextField("Importe en unidades enteras", text: $amount)
           .keyboardType(.numberPad)

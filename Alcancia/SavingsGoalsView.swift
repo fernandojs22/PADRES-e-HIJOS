@@ -1,19 +1,50 @@
 import SwiftUI
 
 struct SavingsGoalsView: View {
+  var administrator = false
+  @State private var selectedBank = "Xavier"
   private let ink = Color(red: 0.13, green: 0.10, blue: 0.31)
+
+  private var exampleGoal: SavingsGoalExample? {
+    guard administrator else { return .skates }
+    switch selectedBank {
+    case "Xavier": return .skates
+    case "Josefina": return .trip
+    case "Vacaciones": return .familyTrip
+    default: return nil
+    }
+  }
 
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 20) {
-        Text("Mis metas")
+        Text(administrator ? "Metas de ahorro" : "Mis metas")
           .font(.largeTitle.bold())
           .accessibilityAddTraits(.isHeader)
         Text("Cada paso te acerca a lo que quieres lograr.")
           .foregroundStyle(.secondary)
 
+        if administrator {
+          HStack {
+            Text("Alcancía").font(.headline)
+            Spacer()
+            Picker("Alcancía", selection: $selectedBank) {
+              Text("Fernando").tag("Fernando")
+              Text("Xavier").tag("Xavier")
+              Text("Josefina").tag("Josefina")
+              Label("Vacaciones", systemImage: "person.2.fill").tag("Vacaciones")
+            }
+            .accessibilityValue(
+              selectedBank == "Vacaciones" ? "Vacaciones, compartida" : selectedBank
+            )
+            .fixedSize(horizontal: true, vertical: false)
+          }
+          .padding(16)
+          .background(.white, in: RoundedRectangle(cornerRadius: 18))
+        }
+
         NavigationLink {
-          CreateGoalExampleView()
+          CreateGoalExampleView(piggyBankName: administrator ? selectedBank : nil)
         } label: {
           Label("Crear una meta", systemImage: "plus.circle.fill")
             .font(.headline)
@@ -23,70 +54,91 @@ struct SavingsGoalsView: View {
             .background(ink, in: RoundedRectangle(cornerRadius: 18))
         }
 
-        Text("En camino")
-          .font(.title2.bold())
-          .accessibilityAddTraits(.isHeader)
-        VStack(alignment: .leading, spacing: 12) {
+        if let goal = exampleGoal {
+          Text("En camino")
+            .font(.title2.bold())
+            .accessibilityAddTraits(.isHeader)
+          VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 14) {
+              if goal.name == "Patines" {
+                Image("Skate")
+                  .resizable()
+                  .scaledToFit()
+                  .frame(width: 68, height: 68)
+                  .background(Color.yellow.opacity(0.15), in: RoundedRectangle(cornerRadius: 16))
+                  .accessibilityHidden(true)
+              } else {
+                Image(systemName: "star.fill")
+                  .font(.title)
+                  .foregroundStyle(.orange)
+                  .frame(width: 68, height: 68)
+                  .background(Color.yellow.opacity(0.15), in: RoundedRectangle(cornerRadius: 16))
+                  .accessibilityHidden(true)
+              }
+              VStack(alignment: .leading, spacing: 5) {
+                HStack {
+                  Text(goal.name).font(.headline)
+                  if goal.shared { SharedPiggyBankBadge() }
+                }
+                Text("$ \(goal.available) de $ \(goal.target)")
+                  .font(.subheadline)
+                  .foregroundStyle(.secondary)
+              }
+            }
+            ProgressView(value: goal.progress)
+              .tint(Color(red: 0.04, green: 0.55, blue: 0.30))
+              .accessibilityLabel("Progreso de \(goal.name)")
+            Text("Te faltan $ \(goal.remaining)")
+              .font(.subheadline)
+              .foregroundStyle(.secondary)
+            NavigationLink {
+              GoalDetailExampleView(goal: goal)
+            } label: {
+              Label("Ver detalle de la meta", systemImage: "info.circle")
+                .font(.headline)
+                .padding(.top, 4)
+            }
+            NavigationLink {
+              WeeklySavingsExampleView(goal: goal)
+            } label: {
+              Label("Ver plan semanal", systemImage: "calendar")
+                .font(.headline)
+                .padding(.top, 4)
+            }
+          }
+          .padding(18)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .background(.white, in: RoundedRectangle(cornerRadius: 20))
+        } else {
+          Label("Esta alcancía no tiene metas de ejemplo.", systemImage: "star")
+            .foregroundStyle(.secondary)
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.white, in: RoundedRectangle(cornerRadius: 20))
+        }
+
+        if !administrator || selectedBank == "Xavier" {
+          Text("Completadas")
+            .font(.title2.bold())
+            .accessibilityAddTraits(.isHeader)
           HStack(spacing: 14) {
-            Image("Skate")
-              .resizable()
-              .scaledToFit()
-              .frame(width: 68, height: 68)
-              .background(Color.yellow.opacity(0.15), in: RoundedRectangle(cornerRadius: 16))
+            Image(systemName: "checkmark.seal.fill")
+              .font(.title)
+              .foregroundStyle(.green)
+              .frame(width: 54, height: 54)
+              .background(Color.green.opacity(0.12), in: Circle())
               .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 5) {
-              Text("Patines").font(.headline)
-              Text("$ 420 de $ 1,200")
+              Text("Libro de aventuras").font(.headline)
+              Text("Meta completada · $ 300")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             }
           }
-          ProgressView(value: 0.35)
-            .tint(Color(red: 0.04, green: 0.55, blue: 0.30))
-            .accessibilityLabel("Progreso de Patines")
-            .accessibilityValue("35 por ciento")
-          Text("Te faltan $ 780")
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-          NavigationLink {
-            GoalDetailExampleView()
-          } label: {
-            Label("Ver detalle de la meta", systemImage: "info.circle")
-              .font(.headline)
-              .padding(.top, 4)
-          }
-          NavigationLink {
-            WeeklySavingsExampleView()
-          } label: {
-            Label("Ver plan semanal", systemImage: "calendar")
-              .font(.headline)
-              .padding(.top, 4)
-          }
+          .padding(18)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .background(.white, in: RoundedRectangle(cornerRadius: 20))
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white, in: RoundedRectangle(cornerRadius: 20))
-
-        Text("Completadas")
-          .font(.title2.bold())
-          .accessibilityAddTraits(.isHeader)
-        HStack(spacing: 14) {
-          Image(systemName: "checkmark.seal.fill")
-            .font(.title)
-            .foregroundStyle(.green)
-            .frame(width: 54, height: 54)
-            .background(Color.green.opacity(0.12), in: Circle())
-            .accessibilityHidden(true)
-          VStack(alignment: .leading, spacing: 5) {
-            Text("Libro de aventuras").font(.headline)
-            Text("Meta completada · $ 300")
-              .font(.subheadline)
-              .foregroundStyle(.secondary)
-          }
-        }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white, in: RoundedRectangle(cornerRadius: 20))
 
         Text("Metas de ejemplo. Las metas no reservan dinero ni modifican tu saldo.")
           .font(.footnote)

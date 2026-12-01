@@ -28,13 +28,25 @@ Una sola aplicación iOS tiene dos roles funcionales, independientes de la edad
 o parentesco. Una persona puede administrar alcancías y tener una propia:
 
 - `administrator`: administra las alcancías autorizadas de su familia, registra
-  créditos ficticios y consulta su historial.
-- `member`: consulta su alcancía e historial, registra gastos manuales propios
-  y administra sus metas de ahorro informativas.
+  créditos ficticios y gastos, consulta su historial y administra las metas
+  de esas alcancías.
+- `member`: consulta su alcancía e historial, registra gastos manuales propios,
+  administra sus metas informativas y consulta las alcancías compartidas a las
+  que haya sido autorizado.
 
 Por ejemplo, el padre puede administrar las alcancías de la madre y del hijo.
 El crecimiento de un hijo no requiere reemplazar su perfil ni su historial.
 Los permisos corresponden a la función, no al parentesco ni a la edad.
+
+El administrador puede crear alcancías propias, pertenecientes a una persona,
+y compartidas, visibles para los miembros activos que seleccione. El
+administrador autorizado puede registrar depósitos y gastos en ambas. En una
+alcancía compartida los miembros seleccionados solo pueden consultar saldo e
+historial: no pueden registrar gastos ni realizar otras escrituras allí. En su
+alcancía propia, el titular conserva el gasto manual. Identificar visualmente
+las alcancías compartidas con un pequeño icono de dos personas y proporcionar
+una etiqueta accesible para VoiceOver. La interfaz no sustituye la autorización
+real, que debe comprobarse para cada operación.
 
 El saldo siempre se deriva de movimientos inmutables: créditos menos gastos.
 No persistir ni sincronizar un campo de saldo que pueda divergir del historial.
@@ -69,6 +81,9 @@ se considera terminado cuando cumple sus criterios y sus pruebas aplicables.
    nombre, objetivo y fecha opcional. Resultado: el progreso refleja el saldo
    disponible y queda claro que ninguna meta reserva fondos; varias metas pueden
    mostrar progreso basado en el mismo saldo.
+   El administrador podrá administrar las metas de las alcancías autorizadas,
+   tanto propias como de miembros o compartidas. Los permisos de miembros en
+   alcancías compartidas siguen siendo exclusivamente de consulta.
 6. **Sincronización y compartición básica:** evaluar e integrar CloudKit con el modelo
    de autorización elegido; manejar invitaciones, cambios, desconexión,
    reintentos y conflictos. Resultado: los movimientos y metas autorizados se
@@ -78,8 +93,8 @@ se considera terminado cuando cumple sus criterios y sus pruebas aplicables.
    historial y registrar un crédito con confirmación. Resultado: el administrador
    opera solo las alcancías autorizadas y entiende que el dinero es ficticio.
 8. **Experiencia del miembro:** consultar saldo e historial propios, registrar un
-   gasto manual y administrar metas. Resultado: el miembro ve solo sus datos y
-   recibe confirmación clara del estado de cada operación.
+   gasto manual y administrar metas. Resultado: el miembro ve sus datos y las alcancías compartidas
+   autorizadas en modo consulta, y recibe confirmación clara del estado de cada operación.
 9. **Calidad y primera prueba:** probar reglas de saldo, permisos, correcciones,
    sincronización entre cuentas, accesibilidad y escenarios sin conexión.
    Resultado: documentar resultados y limitaciones; al iniciar la primera prueba
@@ -194,6 +209,12 @@ una recompensa genera automáticamente un crédito.
   El panel web y Alexa no forman parte de la implementación activa de Fase 1.
 
 ## Interfaz y activos
+
+Pendiente: diseñar e implementar un modo oscuro completo para la app, con
+colores, controles y contraste accesibles en ambos roles. Probarlo en todas las
+pantallas y con la apariencia del sistema antes de permitir la adaptación
+automática. Mientras tanto, la app mantiene temporalmente la apariencia clara
+sin cambiar la configuración del iPhone.
 
 Los mockups de Fase 1 están en `design/mockups/fase-1/` y los activos reutilizables
 en `design/assets/`. Son referencias visuales, no una especificación final ni

@@ -5,11 +5,15 @@ struct FamilyHistoryView: View {
   @State private var typeFilter: HistoryTypeFilter = .all
   @State private var periodFilter: HistoryPeriodFilter = .all
 
-  init(member: ExamplePiggyBank? = nil) {
+  private let sharedOnly: Bool
+
+  init(member: ExamplePiggyBank? = nil, sharedOnly: Bool = false) {
+    self.sharedOnly = sharedOnly
     let initialFilter: HistoryMemberFilter
     switch member {
     case .xavier: initialFilter = .xavier
     case .josefina: initialFilter = .josefina
+    case .vacaciones: initialFilter = .vacaciones
     case nil: initialFilter = .all
     }
     _memberFilter = State(initialValue: initialFilter)
@@ -27,11 +31,18 @@ struct FamilyHistoryView: View {
     HistoryExample(
       id: 4, member: .josefina, title: "Gasto registrado", amount: "− $ 80", credit: false,
       day: .yesterday),
+    HistoryExample(
+      id: 5, member: .vacaciones, title: "Aporte familiar", amount: "+ $ 1,000", credit: true,
+      day: .today),
+    HistoryExample(
+      id: 6, member: .vacaciones, title: "Gasto registrado", amount: "− $ 100", credit: false,
+      day: .yesterday),
   ]
 
   private var filteredExamples: [HistoryExample] {
     examples.filter { entry in
-      (memberFilter == .all || memberFilter.rawValue == entry.member.name)
+      (!sharedOnly || entry.member == .vacaciones)
+        && (memberFilter == .all || memberFilter.rawValue == entry.member.name)
         && (typeFilter == .all || (typeFilter == .credit) == entry.credit)
         && (periodFilter == .all || periodFilter == entry.day)
     }
@@ -58,10 +69,16 @@ struct FamilyHistoryView: View {
       }
 
       Section("Filtros") {
-        Picker("Integrante", selection: $memberFilter) {
-          Text("Todos").tag(HistoryMemberFilter.all)
-          Text("Xavier").tag(HistoryMemberFilter.xavier)
-          Text("Josefina").tag(HistoryMemberFilter.josefina)
+        if !sharedOnly {
+          Picker("Alcancía", selection: $memberFilter) {
+            Text("Todos").tag(HistoryMemberFilter.all)
+            Text("Xavier").tag(HistoryMemberFilter.xavier)
+            Text("Josefina").tag(HistoryMemberFilter.josefina)
+            Label("Vacaciones", systemImage: "person.2.fill").tag(HistoryMemberFilter.vacaciones)
+          }
+          .accessibilityValue(
+            memberFilter == .vacaciones ? "Vacaciones, compartida" : memberFilter.rawValue
+          )
         }
         Picker("Movimiento", selection: $typeFilter) {
           Text("Todos").tag(HistoryTypeFilter.all)
@@ -74,7 +91,7 @@ struct FamilyHistoryView: View {
           Text("Ayer").tag(HistoryPeriodFilter.yesterday)
         }
         Button("Limpiar filtros") {
-          memberFilter = .all
+          memberFilter = sharedOnly ? .vacaciones : .all
           typeFilter = .all
           periodFilter = .all
         }
@@ -93,21 +110,27 @@ struct FamilyHistoryView: View {
           if !entries.isEmpty {
             Section("\(day.rawValue) · ejemplos") {
               ForEach(entries) { entry in
-                NavigationLink {
-                  MovementDetailView(
-                    member: entry.member, title: entry.title, amount: entry.amount,
-                    date: entry.day.rawValue,
-                    author: entry.credit || entry.member == .josefina
-                      ? "Fernando" : entry.member.name,
-                    credit: entry.credit
-                  )
-                } label: {
+                if sharedOnly {
                   FamilyHistoryRow(
                     member: entry.member, title: entry.title, amount: entry.amount,
                     credit: entry.credit
                   )
+                } else {
+                  NavigationLink {
+                    MovementDetailView(
+                      member: entry.member, title: entry.title, amount: entry.amount,
+                      date: entry.day.rawValue,
+                      author: entry.credit || entry.member != .xavier ? "Fernando" : "Xavier",
+                      credit: entry.credit
+                    )
+                  } label: {
+                    FamilyHistoryRow(
+                      member: entry.member, title: entry.title, amount: entry.amount,
+                      credit: entry.credit
+                    )
+                  }
+                  .accessibilityHint("Abre el detalle del movimiento")
                 }
-                .accessibilityHint("Abre el detalle del movimiento")
               }
             }
           }
@@ -131,6 +154,7 @@ private enum HistoryMemberFilter: String {
   case all = "Todos"
   case xavier = "Xavier"
   case josefina = "Josefina"
+  case vacaciones = "Vacaciones"
 }
 
 private enum HistoryTypeFilter {
@@ -162,16 +186,27 @@ private struct FamilyHistoryRow: View {
 
   var body: some View {
     HStack(spacing: 12) {
-      Image(member.name)
-        .resizable()
-        .scaledToFit()
-        .frame(width: 44, height: 44)
-        .background(Color.purple.opacity(0.13), in: Circle())
-        .clipShape(Circle())
-        .accessibilityHidden(true)
+      if member == .vacaciones {
+        Image(systemName: "sun.max.fill")
+          .foregroundStyle(.orange)
+          .frame(width: 44, height: 44)
+          .background(Color.yellow.opacity(0.15), in: Circle())
+          .accessibilityHidden(true)
+      } else {
+        Image(member.name)
+          .resizable()
+          .scaledToFit()
+          .frame(width: 44, height: 44)
+          .background(Color.purple.opacity(0.13), in: Circle())
+          .clipShape(Circle())
+          .accessibilityHidden(true)
+      }
       VStack(alignment: .leading, spacing: 4) {
         Text(title).font(.headline)
-        Text(member.name).font(.subheadline).foregroundStyle(.secondary)
+        HStack(spacing: 4) {
+          Text(member.name).font(.subheadline).foregroundStyle(.secondary)
+          if member == .vacaciones { SharedPiggyBankBadge() }
+        }
       }
       Spacer(minLength: 8)
       Text(amount)

@@ -2,6 +2,18 @@
 
 ## Sin publicar
 
+- Corregida la legibilidad con el modo oscuro del iPhone usando temporalmente la apariencia clara de la app.
+
+- El administrador tiene una pestaña de metas reutilizada con selección de alcancía de ejemplo.
+
+- Eliminada la barra de progreso de la tarjeta de alcancía compartida; se conserva en su meta.
+
+- Ajustada la tarjeta compartida y reutilizado el historial familiar para sus movimientos.
+
+- La alcancía compartida muestra el progreso de una meta y acceso a su historial de ejemplo.
+
+- Añadidos ejemplos de alcancías propias y compartidas, con selección de miembros y consulta para miembros.
+
 - La recuperación de ejemplo muestra un resultado y vuelve a la selección de roles.
 
 - La bienvenida incluye un acceso de ejemplo para recuperar datos mediante iCloud.

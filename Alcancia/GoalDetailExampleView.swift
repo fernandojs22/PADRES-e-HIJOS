@@ -1,21 +1,32 @@
 import SwiftUI
 
 struct GoalDetailExampleView: View {
-  @State private var name = "Patines"
-  @State private var target = 1200
+  @State private var name: String
+  @State private var target: Int
   @State private var date = Calendar.current.date(
     from: DateComponents(year: 2027, month: 2, day: 8))!
   @State private var showingEdit = false
   @State private var showingConfirmation = false
   @Environment(\.dismiss) private var dismiss
-  private let available = 420
+  private let available: Int
+  private let shared: Bool
+
+  init(goal: SavingsGoalExample = .skates) {
+    _name = State(initialValue: goal.name)
+    _target = State(initialValue: goal.target)
+    available = goal.available
+    shared = goal.shared
+  }
 
   var body: some View {
     Form {
       Section {
         Label {
           VStack(alignment: .leading, spacing: 5) {
-            Text(name).font(.title2.bold())
+            HStack {
+              Text(name).font(.title2.bold())
+              if shared { SharedPiggyBankBadge() }
+            }
             Text("Meta de ejemplo").foregroundStyle(.secondary)
           }
         } icon: {

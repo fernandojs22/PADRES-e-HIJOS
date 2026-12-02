@@ -7,6 +7,10 @@ struct CreatePiggyBankView: View {
   @State private var currency = "Peso dominicano"
   @State private var openingAmount = "0"
   @State private var showingDetails = false
+  @State private var shared = false
+  @State private var owner = "Fernando"
+  @State private var xavierSelected = false
+  @State private var josefinaSelected = false
 
   private var symbolName: String {
     switch symbol {
@@ -15,6 +19,12 @@ struct CreatePiggyBankView: View {
     case "sun.max.fill": "Sol"
     default: "Estrella"
     }
+  }
+
+  private var ownershipSummary: String {
+    guard shared else { return "Titular: " + owner }
+    let names = [xavierSelected ? "Xavier" : nil, josefinaSelected ? "Josefina" : nil]
+    return "Integrantes: " + names.compactMap { $0 }.joined(separator: ", ")
   }
 
   var body: some View {
@@ -34,6 +44,27 @@ struct CreatePiggyBankView: View {
             .padding(12)
             .background(.blue.opacity(0.12), in: Circle())
             .accessibilityHidden(true)
+        }
+      }
+
+      Section("Tipo de alcancía") {
+        Picker("Tipo", selection: $shared) {
+          Text("Propia").tag(false)
+          Label("Compartida", systemImage: "person.2.fill").tag(true)
+        }
+        .pickerStyle(.segmented)
+        if shared {
+          Toggle("Xavier", isOn: $xavierSelected)
+          Toggle("Josefina", isOn: $josefinaSelected)
+          Text("Los integrantes seleccionados podrán consultar esta alcancía y sus movimientos.")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        } else {
+          Picker("Titular", selection: $owner) {
+            Text("Fernando").tag("Fernando")
+            Text("Xavier").tag("Xavier")
+            Text("Josefina").tag("Josefina")
+          }
         }
       }
 
@@ -73,6 +104,7 @@ struct CreatePiggyBankView: View {
         }
         .disabled(
           name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || openingAmount.isEmpty
+            || (shared && !xavierSelected && !josefinaSelected)
         )
         Text("Demostración: todavía no se guardará la alcancía.")
           .font(.footnote)
@@ -89,6 +121,8 @@ struct CreatePiggyBankView: View {
     } message: {
       Text(
         "Nombre: \(name.trimmingCharacters(in: .whitespacesAndNewlines))\n"
+          + "Tipo: \(shared ? "Compartida" : "Propia")\n"
+          + "\(ownershipSummary)\n"
           + "Símbolo: \(symbolName)\nMoneda: \(currency)\n"
           + "Saldo inicial: $ \(openingAmount)\n\n"
           + "Es una demostración: la alcancía no se guardó."

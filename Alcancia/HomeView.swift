@@ -26,6 +26,10 @@ struct HomeView: View {
         }
       }
       .tabItem { Label(role == .administrator ? "Alcancías" : "Metas", systemImage: "star") }
+      if role == .administrator {
+        NavigationStack { SavingsGoalsView(administrator: true) }
+          .tabItem { Label("Metas", systemImage: "target") }
+      }
     }
     .tint(Palette.ink)
   }
@@ -47,6 +51,7 @@ private struct PiggyBankListView: View {
           .foregroundStyle(.secondary)
         PiggyBankLink(member: .xavier)
         PiggyBankLink(member: .josefina)
+        SharedPiggyBankExampleLink(administrator: true)
         Button {
           showingOptions = true
         } label: {
@@ -66,7 +71,7 @@ private struct PiggyBankListView: View {
               showingOptions = false
               showingCreate = true
             } label: {
-              Label("Crear una alcancía propia", systemImage: "plus.circle")
+              Label("Crear una alcancía", systemImage: "plus.circle")
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 12)
             }
@@ -178,6 +183,8 @@ private struct DashboardView: View {
             .containerRelativeFrame(.horizontal) { width, _ in width * 0.84 }
           PiggyBankLink(member: .josefina)
             .containerRelativeFrame(.horizontal) { width, _ in width * 0.84 }
+          SharedPiggyBankExampleLink(administrator: true)
+            .containerRelativeFrame(.horizontal) { width, _ in width * 0.84 }
         }
         .scrollTargetLayout()
       }
@@ -275,6 +282,8 @@ private struct DashboardView: View {
           .frame(maxWidth: .infinity).padding(18)
           .background(Palette.coral, in: RoundedRectangle(cornerRadius: 18))
       }
+      SectionTitle(title: "Otras alcancías")
+      SharedPiggyBankExampleLink(administrator: false)
       SectionTitle(title: "Mi meta")
       HStack(spacing: 14) {
         Image("Skate").resizable().scaledToFit().frame(width: 76, height: 76)

@@ -7,9 +7,11 @@
 - No confiar en el rol, el identificador de alcancía, el importe ni el saldo que
   envíe un cliente. Verificar identidad, pertenencia al hogar y autorización
   para cada operación en un componente de confianza.
-- Un miembro solo puede leer su alcancía, metas y movimientos propios y
-  solicitar gastos manuales para ella. Un administrador solo opera las
-  alcancías autorizadas de su familia. La edad o el parentesco no conceden
+- Un miembro puede leer su alcancía, metas y movimientos propios y solicitar
+  gastos manuales para ella. También puede consultar el saldo y movimientos de
+  las alcancías compartidas a las que fue autorizado, sin crear ni modificar
+  movimientos o datos de esas alcancías. Un administrador solo opera las
+  alcancías y administra las metas autorizadas de su familia. La edad o el parentesco no conceden
   permisos automáticamente.
 - Registrar movimientos como libro mayor inmutable. Corregir con una entrada
   compensatoria vinculada al movimiento original; no editar ni eliminar

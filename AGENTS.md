@@ -28,13 +28,25 @@ Una sola aplicación iOS tiene dos roles funcionales, independientes de la edad
 o parentesco. Una persona puede administrar alcancías y tener una propia:
 
 - `administrator`: administra las alcancías autorizadas de su familia, registra
-  créditos ficticios y consulta su historial.
-- `member`: consulta su alcancía e historial, registra gastos manuales propios
-  y administra sus metas de ahorro informativas.
+  créditos ficticios y gastos, consulta su historial y administra las metas
+  de esas alcancías.
+- `member`: consulta su alcancía e historial, registra gastos manuales propios,
+  administra sus metas informativas y consulta las alcancías compartidas a las
+  que haya sido autorizado.
 
 Por ejemplo, el padre puede administrar las alcancías de la madre y del hijo.
 El crecimiento de un hijo no requiere reemplazar su perfil ni su historial.
 Los permisos corresponden a la función, no al parentesco ni a la edad.
+
+El administrador puede crear alcancías propias, pertenecientes a una persona,
+y compartidas, visibles para los miembros activos que seleccione. El
+administrador autorizado puede registrar depósitos y gastos en ambas. En una
+alcancía compartida los miembros seleccionados solo pueden consultar saldo e
+historial: no pueden registrar gastos ni realizar otras escrituras allí. En su
+alcancía propia, el titular conserva el gasto manual. Identificar visualmente
+las alcancías compartidas con un pequeño icono de dos personas y proporcionar
+una etiqueta accesible para VoiceOver. La interfaz no sustituye la autorización
+real, que debe comprobarse para cada operación.
 
 El saldo siempre se deriva de movimientos inmutables: créditos menos gastos.
 No persistir ni sincronizar un campo de saldo que pueda divergir del historial.
@@ -69,6 +81,9 @@ se considera terminado cuando cumple sus criterios y sus pruebas aplicables.
    nombre, objetivo y fecha opcional. Resultado: el progreso refleja el saldo
    disponible y queda claro que ninguna meta reserva fondos; varias metas pueden
    mostrar progreso basado en el mismo saldo.
+   El administrador podrá administrar las metas de las alcancías autorizadas,
+   tanto propias como de miembros o compartidas. Los permisos de miembros en
+   alcancías compartidas siguen siendo exclusivamente de consulta.
 6. **Sincronización y compartición básica:** evaluar e integrar CloudKit con el modelo
    de autorización elegido; manejar invitaciones, cambios, desconexión,
    reintentos y conflictos. Resultado: los movimientos y metas autorizados se
@@ -78,25 +93,151 @@ se considera terminado cuando cumple sus criterios y sus pruebas aplicables.
    historial y registrar un crédito con confirmación. Resultado: el administrador
    opera solo las alcancías autorizadas y entiende que el dinero es ficticio.
 8. **Experiencia del miembro:** consultar saldo e historial propios, registrar un
-   gasto manual y administrar metas. Resultado: el miembro ve solo sus datos y
-   recibe confirmación clara del estado de cada operación.
+   gasto manual y administrar metas. Resultado: el miembro ve sus datos y las alcancías compartidas
+   autorizadas en modo consulta, y recibe confirmación clara del estado de cada operación.
 9. **Calidad y primera prueba:** probar reglas de saldo, permisos, correcciones,
    sincronización entre cuentas, accesibilidad y escenarios sin conexión.
    Resultado: documentar resultados y limitaciones; al iniciar la primera prueba
    crear `README.md` y `CHANGELOG.md` en la raíz.
 
-Las notificaciones de créditos son una capacidad deseable por evaluar en esta
-fase, sujeta a permisos y a la arquitectura de sincronización. La recepción de
+Cuando el administrador registre un depósito en la alcancía de un miembro,
+este deberá recibir una notificación en su dispositivo que le informe del
+aporte. Diseñar un mensaje claro con el importe y el concepto cuando sea
+apropiado, respetando la privacidad en la pantalla bloqueada y las preferencias
+de notificación. Solicitar el permiso del sistema y ofrecer una alternativa
+comprensible si está desactivado. Enviar la notificación únicamente cuando el
+depósito esté confirmado y el destinatario autorizado, evitando duplicados en
+reintentos; no prometer entrega inmediata. La entrega entre dispositivos
+depende de implementar y validar identidad, permisos y sincronización, y aún
+no está implementada en la demostración. Para depósitos en una alcancía
+compartida, todos los miembros asociados y autorizados deberán recibir el
+aviso, sujeto a sus permisos y preferencias de notificación. La recepción de
 gastos por correo queda fuera de la Fase 1.
 
 ## Fase 2: Recompensas
 
 Se reserva para una futura experiencia compartida entre padres e hijos con
 tareas, metas familiares y recompensas: el padre podrá crear actividades y
-aprobar recompensas, y el hijo podrá registrar su cumplimiento. Las imágenes de
-`IMAGENES DE REFERENCIAS/` sirven como inspiración. Sus reglas, módulos y
-relación con el saldo se definirán cuando se planifique esa fase; no asumir que
-una recompensa genera automáticamente un crédito.
+aprobar recompensas, y el hijo podrá registrar su cumplimiento. La experiencia
+deberá ser clara y adaptable a las preferencias y capacidades de cada persona,
+sin presumir que todos los niños responden igual a un sistema de incentivos.
+
+Las imágenes de `IMAGENES DE REFERENCIAS/app recomenpsas/` inspiran un catálogo
+de actividades cotidianas, como leer, cuidar una mascota o ayudar en casa, y
+recompensas como elegir una actividad, compartir tiempo en familia o recibir
+un regalo. La propuesta del creador contempla dos modalidades alternativas
+para recompensar una actividad: dinero ficticio o tiempo adicional de pantalla.
+El administrador configurará un máximo mensual de dinero y un máximo semanal
+de tiempo de pantalla; una matriz distribuirá los valores entre las actividades
+según su esfuerzo y duración. El miembro podrá elegir la modalidad, de acuerdo
+con las reglas familiares que se definan. Los puntos que aparecen en las
+referencias no son una tercera moneda aprobada.
+
+La experiencia debe apoyar el desarrollo gradual de autonomía y habilidades
+cotidianas, con pasos claros, apoyos visuales opcionales y tareas adaptables a
+las capacidades, preferencias y necesidades sensoriales de cada persona.
+El tiempo de pantalla adicional debe distinguirse del tiempo habitual acordado
+en familia. Los detalles de cálculo, selección, límites y ajustes entre períodos
+se definirán al planificar la fase, sin prometer integración automática con
+controles de dispositivos.
+
+El video `IMAGENES DE REFERENCIAS/v09044g40000ck5mtfbc77u1u9pem0c0.MP4`
+inspira una cuponera de experiencias o premios personalizados. En las escenas
+observadas, un niño recibe cupones para opciones como un helado, una actividad
+con sus padres o preparar una receta; algunos presentan condiciones de uso. En
+la futura app se podrá explorar una versión digital en la que la familia vea y
+utilice un máximo de tres cupones al mes, por experiencias como ir a la playa,
+la piscina o la plaza. La manera de otorgarlos, el período exacto del límite,
+su vigencia y su posible relación con tareas o dinero quedan por decidir; no
+asumir que todos se obtienen por tareas.
+
+### Referencias de producto: autonomía y tareas
+
+Los siguientes ejemplos son orientativos, no obligaciones ni una lista cerrada.
+Elegirlos con el niño y adaptarlos a su interés, capacidades y necesidades; la
+edad por sí sola no determina el apoyo requerido. Ofrecer pasos concretos,
+apoyos visuales opcionales y reconocer el progreso con la ayuda acordada, sin
+exigir perfección. Ajustar la supervisión ante calor, cuchillos, productos de
+limpieza o animales.
+
+| Área | Actividad de ejemplo | Primer paso posible |
+| --- | --- | --- |
+| Organización | Preparar la mochila | Seguir una lista de tres objetos. |
+| Organización | Elegir y preparar la ropa | Elegir entre dos opciones adecuadas. |
+| Pertenencias | Guardar juguetes o materiales | Guardar una categoría en su lugar. |
+| Dormitorio | Hacer la cama | Acomodar primero la almohada. |
+| Comidas | Preparar una merienda | Reunir ingredientes con acompañamiento. |
+| Comidas | Poner la mesa | Colocar plato, vaso y cubiertos con apoyo visual. |
+| Comidas | Recoger utensilios | Llevarlos al lugar acordado. |
+| Ropa | Separar ropa para lavar | Usar recipientes identificados. |
+| Ropa | Doblar y guardar prendas | Comenzar con toallas o camisetas. |
+| Hogar | Regar una planta | Utilizar una medida de agua acordada. |
+| Mascotas | Ayudar a alimentarlas | Medir la porción con supervisión. |
+| Planificación | Preparar una lista para una salida | Revisar juntos qué llevar. |
+| Dinero | Comparar dos precios | Identificar cuál cuesta más y cuál menos. |
+| Compras | Participar en una compra pequeña | Elegir un producto y practicar el pago acompañado. |
+
+### Referencia de producto: matriz de recompensas
+
+Propuesta para discutir al planificar, no fórmula definitiva. Asignar pesos
+ajustables del 1 al 4 según tiempo y esfuerzo para cada persona; una tarea breve
+puede requerir más esfuerzo por sus pasos o aspectos sensoriales. Los pesos no
+deben cambiar automáticamente solo porque una tarea se vuelva más fácil.
+
+| Peso | Referencia orientativa | Ejemplo |
+| --- | --- | --- |
+| 1 | Breve y conocida | Regar una planta. |
+| 2 | Algunos pasos | Preparar la mochila con una lista. |
+| 3 | Más tiempo o coordinación | Doblar y guardar una pequeña cantidad de ropa. |
+| 4 | Actividad nueva o de varios pasos | Preparar una merienda con el apoyo acordado. |
+
+Ejemplo ilustrativo: cuatro actividades diarias de pesos 1, 2, 3 y 4 durante
+cinco días suman 50 unidades de peso por semana. En un mes hipotético de cuatro
+semanas suman 200; con un máximo de $2,000 ficticios, cada unidad equivale a
+$10. Con un máximo de 100 minutos adicionales por semana, cada unidad semanal
+equivale a dos minutos.
+
+| Peso | Dinero por actividad, en el ejemplo | Tiempo adicional, en el ejemplo |
+| --- | --- | --- |
+| 1 | $10 | 2 minutos |
+| 2 | $20 | 4 minutos |
+| 3 | $30 | 6 minutos |
+| 4 | $40 | 8 minutos |
+
+Cada realización recibiría una modalidad alternativa, no ambas. Si se combinan
+elecciones entre actividades, cada recompensa contaría contra el límite de su
+modalidad. Al diseñar el cálculo real, considerar el calendario y las actividades
+previstas de cada período, redondeo, tareas no realizadas, cambios de calendario
+y límites para evitar excederlos. Los importes y minutos aquí son ejemplos, no
+una recomendación universal ni valores predeterminados aprobados.
+
+Considerar que el miembro vea la modalidad y valor antes de completar una tarea;
+mostrar pasos sencillos, diferenciar tiempo habitual y adicional, y presentar
+los cupones con imágenes y descripciones claras. Queda por decidir si el límite
+de tres cupones mensuales se refiere a los entregados, los canjeados o ambos, y
+si los no utilizados vencen o se acumulan. No condicionar automáticamente los
+cupones al cumplimiento de tareas.
+
+### Referencias para las decisiones de producto
+
+- [CDC: apoyos e intervenciones para personas autistas](https://www.cdc.gov/autism/treatment/).
+  Describe apoyos como rutinas visuales y demostraciones. Orienta el diseño de
+  instrucciones claras y apoyos opcionales, adaptados a cada persona; no implica
+  que una estrategia funcione igual para todos ni una promesa terapéutica.
+- [AAP: tareas apropiadas para niños](https://www.healthychildren.org/English/family-life/family-dynamics/communication-discipline/Pages/Chores-and-Responsibility.aspx).
+  Recomienda ajustar las responsabilidades a las capacidades, acompañar el
+  aprendizaje y no esperar perfección. Orienta la selección gradual de tareas
+  y el reconocimiento del progreso con la ayuda acordada.
+- [AAP: plan familiar para el uso de medios](https://www.healthychildren.org/English/family-life/Media/Pages/How-to-Make-a-Family-Media-Use-Plan.aspx).
+  Propone acuerdos familiares personalizados para equilibrar el uso de medios
+  con otras actividades. Orienta la distinción entre el tiempo habitual y los
+  minutos adicionales; los valores de la matriz son ejemplos, no límites
+  recomendados por la AAP.
+
+Estas referencias son inspiración, no una especificación ni una planificación
+aprobada. Sus reglas, módulos y relación con el saldo se definirán cuando se
+planifique esa fase; no asumir que una recompensa genera automáticamente un
+crédito. No implementar estas funciones durante la Fase 1.
 
 ## Arquitectura prevista
 
@@ -194,6 +335,12 @@ una recompensa genera automáticamente un crédito.
   El panel web y Alexa no forman parte de la implementación activa de Fase 1.
 
 ## Interfaz y activos
+
+Pendiente: diseñar e implementar un modo oscuro completo para la app, con
+colores, controles y contraste accesibles en ambos roles. Probarlo en todas las
+pantallas y con la apariencia del sistema antes de permitir la adaptación
+automática. Mientras tanto, la app mantiene temporalmente la apariencia clara
+sin cambiar la configuración del iPhone.
 
 Los mockups de Fase 1 están en `design/mockups/fase-1/` y los activos reutilizables
 en `design/assets/`. Son referencias visuales, no una especificación final ni

@@ -3,8 +3,15 @@ import SwiftUI
 enum ExamplePiggyBank {
   case xavier
   case josefina
+  case vacaciones
 
-  var name: String { self == .xavier ? "Xavier" : "Josefina" }
+  var name: String {
+    switch self {
+    case .xavier: "Xavier"
+    case .josefina: "Josefina"
+    case .vacaciones: "Vacaciones"
+    }
+  }
   var balance: String { self == .xavier ? "$ 420" : "$ 650" }
   var symbol: String { self == .xavier ? "star.fill" : "heart.fill" }
   var goal: String { self == .xavier ? "Patines" : "Un viaje" }

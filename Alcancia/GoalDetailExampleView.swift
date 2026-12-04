@@ -58,7 +58,7 @@ struct GoalDetailExampleView: View {
         Button {
           showingConfirmation = true
         } label: {
-          Label("Completar meta", systemImage: "checkmark.seal.fill")
+          Label("¡Logré mi meta!", systemImage: "checkmark.seal.fill")
             .font(.headline)
             .frame(maxWidth: .infinity)
         }
@@ -76,11 +76,11 @@ struct GoalDetailExampleView: View {
     .scrollContentBackground(.hidden)
     .background(Color(red: 0.99, green: 0.97, blue: 0.95))
     .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
-    .navigationTitle("Detalle de meta")
+    .navigationTitle("Mi meta")
     .navigationBarTitleDisplayMode(.inline)
     .alert("¡Alcanzaste tu meta!", isPresented: $showingConfirmation) {
       Button("Cancelar", role: .cancel) {}
-      Button("Completar meta") { dismiss() }
+      Button("¡Logré mi meta!") { dismiss() }
     } message: {
       Text("¡Felicidades! Completarla no descontará dinero. Es un ejemplo y no se guardará.")
     }
@@ -111,7 +111,7 @@ private struct EditGoalExampleView: View {
     Form {
       Section("Datos de la meta") {
         TextField("Nombre de la meta", text: $draftName)
-        TextField("Monto objetivo", text: $draftTarget)
+        TextField("¿Cuánto cuesta?", text: $draftTarget)
           .keyboardType(.numberPad)
           .onChange(of: draftTarget) { _, value in
             draftTarget = String(value.filter { ("0"..."9").contains($0) }.prefix(9))

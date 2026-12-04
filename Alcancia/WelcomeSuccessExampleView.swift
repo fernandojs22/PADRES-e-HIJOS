@@ -36,7 +36,7 @@ struct WelcomeSuccessExampleView: View {
             systemImage: "sparkles"
           )
           Label(
-            kind == .administrator ? "Invitar a integrantes" : "Registrar gastos y crear metas",
+            kind == .administrator ? "Invitar a integrantes" : "Anotar gastos y crear metas",
             systemImage: "checkmark.circle"
           )
         }

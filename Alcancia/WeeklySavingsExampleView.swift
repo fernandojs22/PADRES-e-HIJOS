@@ -7,7 +7,7 @@ struct WeeklySavingsExampleView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 20) {
-        Label("Plan semanal", systemImage: "calendar.badge.clock")
+        Label("Mi ahorro cada semana", systemImage: "calendar.badge.clock")
           .font(.largeTitle.bold())
           .accessibilityAddTraits(.isHeader)
         Text("Un ejemplo para avanzar hacia tu meta.")
@@ -46,7 +46,7 @@ struct WeeklySavingsExampleView: View {
     }
     .background(Color(red: 0.99, green: 0.97, blue: 0.95).ignoresSafeArea())
     .foregroundStyle(ink)
-    .navigationTitle("Plan semanal")
+    .navigationTitle("Mi ahorro cada semana")
     .navigationBarTitleDisplayMode(.inline)
   }
 }

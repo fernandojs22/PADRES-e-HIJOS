@@ -46,7 +46,7 @@ struct SavingsGoalsView: View {
         NavigationLink {
           CreateGoalExampleView(piggyBankName: administrator ? selectedBank : nil)
         } label: {
-          Label("Crear una meta", systemImage: "plus.circle.fill")
+          Label(administrator ? "Crear una meta" : "Crear mi meta", systemImage: "plus.circle.fill")
             .font(.headline)
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity)
@@ -94,14 +94,14 @@ struct SavingsGoalsView: View {
             NavigationLink {
               GoalDetailExampleView(goal: goal)
             } label: {
-              Label("Ver detalle de la meta", systemImage: "info.circle")
+              Label(administrator ? "Ver la meta" : "Ver mi meta", systemImage: "info.circle")
                 .font(.headline)
                 .padding(.top, 4)
             }
             NavigationLink {
               WeeklySavingsExampleView(goal: goal)
             } label: {
-              Label("Ver plan semanal", systemImage: "calendar")
+              Label("Ver cuánto ahorrar", systemImage: "calendar")
                 .font(.headline)
                 .padding(.top, 4)
             }

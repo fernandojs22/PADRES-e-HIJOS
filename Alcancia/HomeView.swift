@@ -196,7 +196,7 @@ private struct DashboardView: View {
       NavigationLink {
         AddMoneyView()
       } label: {
-        Label("Agregar dinero", systemImage: "plus")
+        Label("Poner dinero", systemImage: "plus")
           .font(.headline)
           .foregroundStyle(.white)
           .frame(maxWidth: .infinity)
@@ -206,7 +206,7 @@ private struct DashboardView: View {
       NavigationLink {
         RegisterExpenseView()
       } label: {
-        Label("Registrar gasto", systemImage: "pencil")
+        Label("Anotar un gasto", systemImage: "pencil")
           .font(.headline)
           .foregroundStyle(.white)
           .frame(maxWidth: .infinity)
@@ -234,7 +234,7 @@ private struct DashboardView: View {
       NavigationLink {
         FamilyHistoryView()
       } label: {
-        Label("Ver historial completo", systemImage: "doc.text")
+        Label("Ver todos los movimientos", systemImage: "doc.text")
           .font(.headline).frame(maxWidth: .infinity, alignment: .leading).padding(18)
           .background(Color.purple.opacity(0.10), in: RoundedRectangle(cornerRadius: 18))
       }
@@ -265,7 +265,7 @@ private struct DashboardView: View {
       }
       HStack {
         VStack(alignment: .leading, spacing: 8) {
-          Text("Disponible").font(.headline)
+          Text("Dinero que tienes").font(.headline)
           Text("$ 420").font(.largeTitle.bold()).minimumScaleFactor(0.7)
         }
         Spacer(minLength: 0)
@@ -277,7 +277,7 @@ private struct DashboardView: View {
       NavigationLink {
         RegisterExpenseView(member: .xavier)
       } label: {
-        Label("Registrar gasto", systemImage: "pencil")
+        Label("Anotar un gasto", systemImage: "pencil")
           .font(.headline).foregroundStyle(.white)
           .frame(maxWidth: .infinity).padding(18)
           .background(Palette.coral, in: RoundedRectangle(cornerRadius: 18))
@@ -285,17 +285,23 @@ private struct DashboardView: View {
       SectionTitle(title: "Otras alcancías")
       SharedPiggyBankExampleLink(administrator: false)
       SectionTitle(title: "Mi meta")
-      HStack(spacing: 14) {
-        Image("Skate").resizable().scaledToFit().frame(width: 76, height: 76)
-          .background(Color.yellow.opacity(0.15), in: RoundedRectangle(cornerRadius: 18))
-          .accessibilityHidden(true)
-        VStack(alignment: .leading, spacing: 6) {
-          Text("Patines").font(.headline)
-          Text("$ 420 de $ 1,200").font(.subheadline).foregroundStyle(.secondary)
-          ProgressView(value: 0.35).tint(Palette.green)
-            .accessibilityLabel("Progreso de la meta").accessibilityValue("35 por ciento")
-        }
-      }.cardStyle()
+      NavigationLink {
+        GoalDetailExampleView(goal: .skates)
+      } label: {
+        HStack(spacing: 14) {
+          Image("Skate").resizable().scaledToFit().frame(width: 76, height: 76)
+            .background(Color.yellow.opacity(0.15), in: RoundedRectangle(cornerRadius: 18))
+            .accessibilityHidden(true)
+          VStack(alignment: .leading, spacing: 6) {
+            Text("Patines").font(.headline)
+            Text("$ 420 de $ 1,200").font(.subheadline).foregroundStyle(.secondary)
+            ProgressView(value: 0.35).tint(Palette.green)
+              .accessibilityLabel("Progreso de la meta").accessibilityValue("35 por ciento")
+          }
+        }.cardStyle()
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel("Ver mi meta: Patines, 35 por ciento completado")
       Text("Las metas no reservan dinero.").font(.footnote).foregroundStyle(.secondary)
       SectionTitle(title: "Movimientos recientes")
       VStack(spacing: 0) {
@@ -318,7 +324,7 @@ private struct DashboardView: View {
       NavigationLink {
         PersonalHistoryView()
       } label: {
-        Label("Ver historial personal", systemImage: "clock.arrow.circlepath")
+        Label("Ver mis movimientos", systemImage: "clock.arrow.circlepath")
           .font(.headline)
           .frame(maxWidth: .infinity)
           .padding(16)

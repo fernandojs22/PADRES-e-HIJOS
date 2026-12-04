@@ -53,7 +53,7 @@ struct FamilyHistoryView: View {
       Section {
         Label {
           VStack(alignment: .leading, spacing: 4) {
-            Text("Historial familiar").font(.headline)
+            Text("Movimientos de la familia").font(.headline)
             Text("Consulta los movimientos de las alcancías de tu familia.")
               .font(.subheadline)
               .foregroundStyle(.secondary)
@@ -145,7 +145,7 @@ struct FamilyHistoryView: View {
     .scrollContentBackground(.hidden)
     .background(Color(red: 0.99, green: 0.97, blue: 0.95))
     .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
-    .navigationTitle("Historial familiar")
+    .navigationTitle("Movimientos de la familia")
     .navigationBarTitleDisplayMode(.inline)
   }
 }

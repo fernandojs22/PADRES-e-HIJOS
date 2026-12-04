@@ -73,7 +73,7 @@ struct PiggyBankDetailView: View {
         NavigationLink {
           FamilyHistoryView(member: member)
         } label: {
-          Label("Ver historial de \(member.name)", systemImage: "clock.arrow.circlepath")
+          Label("Ver movimientos de \(member.name)", systemImage: "clock.arrow.circlepath")
         }
       }
     }

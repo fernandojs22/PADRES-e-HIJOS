@@ -48,7 +48,7 @@ struct CreateGoalExampleView: View {
       Section {
         TextField("¿Qué quieres lograr?", text: $goalName)
           .textInputAutocapitalization(.sentences)
-        LabeledContent("Monto objetivo") {
+        LabeledContent("¿Cuánto cuesta?") {
           TextField("Monto", text: $targetAmount)
             .keyboardType(.numberPad)
             .multilineTextAlignment(.trailing)
@@ -59,7 +59,7 @@ struct CreateGoalExampleView: View {
         Toggle("Elegir fecha deseada", isOn: $hasTargetDate)
         if hasTargetDate {
           DatePicker(
-            "¿Para cuándo?", selection: $targetDate,
+            "¿Cuándo quieres lograrlo?", selection: $targetDate,
             in: Calendar.current.startOfDay(for: Date())..., displayedComponents: .date
           )
         }

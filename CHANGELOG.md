@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Simplificados los textos de la aplicación y habilitado el acceso al detalle de Patines desde el inicio del miembro.
+
 - Corregida la legibilidad con el modo oscuro del iPhone usando temporalmente la apariencia clara de la app.
 
 - El administrador tiene una pestaña de metas reutilizada con selección de alcancía de ejemplo.

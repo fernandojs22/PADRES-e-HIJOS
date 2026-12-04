@@ -79,12 +79,12 @@ struct SharedPiggyBankExampleView: View {
           NavigationLink {
             GoalDetailExampleView(goal: .familyTrip)
           } label: {
-            Label("Ver detalle de la meta", systemImage: "info.circle")
+            Label("Ver la meta", systemImage: "info.circle")
           }
           NavigationLink {
             WeeklySavingsExampleView(goal: .familyTrip)
           } label: {
-            Label("Ver plan semanal", systemImage: "calendar")
+            Label("Ver cuánto ahorrar", systemImage: "calendar")
           }
           NavigationLink {
             CreateGoalExampleView(piggyBankName: "Vacaciones")
@@ -102,8 +102,8 @@ struct SharedPiggyBankExampleView: View {
           Label("Josefina", systemImage: "person.circle")
         }
         Section("Acciones de ejemplo") {
-          NavigationLink("Agregar dinero") { AddMoneyView(initialPiggyBank: "Vacaciones") }
-          NavigationLink("Registrar gasto") { RegisterExpenseView(initialPiggyBank: "Vacaciones") }
+          NavigationLink("Poner dinero") { AddMoneyView(initialPiggyBank: "Vacaciones") }
+          NavigationLink("Anotar un gasto") { RegisterExpenseView(initialPiggyBank: "Vacaciones") }
         }
       }
       Section("Movimientos de ejemplo") {
@@ -112,7 +112,7 @@ struct SharedPiggyBankExampleView: View {
         NavigationLink {
           FamilyHistoryView(member: .vacaciones, sharedOnly: !administrator)
         } label: {
-          Label("Ver historial de Vacaciones", systemImage: "clock.arrow.circlepath")
+          Label("Ver movimientos de Vacaciones", systemImage: "clock.arrow.circlepath")
         }
       }
       Section {

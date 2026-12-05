@@ -2,7 +2,19 @@ import SwiftUI
 
 struct WelcomePreviewView: View {
   var onRecoveryFinished: () -> Void = {}
+  #if DEBUG
+    var sharing: FamilySharingStore?
+  #endif
   private let ink = Color(red: 0.13, green: 0.10, blue: 0.31)
+
+  private var footer: String {
+    #if DEBUG
+      if sharing != nil {
+        return "Prueba de vinculación con iCloud. Usa solo datos de ejemplo."
+      }
+    #endif
+    return "Vista de demostración: todavía no se crean cuentas ni se aceptan invitaciones."
+  }
 
   var body: some View {
     ScrollView {
@@ -25,7 +37,15 @@ struct WelcomePreviewView: View {
 
         VStack(spacing: 14) {
           NavigationLink {
-            AdministratorWelcomeExampleView()
+            #if DEBUG
+              if let sharing {
+                FamilyAccessView(store: sharing, mode: .administrator)
+              } else {
+                AdministratorWelcomeExampleView()
+              }
+            #else
+              AdministratorWelcomeExampleView()
+            #endif
           } label: {
             Label("Comenzar como administrador", systemImage: "person.badge.key.fill")
               .font(.headline)
@@ -36,7 +56,15 @@ struct WelcomePreviewView: View {
           }
 
           NavigationLink {
-            InvitationWelcomeExampleView()
+            #if DEBUG
+              if let sharing {
+                FamilyAccessView(store: sharing, mode: .invitation)
+              } else {
+                InvitationWelcomeExampleView()
+              }
+            #else
+              InvitationWelcomeExampleView()
+            #endif
           } label: {
             Label("Tengo una invitación", systemImage: "envelope.open.fill")
               .font(.headline)
@@ -48,7 +76,15 @@ struct WelcomePreviewView: View {
         }
 
         NavigationLink {
-          RestoreAccessExampleView(onFinish: onRecoveryFinished)
+          #if DEBUG
+            if let sharing {
+              FamilyAccessView(store: sharing, mode: .recovery)
+            } else {
+              RestoreAccessExampleView(onFinish: onRecoveryFinished)
+            }
+          #else
+            RestoreAccessExampleView(onFinish: onRecoveryFinished)
+          #endif
         } label: {
           Label("¿Ya usaste la app? Recuperar acceso", systemImage: "arrow.clockwise.icloud")
             .font(.subheadline.weight(.semibold))
@@ -56,7 +92,7 @@ struct WelcomePreviewView: View {
             .padding(.vertical, 8)
         }
 
-        Text("Vista de demostración: todavía no se crean cuentas ni se aceptan invitaciones.")
+        Text(footer)
           .font(.footnote)
           .foregroundStyle(.secondary)
           .multilineTextAlignment(.center)

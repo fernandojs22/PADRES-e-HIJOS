@@ -2,6 +2,14 @@
 
 ## Sin publicar
 
+- Incorporada en Debug una prueba de familia e invitación privada de solo
+  lectura mediante CloudKit, con comprobación de acceso y gestión desde el
+  panel de Apple. Documentada la instalación en el segundo iPhone.
+
+- Preparada la capacidad CloudKit y un contenedor para pruebas del módulo de identidad; la sincronización real sigue pendiente.
+
+- Actualizado el icono de la app con fondo blanco para mejorar el contraste del cofre.
+
 - Simplificados los textos de la aplicación y habilitado el acceso al detalle de Patines desde el inicio del miembro.
 
 - Corregida la legibilidad con el modo oscuro del iPhone usando temporalmente la apariencia clara de la app.

@@ -241,6 +241,17 @@ crédito. No implementar estas funciones durante la Fase 1.
 
 ## Arquitectura prevista
 
+- Consultar la [guía de CloudKit del README](README.md#configurar-cloudkit-para-pruebas)
+  para reproducir la configuración del equipo, la firma y la consulta desde un
+  iPhone. Para diagnósticos, usar un contenedor de desarrollo y una copia de la
+  app con su propio identificador, asociado explícitamente al contenedor. Usar
+  pruebas de solo lectura cuando baste para comprobar conectividad y reservar
+  los datos ficticios para las pruebas que requieran escrituras.
+- La firma de desarrollo para iPhone y la lectura de prueba desde la app
+  temporal están verificadas. Registrar nuevas comprobaciones y sus límites en
+  [el plan del módulo 2](security/modulo-2-validacion-identidad.md). Validar por
+  separado la integración en la app principal, la compartición, la revocación y
+  el aislamiento entre cuentas antes de usar datos familiares reales.
 - Objetivo: iPhone con SwiftUI y concurrencia moderna de Swift.
 - Nivel básico: alcancías, movimientos y metas familiares sin suscripción ni
   cuenta de Supabase. Usar almacenamiento local y evaluar CloudKit para

@@ -363,6 +363,21 @@ swiftc -D DEBUG Alcancia/LocalMovementLedger.swift \
   -o /tmp/cofre-movements-check && /tmp/cofre-movements-check
 ```
 
+### Resultado de aceptación del módulo 4
+
+El creador confirmó que las pruebas en el simulador pasaron usando las
+pantallas aprobadas: depósito y gasto, rechazo por saldo insuficiente,
+consulta de la alcancía compartida, corrección, persistencia y filtros.
+Con esto se cierra el alcance local de movimientos y saldo en Debug.
+
+En los dos iPhone, el depósito del administrador quedó en su base local.
+En el iPhone del miembro, la alcancía seguía en $0 y la validación rechazó
+el gasto por saldo insuficiente. CloudKit ya verifica el acceso a la familia.
+La prueba del módulo 6 deberá comprobar que el depósito confirmado aparece
+en el saldo y el historial del miembro autorizado, que este puede registrar
+un gasto con ese saldo y que el movimiento se refleja en el historial del
+administrador una vez confirmado, sin duplicados.
+
 ### Banners del sistema y sincronización
 
 - En el inicio del rol de demostración o **Mi familia**, usa **Activar

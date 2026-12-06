@@ -231,6 +231,15 @@ ser idempotente. La escritura general con controles de interfaz queda
 como alternativa para evaluar con datos ficticios. La versión Debug usa
 el formulario de correo, sin selector ni pantalla de diagnóstico.
 
+### Módulo 4 concluido para pruebas locales en Debug
+
+El creador confirmó la aceptación en el simulador desde las pantallas
+aprobadas. El libro mayor local conserva la validación de saldo insuficiente.
+El módulo 6 deberá vincular las alcancías con los miembros confirmados y
+validar entre dos iPhone que el depósito se refleja en el saldo del miembro
+y que su gasto confirmado aparece en el historial del administrador.
+Ver el [resultado de aceptación](README.md#resultado-de-aceptación-del-módulo-4).
+
 ### Cierre de una familia
 
 En Debug, **Mi perfil > Administrar familia > Cerrar familia de prueba**
@@ -245,6 +254,35 @@ historial e invitaciones propios. Para el flujo de producto, conservar el
 acceso del administrador autorizado al historial archivado y definir la
 retención y el tratamiento de operaciones pendientes y copias locales. El
 borrado definitivo será una acción separada con confirmación explícita.
+
+### Propuesta pendiente para el PIN del miembro y el cambio de familia
+
+El padre o adulto responsable puede ayudar al miembro a aceptar la
+invitación en su iPhone con la Cuenta de Apple del miembro. Proponer un
+PIN opcional de cuatro dígitos por miembro y familia, configurado en
+**Mi perfil > Administrar familia > Miembros y códigos** por el
+administrador autorizado. Pedirlo al cerrar o cambiar la sesión protegida.
+Mantener la entrada habitual automática tras comprobar la membresía.
+Limitar los intentos, permitir que el administrador autorizado restablezca
+o desactive el PIN y definir el aprovisionamiento y la validación antes de
+implementar. El PIN protege la salida voluntaria dentro de la app.
+CloudKit sigue verificando la identidad, el rol, los permisos y la revocación.
+
+Después de eliminar y reinstalar la app, mostrar **Recuperar acceso >
+Comprobar mi acceso** y consultar las membresías vigentes con la misma
+Cuenta de Apple en iCloud. Si la protección sigue habilitada, volver a
+aplicarla al recuperar la sesión. El PIN no bloquea la eliminación de la
+app ni restablece una membresía revocada.
+
+En Debug, una cuenta puede administrar una familia propia activa y ser
+miembro de otras familias. Puede crear otra propia tras cerrar la anterior.
+Mantener ese límite como propuesta para la primera versión y dejar pendiente
+la administración simultánea de varias familias propias. Al ofrecer
+**Cambiar de familia**, mostrar cada familia con su rol confirmado y
+recordar la última selección. La edad no cambia la membresía existente.
+Una persona que crece puede conservar su historial como miembro y crear su
+propia familia cuando habilite la administración según el modelo de pago.
+StoreKit habilita la función y CloudKit confirma el rol en cada familia.
 
 ## Fase 2: Recompensas
 

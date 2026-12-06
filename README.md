@@ -363,6 +363,45 @@ swiftc -D DEBUG Alcancia/LocalMovementLedger.swift \
   -o /tmp/cofre-movements-check && /tmp/cofre-movements-check
 ```
 
+### PIN para cerrar la sesión de un miembro
+
+1. Actualiza ambas instalaciones Debug. En el iPhone del administrador,
+   abre **Mi perfil > Administrar familia > Miembros y códigos**.
+2. Elige al miembro confirmado. Escribe dos veces un PIN de cuatro dígitos
+   y toca **Activar PIN**. En la misma ficha puedes cambiarlo o desactivarlo.
+3. En el iPhone del miembro, abre **Mi perfil > Cerrar sesión**. Comprueba
+   que un PIN incorrecto conserva la sesión y que el correcto abre la
+   bienvenida. Repite desde **Administrar familia > Volver a la bienvenida**.
+4. Comprueba la pausa local de un minuto después de cinco errores, la salida
+   tras desactivar el PIN y la recuperación al reinstalar con la misma
+   cuenta de iCloud. Una consulta fallida conserva la sesión.
+
+El creador aclaró que la primera implementación funcionó al activar el PIN
+desde el administrador. El intento inicial sin aviso se hizo antes de
+configurarlo. Se restauró el diseño de esa compilación. CloudKit guarda un
+registro `MemberExitPIN` por cuenta de miembro y familia. La app consulta
+ese registro al abrir la solicitud y al confirmar el código.
+
+Si configuraste el PIN en una compilación posterior de prueba, entra de
+nuevo en **Miembros y códigos** y guarda el código para escribirlo en el
+formato restaurado. Confirma que la ficha muestre **Protección: Activada**
+antes de probar la salida en el XS Max.
+
+La configuración contiene una sal aleatoria y un verificador
+PBKDF2-HMAC-SHA256. La zona permite a los participantes de solo lectura
+acceder a sus registros compartidos. Un PIN de cuatro dígitos tiene solo
+10 000 combinaciones, por lo que esta medida protege el flujo de la app
+y los permisos siguen dependiendo de CloudKit.
+La publicación requerirá validar el diseño y el esquema en producción.
+Consulta [las zonas compartidas de CloudKit][cloudkit-sharing].
+
+Para comprobar localmente la validación del PIN y la pausa entre intentos:
+
+```sh
+swiftc -D DEBUG Alcancia/MemberExitPIN.swift Pruebas/MemberExitPINChecks.swift \
+  -o /tmp/cofre-pin-check && /tmp/cofre-pin-check
+```
+
 ### Resultado de aceptación del módulo 4
 
 El creador confirmó que las pruebas en el simulador pasaron usando las

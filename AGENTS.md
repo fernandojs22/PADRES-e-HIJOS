@@ -255,18 +255,27 @@ acceso del administrador autorizado al historial archivado y definir la
 retención y el tratamiento de operaciones pendientes y copias locales. El
 borrado definitivo será una acción separada con confirmación explícita.
 
-### Propuesta pendiente para el PIN del miembro y el cambio de familia
+### PIN del miembro en Debug y cambio de familia
 
 El padre o adulto responsable puede ayudar al miembro a aceptar la
-invitación en su iPhone con la Cuenta de Apple del miembro. Proponer un
+invitación en su iPhone con la Cuenta de Apple del miembro. Usar un
 PIN opcional de cuatro dígitos por miembro y familia, configurado en
 **Mi perfil > Administrar familia > Miembros y códigos** por el
-administrador autorizado. Pedirlo al cerrar o cambiar la sesión protegida.
-Mantener la entrada habitual automática tras comprobar la membresía.
-Limitar los intentos, permitir que el administrador autorizado restablezca
-o desactive el PIN y definir el aprovisionamiento y la validación antes de
-implementar. El PIN protege la salida voluntaria dentro de la app.
+administrador autorizado. Verificarlo al cerrar sesión o volver a la
+bienvenida desde el espacio del miembro. Mientras haya una sesión de miembro
+activa, conservar los enlaces de invitación pendientes hasta salir. Mantener
+la entrada habitual automática tras comprobar la membresía.
+Tras cinco intentos fallidos, aplicar una pausa local de un minuto por
+cuenta y familia. Permitir que el administrador autorizado cambie o desactive
+el PIN. La app consulta el registro de protección al pedir y al confirmar
+el código. Si iCloud no puede confirmar el estado, conservar la sesión y
+permitir reintentar. El PIN protege la salida voluntaria dentro de la app.
 CloudKit sigue verificando la identidad, el rol, los permisos y la revocación.
+El alcance actual es Debug. El creador confirmó que la primera
+implementación funcionó en el XS Max después de habilitar el PIN en el
+iPhone del administrador. Restaurar ese diseño de almacenamiento por
+miembro y familia. Registrar por separado la comprobación posterior a la
+reinstalación y los demás escenarios de aceptación.
 
 Después de eliminar y reinstalar la app, mostrar **Recuperar acceso >
 Comprobar mi acceso** y consultar las membresías vigentes con la misma

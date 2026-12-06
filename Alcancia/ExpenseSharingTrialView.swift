@@ -6,7 +6,7 @@
     let store: FamilySharingStore
     var family: FamilySharingStore.Membership?
     var invitedFamilyID: UUID?
-    @State private var members: [FamilySharingStore.ExpenseTrialMember] = []
+    @State private var members: [FamilySharingStore.ConfirmedMember] = []
     @State private var hasTrialAccess = false
     @State private var status = "Usa únicamente los datos ficticios de esta pantalla."
     @State private var isBusy = false
@@ -77,7 +77,7 @@
     private func loadMembers(for family: FamilySharingStore.Membership) {
       run {
         members = []
-        members = try await store.expenseTrialMembers(in: family)
+        members = try await store.confirmedMembers(in: family)
         return members.isEmpty
           ? "Aún no hay miembros confirmados disponibles para la prueba."
           : "Elige un miembro para habilitarle la prueba de gastos."

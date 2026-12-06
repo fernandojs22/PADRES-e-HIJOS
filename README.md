@@ -205,10 +205,13 @@ la capacidad en el perfil y en la firma de la app instalada. Consulta
 
 ### Probar una invitación privada entre dos iPhone
 
-1. Abre la versión **Debug** y espera la comprobación de iCloud. Si ya existe
-   una sola familia para esa cuenta, se abre su espacio. Si es la primera vez,
-   usa **Comenzar como administrador > Crear familia de prueba**. En **Mi
-   familia**, pulsa **Invitar a una persona**.
+1. Abre **Debug**. Si ya elegiste una familia y iCloud confirma que tu acceso
+   sigue vigente, se abre el **Inicio** del rol. Si aún no hay una selección,
+   usa **Recuperar acceso > Comprobar mi acceso** para elegir una familia
+   existente, o **Comenzar como administrador > Crear familia de prueba**
+   para crear una.
+   Toca el avatar superior derecho y abre **Mi perfil > Administrar familia**.
+   En **Mi familia**, pulsa **Invitar a una persona**.
 2. Introduce el correo de Apple de la segunda cuenta y pulsa **Preparar
    invitación**. Para probar los permisos del módulo 3, deja marcada
    **Incluir la prueba de gastos**. Pulsa **Compartir enlace** y elige
@@ -216,17 +219,22 @@ la capacidad en el perfil y en la firma de la app instalada. Consulta
 3. En el segundo iPhone, abre el enlace con la cuenta invitada y pulsa
    **Unirme a la familia**. Si los permisos están pendientes, mantén
    Cofre de Sueños abierto en ambos iPhone con acceso a iCloud. Comprueba
-   que se abra **Familia invitada** con el rol **Miembro**.
-4. Cierra y vuelve a abrir la app del segundo iPhone. Si iCloud confirma una
-   sola familia, el espacio debe abrirse automáticamente. Usa **Volver a la
-   bienvenida > Recuperar acceso > Comprobar mi acceso** para probar también
-   la recuperación manual. Si hay más de una familia, escoge la autorizada.
+   que se abra el **Inicio** del miembro. En **Mi perfil > Administrar
+   familia > Familia invitada** aparecen su rol y el permiso de lectura.
+4. Cierra y vuelve a abrir la app del segundo iPhone. Si iCloud confirma el
+   acceso guardado, se abre la última familia elegida. Para cambiar, toca
+   **Mi perfil > Cerrar sesión**, confirma y vuelve a **Recuperar acceso >
+   Comprobar mi acceso**. Si hay más de una familia, escoge una del listado.
+   El identificador visible ayuda a distinguir familias que tengan el mismo
+   nombre o cuando CloudKit no proporciona el nombre del administrador.
    Repite con una instalación limpia de prueba en el dispositivo de pruebas.
-5. En el primer iPhone, abre **Ver o retirar invitaciones** y comprueba si
+5. En el primer iPhone, abre **Mi perfil > Administrar familia > Ver o retirar
+   invitaciones** y comprueba si
    el participante figura como aceptado. Con una tercera cuenta no invitada,
    comprueba que el enlace reenviado no permita consultar la familia vigente.
 6. Retira solo al participante de prueba y pulsa **Volver a comprobar** en
-   el segundo iPhone. El espacio debe indicar **Acceso sin confirmar** y
+   **Familia invitada** en el segundo iPhone. El espacio debe indicar
+   **Acceso sin confirmar** y
    ocultar el rol y el permiso. Al regresar a la bienvenida y recuperar el
    acceso, la familia retirada no debe aparecer. El enlace anterior no debe
    restaurar el acceso.
@@ -307,8 +315,8 @@ una clave estable. Repetir la confirmación no agrega otro movimiento. Las
 pruebas confirmaron la recepción del gasto ficticio y el rechazo de iCloud
 al intento de escribir en el historial.
 
-Para repetir la revocación, en la familia de prueba abre **Mi familia >
-Administrar familia > Cerrar familia de prueba**. La app marca el cierre en
+Para repetir la revocación, abre **Inicio > avatar > Mi perfil > Administrar
+familia > Cerrar familia de prueba**. La app marca el cierre en
 curso, retira las comparticiones del buzón y del historial, archiva la familia
 y retira su compartición. Si se interrumpe, usa **Completar cierre**. En el
 segundo iPhone, vuelve a comprobar el acceso a los tres recursos y prueba el
@@ -321,12 +329,96 @@ reapertura del enlace anterior y el reenvío a una cuenta no invitada siguen
 como casos separados de validación. El alcance verificado corresponde a
 datos ficticios en Debug. Consulta el [registro del módulo 3][module-3].
 
+El módulo 3 queda concluido para el alcance Debug. El módulo 4 puede
+desarrollarse con el simulador y datos ficticios para verificar depósitos,
+gastos, saldo derivado, historial, correcciones y reintentos. Volver a usar
+dos iPhone con cuentas distintas para validar la sincronización por
+CloudKit y la entrega de avisos entre dispositivos.
+
+### Prueba local de movimientos y avisos
+
+En Debug, usa **Recuperar acceso > Comprobar mi acceso** y entra a una
+familia confirmada por iCloud. Desde su **Inicio**, usa los botones aprobados
+**Poner dinero**, **Anotar un gasto** y los historiales del rol. Los saldos
+y los movimientos recientes se leen de una base SQLite de prueba local,
+separada por cuenta de iCloud y familia. Cerrar sesión conserva esa base.
+En **Vacaciones**, el miembro solo puede consultar.
+
+Para probar sin iCloud, **Ver demostración** conserva una base independiente
+con los dos roles ficticios. Permite cambiar de rol en el mismo simulador
+y observar un depósito, un gasto y sus banners locales. Los movimientos de
+esa demostración y los de las familias confirmadas se mantienen separados.
+
+El saldo se deriva del libro mayor. Los débitos y las correcciones se
+rechazan si dejarían saldo negativo. El administrador corrige mediante
+un nuevo movimiento inverso. La app conserva el historial original y
+evita guardar dos veces la misma solicitud.
+
+Para repetir las comprobaciones de persistencia, saldo y avisos en la Mac,
+ejecuta desde la raíz del proyecto:
+
+```sh
+swiftc -D DEBUG Alcancia/LocalMovementLedger.swift \
+  Alcancia/MemberAcceptanceNotices.swift Pruebas/LocalMovementLedgerChecks.swift \
+  -o /tmp/cofre-movements-check && /tmp/cofre-movements-check
+```
+
+### Banners del sistema y sincronización
+
+- En el inicio del rol de demostración o **Mi familia**, usa **Activar
+  notificaciones** y permite las alertas en iOS. La configuración del
+  sistema decide si se muestra el banner y si se reproduce el sonido.
+- **Miembro incorporado.** Una consulta de CloudKit que detecta una aceptación
+  nueva programa una notificación local en el dispositivo del administrador.
+  La primera consulta establece la referencia local.
+- **Gasto y depósito.** En la prueba del módulo 4, cambia al rol destinatario
+  en el simulador para que la app programe el banner correspondiente. El
+  administrador recibe los gastos del miembro y el miembro recibe los
+  depósitos. La entrega entre dispositivos depende del módulo 6.
+- **Metas.** En el módulo 5 se incorporarán avisos al alcanzar el importe
+  objetivo y al marcar una meta como completada.
+- **Entrega remota.** Debug ya registra suscripciones de base privada y
+  compartida para despertar la app ante cambios en CloudKit. El módulo 6
+  sincronizará los movimientos del libro mayor y verificará los avisos entre
+  dos dispositivos. Consulta
+  [las suscripciones y cambios remotos de CloudKit][cloudkit-remote-records].
+
+### CloudKit en segundo plano
+
+1. Ejecuta **Debug** con el contenedor y la firma de desarrollo descritos
+   arriba. `Alcancia/Alcancia.entitlements` incluye `aps-environment` y
+   `Configuracion/CloudKitDebug.plist` declara `remote-notification` en
+   `UIBackgroundModes`. La app se registra con APNs al arrancar.
+2. Con iCloud disponible, `FamilyBackgroundUpdates` comprueba y registra
+   suscripciones `CKDatabaseSubscription` separadas para la base privada y
+   la compartida. Ambas usan `shouldSendContentAvailable`. El delegado
+   valida el contenedor, el ámbito y la suscripción antes de volver a
+   consultar las familias y permisos.
+3. Una aceptación confirmada puede generar un banner local en el iPhone
+   administrador con permiso de notificaciones. La app vuelve a consultar
+   al pasar a primer plano y reintenta la configuración si falla. La réplica
+   CloudKit de depósitos y gastos se integra en el módulo 6.
+4. Para verificar en equipos reales, abre Debug con una cuenta por iPhone,
+   autoriza los banners y lleva la app del administrador a segundo plano.
+   Acepta una invitación en el otro iPhone. Comprueba el banner y, si no
+   llegó, abre la app y comprueba el estado confirmado. Repite en primer
+   plano y después de forzar el cierre. Esos casos siguen pendientes de
+   verificación física.
+
+iOS controla cuándo ejecuta la app en segundo plano. Puede retrasar o
+agrupar avisos silenciosos, y no se debe contar con que despierte la app
+después de un cierre forzado. La notificación silenciosa indica que hay
+datos por consultar. Consulta
+[las actualizaciones de Apple en segundo plano][apple-background-push].
+
 [icloud-xcode]: https://developer.apple.com/documentation/xcode/configuring-icloud-services
 [app-id]: https://developer.apple.com/help/account/identifiers/enable-app-capabilities/
 [cloudkit-diagnostico]: https://developer.apple.com/documentation/technotes/tn3164-debugging-the-synchronization-of-nspersistentcloudkitcontainer
 [cloudkit-bad-container]: https://developer.apple.com/documentation/cloudkit/ckerror/badcontainer
 [identity-validation]: security/modulo-2-validacion-identidad.md
 [cloudkit-sharing]: https://developer.apple.com/documentation/cloudkit/shared-records
+[cloudkit-remote-records]: https://developer.apple.com/documentation/cloudkit/remote-records
+[apple-background-push]: https://developer.apple.com/documentation/usernotifications/pushing-background-updates-to-your-app
 [module-3]: security/modulo-3-autorizacion-privacidad.md
 
 ## Advertencia de compilación

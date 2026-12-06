@@ -1,0 +1,102 @@
+#if DEBUG
+  import Foundation
+  import SwiftUI
+  import UIKit
+  import UserNotifications
+
+  @MainActor
+  final class FamilySystemNotifications: NSObject, UNUserNotificationCenterDelegate {
+    enum Event: String {
+      case memberJoined
+      case depositReceived
+      case memberExpense
+
+      var title: String {
+        switch self {
+        case .memberJoined: return "Un miembro se unió a la familia"
+        case .depositReceived: return "Recibiste un depósito"
+        case .memberExpense: return "Un miembro registró un gasto"
+        }
+      }
+    }
+
+    static let shared = FamilySystemNotifications()
+    private let center = UNUserNotificationCenter.current()
+    private var inFlight = Set<String>()
+
+    func configure() {
+      center.delegate = self
+    }
+
+    func requestPermission() async throws -> Bool {
+      try await center.requestAuthorization(options: [.alert, .sound])
+    }
+
+    func hasAlertPermission() async -> Bool {
+      let settings = await center.notificationSettings()
+      return settings.authorizationStatus == .authorized && settings.alertSetting == .enabled
+    }
+
+    func schedule(_ event: Event, id: String) async -> Bool {
+      let identifier = "\(event.rawValue).\(id)"
+      let receiptKey = "scheduledFamilyNotification.\(identifier)"
+      if UserDefaults.standard.bool(forKey: receiptKey) { return true }
+      guard inFlight.insert(identifier).inserted else { return false }
+      defer { inFlight.remove(identifier) }
+
+      guard await hasAlertPermission(), !Task.isCancelled else { return false }
+
+      let content = UNMutableNotificationContent()
+      content.title = event.title
+      content.sound = .default
+      let request = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
+      do {
+        try await center.add(request)
+        UserDefaults.standard.set(true, forKey: receiptKey)
+        return true
+      } catch {
+        return false
+      }
+    }
+
+    nonisolated func userNotificationCenter(
+      _ center: UNUserNotificationCenter, willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+      [.banner, .list, .sound]
+    }
+  }
+
+  struct FamilyNotificationPermissionButton: View {
+    @Environment(\.openURL) private var openURL
+    var onAllowed: () -> Void = {}
+    @State private var alertsEnabled = false
+    @State private var showingSettings = false
+
+    var body: some View {
+      Group {
+        if !alertsEnabled {
+          Button("Activar notificaciones", systemImage: "bell") {
+            Task {
+              _ = try? await FamilySystemNotifications.shared.requestPermission()
+              alertsEnabled = await FamilySystemNotifications.shared.hasAlertPermission()
+              if alertsEnabled {
+                onAllowed()
+              } else {
+                showingSettings = true
+              }
+            }
+          }
+        }
+      }
+      .task { alertsEnabled = await FamilySystemNotifications.shared.hasAlertPermission() }
+      .alert("Notificaciones", isPresented: $showingSettings) {
+        Button("Abrir Configuración") {
+          if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+        }
+        Button("Volver", role: .cancel) {}
+      } message: {
+        Text("Para ver los banners, habilita las notificaciones de Cofre de Sueños en Configuración.")
+      }
+    }
+  }
+#endif

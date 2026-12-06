@@ -2,6 +2,27 @@
 
 ## Sin publicar
 
+- En Debug, Cerrar sesión vuelve a la bienvenida y Recuperar acceso permite
+  elegir la familia. La elección se revalida al volver a abrir la app.
+- Los movimientos de prueba también funcionan desde el Inicio de una
+  familia confirmada, con almacenamiento separado por cuenta y familia.
+
+- Tras verificar iCloud, Debug abre el Inicio aprobado del rol. El avatar
+  lleva a Mi perfil, con acceso a Administrar familia.
+
+- En Debug se habilitaron las notificaciones silenciosas de CloudKit y la
+  actualización de familia y permisos al recibirlas.
+- El libro mayor local usa los formularios, tarjetas e historiales aprobados
+  de la demostración, con los mismos recorridos para los dos roles.
+
+- Reemplazada la sección de avisos por notificaciones locales con banners
+  nativos de iOS para depósitos, gastos e incorporaciones confirmadas.
+
+- Iniciada la prueba Debug del módulo de movimientos con almacenamiento
+  local, saldo derivado, correcciones y avisos de depósitos y gastos por rol.
+- Añadido el aviso local al administrador al detectar una nueva aceptación
+  de invitación en CloudKit.
+
 - En Debug, el formulario de invitación vuelve a pedir solo el correo de
   iCloud. Si Apple omite el identificador, la invitación sigue siendo
   privada y la app prepara los permisos de prueba al comprobar la aceptación.

@@ -238,3 +238,8 @@ el ingreso con un solo enlace, quedan comprobadas las dos pruebas de cierre
 acordadas para Debug. La reutilización del enlace anterior, el reenvío a
 cuentas no invitadas y la recuperación tras una instalación limpia se
 rastrean como comprobaciones separadas.
+
+El módulo 3 queda concluido para el alcance Debug. Los avisos al
+administrador por una aceptación y por un gasto del miembro quedan fuera
+de este cierre. El evento de gasto se probará con datos locales en el
+módulo 4. La entrega remota se integrará en el módulo 6.

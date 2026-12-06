@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct PersonalHistoryView: View {
+  @Environment(\.movementWorkspace) private var workspace
   var body: some View {
     Form {
       Section {
@@ -21,17 +22,30 @@ struct PersonalHistoryView: View {
         }
       }
 
-      Section("Hoy · ejemplo") {
-        historyRow(
-          "Aporte familiar", amount: "+ $ 150", symbol: "arrow.down.circle.fill", credit: true)
-      }
-      Section("Ayer · ejemplo") {
-        historyRow("Gasto manual", amount: "− $ 80", symbol: "bag.fill", credit: false)
-      }
-      Section {
-        Text("Estos movimientos son ejemplos y todavía no se guardan.")
-          .font(.footnote)
-          .foregroundStyle(.secondary)
+      if let workspace {
+        Section("Historial local") {
+          let entries = workspace.entries(for: .xavier)
+          if entries.isEmpty { Text("Todavía no hay movimientos.") }
+          ForEach(entries) { entry in
+            historyRow(
+              entry.concept, amount: entry.amount,
+              symbol: entry.kind == .correction ? "arrow.uturn.backward.circle" : "banknote",
+              credit: entry.minorUnits > 0)
+          }
+        }
+      } else {
+        Section("Hoy · ejemplo") {
+          historyRow(
+            "Aporte familiar", amount: "+ $ 150", symbol: "arrow.down.circle.fill", credit: true)
+        }
+        Section("Ayer · ejemplo") {
+          historyRow("Gasto manual", amount: "− $ 80", symbol: "bag.fill", credit: false)
+        }
+        Section {
+          Text("Estos movimientos son ejemplos y todavía no se guardan.")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
       }
     }
     .scrollContentBackground(.hidden)

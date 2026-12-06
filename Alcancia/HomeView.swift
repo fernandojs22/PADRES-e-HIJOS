@@ -13,14 +13,15 @@ private enum Palette {
 struct HomeView: View {
   let role: AppRole
   var onExit: () -> Void = {}
+  var profile: (() -> AnyView)?
 
   var body: some View {
     TabView {
-      NavigationStack { DashboardView(role: role, onExit: onExit) }
+      NavigationStack { DashboardView(role: role, onExit: onExit, profile: profile) }
         .tabItem { Label("Inicio", systemImage: "house") }
       NavigationStack {
         if role == .administrator {
-          PiggyBankListView()
+          PiggyBankListView(showsInvitationExamples: profile == nil)
         } else {
           SavingsGoalsView()
         }
@@ -36,6 +37,7 @@ struct HomeView: View {
 }
 
 private struct PiggyBankListView: View {
+  let showsInvitationExamples: Bool
   @State private var showingOptions = false
   @State private var showingCreate = false
   @State private var showingInvite = false
@@ -53,7 +55,11 @@ private struct PiggyBankListView: View {
         PiggyBankLink(member: .josefina)
         SharedPiggyBankExampleLink(administrator: true)
         Button {
-          showingOptions = true
+          if showsInvitationExamples {
+            showingOptions = true
+          } else {
+            showingCreate = true
+          }
         } label: {
           Label("Agregar alcancía", systemImage: "plus.circle.fill")
             .font(.headline)
@@ -90,14 +96,16 @@ private struct PiggyBankListView: View {
           .foregroundStyle(Palette.ink)
           .presentationCompactAdaptation(.popover)
         }
-        NavigationLink {
-          InvitationStatusView()
-        } label: {
-          Label("Ver invitaciones", systemImage: "envelope.badge")
-            .font(.headline)
-            .frame(maxWidth: .infinity)
-            .padding(18)
-            .background(Color.blue.opacity(0.10), in: RoundedRectangle(cornerRadius: 18))
+        if showsInvitationExamples {
+          NavigationLink {
+            InvitationStatusView()
+          } label: {
+            Label("Ver invitaciones", systemImage: "envelope.badge")
+              .font(.headline)
+              .frame(maxWidth: .infinity)
+              .padding(18)
+              .background(Color.blue.opacity(0.10), in: RoundedRectangle(cornerRadius: 18))
+          }
         }
         Text("Datos de ejemplo: todavía no se crean ni comparten alcancías.")
           .font(.footnote)
@@ -134,12 +142,19 @@ private struct PiggyBankListView: View {
 }
 
 private struct DashboardView: View {
+  @Environment(\.movementWorkspace) private var workspace
   let role: AppRole
   let onExit: () -> Void
+  let profile: (() -> AnyView)?
 
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 24) {
+        #if DEBUG
+          if let workspace {
+            FamilyNotificationPermissionButton(onAllowed: workspace.retryNotifications)
+          }
+        #endif
         NavigationLink {
           SyncStatusExampleView()
         } label: {
@@ -156,7 +171,9 @@ private struct DashboardView: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItem(placement: .principal) {
-        Text("Datos de ejemplo").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+        Text(workspace == nil ? "Datos de ejemplo" : "Prueba local")
+          .font(.caption.weight(.semibold))
+          .foregroundStyle(.secondary)
       }
     }
   }
@@ -168,7 +185,7 @@ private struct DashboardView: View {
           .font(.largeTitle.bold())
           .frame(maxWidth: .infinity, alignment: .leading)
         NavigationLink {
-          ProfileExampleView(role: role, onExit: onExit)
+          profileDestination
         } label: {
           AdministratorAvatarView()
             .accessibilityHidden(true)
@@ -194,7 +211,7 @@ private struct DashboardView: View {
         .font(.footnote)
         .foregroundStyle(.secondary)
       NavigationLink {
-        AddMoneyView()
+        AddMoneyView().environment(\.movementWorkspace, workspace)
       } label: {
         Label("Poner dinero", systemImage: "plus")
           .font(.headline)
@@ -204,7 +221,7 @@ private struct DashboardView: View {
           .background(Palette.ink, in: RoundedRectangle(cornerRadius: 18))
       }
       NavigationLink {
-        RegisterExpenseView()
+        RegisterExpenseView().environment(\.movementWorkspace, workspace)
       } label: {
         Label("Anotar un gasto", systemImage: "pencil")
           .font(.headline)
@@ -214,25 +231,29 @@ private struct DashboardView: View {
           .background(Palette.coral, in: RoundedRectangle(cornerRadius: 18))
       }
       SectionTitle(title: "Actividad reciente")
-      VStack(spacing: 0) {
-        MovementRow(
-          symbol: "calendar",
-          title: "Mesada semanal",
-          detail: "Xavier · Hoy",
-          amount: "+ $ 150",
-          credit: true
-        )
-        Divider()
-        MovementRow(
-          symbol: "cart",
-          title: "Gasto registrado",
-          detail: "Josefina · Ayer",
-          amount: "− $ 80",
-          credit: false
-        )
-      }.cardStyle()
+      if let workspace {
+        recentMovements(workspace.entries, showBank: true)
+      } else {
+        VStack(spacing: 0) {
+          MovementRow(
+            symbol: "calendar",
+            title: "Mesada semanal",
+            detail: "Xavier · Hoy",
+            amount: "+ $ 150",
+            credit: true
+          )
+          Divider()
+          MovementRow(
+            symbol: "cart",
+            title: "Gasto registrado",
+            detail: "Josefina · Ayer",
+            amount: "− $ 80",
+            credit: false
+          )
+        }.cardStyle()
+      }
       NavigationLink {
-        FamilyHistoryView()
+        FamilyHistoryView().environment(\.movementWorkspace, workspace)
       } label: {
         Label("Ver todos los movimientos", systemImage: "doc.text")
           .font(.headline).frame(maxWidth: .infinity, alignment: .leading).padding(18)
@@ -250,7 +271,7 @@ private struct DashboardView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         NavigationLink {
-          ProfileExampleView(role: role, onExit: onExit)
+          profileDestination
         } label: {
           Image("Xavier")
             .resizable()
@@ -266,7 +287,8 @@ private struct DashboardView: View {
       HStack {
         VStack(alignment: .leading, spacing: 8) {
           Text("Dinero que tienes").font(.headline)
-          Text("$ 420").font(.largeTitle.bold()).minimumScaleFactor(0.7)
+          Text(workspace.map { MovementWorkspace.amount($0.balance(for: .xavier)) } ?? "$ 420")
+            .font(.largeTitle.bold()).minimumScaleFactor(0.7)
         }
         Spacer(minLength: 0)
         Image("Mascot").resizable().scaledToFit().frame(width: 120, height: 120)
@@ -275,7 +297,7 @@ private struct DashboardView: View {
       .padding(20).frame(maxWidth: .infinity, alignment: .leading)
       .background(Palette.mint, in: RoundedRectangle(cornerRadius: 24))
       NavigationLink {
-        RegisterExpenseView(member: .xavier)
+        RegisterExpenseView(member: .xavier).environment(\.movementWorkspace, workspace)
       } label: {
         Label("Anotar un gasto", systemImage: "pencil")
           .font(.headline).foregroundStyle(.white)
@@ -284,7 +306,7 @@ private struct DashboardView: View {
       }
       SectionTitle(title: "Otras alcancías")
       SharedPiggyBankExampleLink(administrator: false)
-      SectionTitle(title: "Mi meta")
+      SectionTitle(title: workspace == nil ? "Mi meta" : "Mi meta de ejemplo")
       NavigationLink {
         GoalDetailExampleView(goal: .skates)
       } label: {
@@ -304,25 +326,29 @@ private struct DashboardView: View {
       .accessibilityLabel("Ver mi meta: Patines, 35 por ciento completado")
       Text("Las metas no reservan dinero.").font(.footnote).foregroundStyle(.secondary)
       SectionTitle(title: "Movimientos recientes")
-      VStack(spacing: 0) {
-        MovementRow(
-          symbol: "dollarsign.circle",
-          title: "Aporte familiar",
-          detail: "Hoy",
-          amount: "+ $ 150",
-          credit: true
-        )
-        Divider()
-        MovementRow(
-          symbol: "bag",
-          title: "Gasto manual",
-          detail: "Ayer",
-          amount: "− $ 80",
-          credit: false
-        )
-      }.cardStyle()
+      if let workspace {
+        recentMovements(workspace.entries(for: .xavier), showBank: false)
+      } else {
+        VStack(spacing: 0) {
+          MovementRow(
+            symbol: "dollarsign.circle",
+            title: "Aporte familiar",
+            detail: "Hoy",
+            amount: "+ $ 150",
+            credit: true
+          )
+          Divider()
+          MovementRow(
+            symbol: "bag",
+            title: "Gasto manual",
+            detail: "Ayer",
+            amount: "− $ 80",
+            credit: false
+          )
+        }.cardStyle()
+      }
       NavigationLink {
-        PersonalHistoryView()
+        PersonalHistoryView().environment(\.movementWorkspace, workspace)
       } label: {
         Label("Ver mis movimientos", systemImage: "clock.arrow.circlepath")
           .font(.headline)
@@ -330,6 +356,34 @@ private struct DashboardView: View {
           .padding(16)
           .background(Color.blue.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
       }
+    }
+  }
+
+  private func recentMovements(_ entries: [MovementWorkspace.Entry], showBank: Bool) -> some View {
+    VStack(spacing: 0) {
+      if entries.isEmpty {
+        Text("Todavía no hay movimientos.").foregroundStyle(.secondary)
+      }
+      ForEach(Array(entries.prefix(2))) { entry in
+        MovementRow(
+          symbol: entry.kind == .deposit ? "banknote" : "cart",
+          title: entry.concept,
+          detail: showBank ? entry.bank.name : entry.date.formatted(date: .abbreviated, time: .omitted),
+          amount: entry.amount, credit: entry.minorUnits > 0)
+        if entry.id != entries.prefix(2).last?.id {
+          Divider()
+        }
+      }
+    }
+    .cardStyle()
+  }
+
+  @ViewBuilder
+  private var profileDestination: some View {
+    if let profile {
+      profile()
+    } else {
+      ProfileExampleView(role: role, onExit: onExit)
     }
   }
 
@@ -341,14 +395,17 @@ private struct SectionTitle: View {
 }
 
 private struct PiggyBankLink: View {
+  @Environment(\.movementWorkspace) private var workspace
   let member: ExamplePiggyBank
 
   var body: some View {
     NavigationLink {
-      PiggyBankDetailView(member: member)
+      PiggyBankDetailView(member: member).environment(\.movementWorkspace, workspace)
     } label: {
       PiggyBankCard(
-        name: member.name, imageName: member.name, balance: member.balance, symbol: member.symbol
+        name: member.name, imageName: member.name,
+        balance: workspace.map { MovementWorkspace.amount($0.balance(for: member)) } ?? member.balance,
+        symbol: member.symbol
       )
     }
     .buttonStyle(.plain)

@@ -12,11 +12,13 @@ struct SharedPiggyBankBadge: View {
 }
 
 struct SharedPiggyBankExampleLink: View {
+  @Environment(\.movementWorkspace) private var workspace
   let administrator: Bool
 
   var body: some View {
     NavigationLink {
       SharedPiggyBankExampleView(administrator: administrator)
+        .environment(\.movementWorkspace, workspace)
     } label: {
       HStack(alignment: .top, spacing: 12) {
         Image(systemName: "sun.max.fill")
@@ -31,7 +33,8 @@ struct SharedPiggyBankExampleLink: View {
             .lineLimit(1)
             .minimumScaleFactor(0.75)
           Text("Disponible").font(.subheadline).foregroundStyle(.secondary)
-          Text("$ 900").font(.title.bold()).foregroundStyle(.green)
+          Text(workspace.map { MovementWorkspace.amount($0.balance(for: .vacaciones)) } ?? "$ 900")
+            .font(.title.bold()).foregroundStyle(.green)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
       }
@@ -50,6 +53,7 @@ struct SharedPiggyBankExampleLink: View {
 }
 
 struct SharedPiggyBankExampleView: View {
+  @Environment(\.movementWorkspace) private var workspace
   let administrator: Bool
 
   var body: some View {
@@ -59,13 +63,14 @@ struct SharedPiggyBankExampleView: View {
           VStack(alignment: .leading, spacing: 5) {
             Text("Vacaciones").font(.title2.bold())
             Text("Disponible").font(.subheadline).foregroundStyle(.secondary)
-            Text("$ 900").font(.title.bold()).foregroundStyle(.green)
+            Text(workspace.map { MovementWorkspace.amount($0.balance(for: .vacaciones)) } ?? "$ 900")
+              .font(.title.bold()).foregroundStyle(.green)
           }
           Spacer()
           SharedPiggyBankBadge()
         }
       }
-      Section("Meta de ahorro") {
+      Section(workspace == nil ? "Meta de ahorro" : "Meta de ahorro de ejemplo") {
         Label("Viaje familiar", systemImage: "star.circle.fill")
           .font(.headline)
         Text("$ 900 de $ 3,000")
@@ -101,22 +106,37 @@ struct SharedPiggyBankExampleView: View {
           Label("Xavier", systemImage: "person.circle")
           Label("Josefina", systemImage: "person.circle")
         }
-        Section("Acciones de ejemplo") {
-          NavigationLink("Poner dinero") { AddMoneyView(initialPiggyBank: "Vacaciones") }
-          NavigationLink("Anotar un gasto") { RegisterExpenseView(initialPiggyBank: "Vacaciones") }
+        Section(workspace == nil ? "Acciones de ejemplo" : "Acciones") {
+          NavigationLink("Poner dinero") {
+            AddMoneyView(initialPiggyBank: "Vacaciones").environment(\.movementWorkspace, workspace)
+          }
+          NavigationLink("Anotar un gasto") {
+            RegisterExpenseView(initialPiggyBank: "Vacaciones")
+              .environment(\.movementWorkspace, workspace)
+          }
         }
       }
-      Section("Movimientos de ejemplo") {
-        LabeledContent("Aporte familiar", value: "+ $ 1,000")
-        LabeledContent("Gasto registrado", value: "− $ 100")
+      Section(workspace == nil ? "Movimientos de ejemplo" : "Movimientos") {
+        if let workspace {
+          let entries = workspace.entries(for: .vacaciones)
+          if entries.isEmpty { Text("Todavía no hay movimientos.") }
+          ForEach(Array(entries.prefix(2))) { entry in
+            LabeledContent(entry.concept, value: entry.amount)
+          }
+        } else {
+          LabeledContent("Aporte familiar", value: "+ $ 1,000")
+          LabeledContent("Gasto registrado", value: "− $ 100")
+        }
         NavigationLink {
           FamilyHistoryView(member: .vacaciones, sharedOnly: !administrator)
+            .environment(\.movementWorkspace, workspace)
         } label: {
           Label("Ver movimientos de Vacaciones", systemImage: "clock.arrow.circlepath")
         }
       }
       Section {
-        Text("Ejemplo: los datos no se guardan ni se comparten todavía.")
+        Text(workspace == nil ? "Ejemplo: los datos no se guardan ni se comparten todavía."
+          : "Los movimientos de prueba se guardan en este dispositivo.")
           .font(.footnote)
           .foregroundStyle(.secondary)
       }

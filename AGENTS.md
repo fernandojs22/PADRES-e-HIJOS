@@ -115,6 +115,71 @@ compartida, todos los miembros asociados y autorizados deberán recibir el
 aviso, sujeto a sus permisos y preferencias de notificación. La recepción de
 gastos por correo queda fuera de la Fase 1.
 
+El administrador debe recibir una notificación del sistema en dos casos.
+Al incorporarse un miembro, la app programa un banner de iOS cuando CloudKit confirme el
+cambio de invitación pendiente a aceptada. Al llegar un gasto nuevo del
+miembro al buzón y validarse su autoría y alcance, el aviso debe indicar
+si el gasto aún está pendiente de confirmación. Usar el identificador
+estable de la aceptación o solicitud para evitar avisos duplicados y
+respetar las preferencias de notificación y la privacidad en la pantalla
+bloqueada. En el módulo 4, definir y probar el evento de gasto con datos
+locales. En el módulo 6, integrar y comprobar la entrega remota de ambos
+avisos, también con la app cerrada. Tratar las notificaciones de CloudKit
+como señales para consultar los cambios y verificar sus estados. Evitar
+prometer entrega inmediata. Estos avisos no son criterio de cierre del
+módulo 3. La implementación inicial usa notificaciones locales del sistema
+en Debug. Pedir permiso para mostrar banners y sonido, y respetar la
+configuración de iOS. Mantener los textos genéricos en la pantalla
+bloqueada, sin nombres ni importes. No usar una sección «Avisos» dentro
+de la app para estos eventos. La entrega remota queda pendiente.
+
+En el módulo 4, probar localmente los avisos al administrador por un nuevo
+gasto del miembro y al miembro por un depósito. La primera implementación
+registra movimientos ficticios en un libro mayor local en el simulador. Una
+operación que reduzca el saldo por debajo de cero se rechaza, incluidas las
+correcciones. Una corrección del administrador crea un movimiento inverso
+vinculado al original. La política de concurrencia entre dispositivos se
+validará al integrar la sincronización.
+
+Reutilizar las pantallas aprobadas de la demostración al conectar datos
+funcionales en Debug. Los depósitos, gastos, saldos e historiales deben
+usar los formularios y la navegación ya aprobados. Evitar pantallas
+paralelas para esas operaciones. Los movimientos ficticios que se prueben
+en una sesión confirmada se guardan localmente por cuenta y familia. La
+demostración usa su propia base y las dos pruebas permanecen aisladas.
+
+Después de verificar una membresía en iCloud, abrir el **Inicio** aprobado
+del rol. Desde el avatar superior derecho, **Mi perfil > Administrar
+familia** abre la familia confirmada. El administrador puede invitar o
+retirar invitaciones y cerrar su propia familia. El miembro consulta su
+rol y acceso de solo lectura. Mantener la validación de CloudKit en esas
+operaciones y separar las acciones de invitación de ejemplo de una sesión
+confirmada.
+
+En el primer acceso y después de **Cerrar sesión**, volver a la bienvenida
+y solicitar **Recuperar acceso** para consultar las familias autorizadas.
+Con una familia confirmada se puede entrar tras esa consulta. Con varias,
+el usuario elige. Recordar la última elección y abrirla al reanudar solo
+tras comprobar que iCloud mantiene el acceso. Cerrar sesión limpia esa
+elección local, conserva los movimientos, las invitaciones y la cuenta de
+iCloud, y no solicita una compra. En la lista, mostrar el rol y una
+referencia estable para distinguir familias.
+
+Procurar que la sincronización y los banners lleguen con la menor demora
+que permita iOS. Usar notificaciones silenciosas para solicitar una lectura
+de CloudKit en segundo plano y volver a consultar al abrir la app. El
+sistema decide cuándo concede tiempo de ejecución. Mostrar como pendientes
+los cambios sin confirmar y contemplar el cierre forzado, la desconexión y
+la agrupación de notificaciones. Los banners describen eventos verificados
+y se deduplican. El módulo 6 integra los movimientos reales entre cuentas y
+verifica los tiempos de entrega con dos iPhone.
+
+En el módulo 5, avisar al miembro cuando su saldo alcance por primera vez
+el importe objetivo de una meta activa y cuando marque esa meta como
+completada. Son eventos distintos. Evitar avisos duplicados al recargar o
+reintentar y mantener la meta informativa, sin reservar ni descontar saldo.
+Integrar la entrega remota donde corresponda en el módulo 6.
+
 ### Estado del módulo 2
 
 La implementación del recorrido de identidad está completa en Debug. Se
@@ -130,7 +195,7 @@ familiares reales. Consultar el [plan de validación][module-2-validation].
 
 [module-2-validation]: security/modulo-2-validacion-identidad.md
 
-### Prueba entre cuentas del módulo 3
+### Módulo 3 concluido para Debug
 
 El creador confirmó que compartió los enlaces del buzón y del historial
 desde el iPhone administrador y que ambos llegaron al XS Max. Informó
@@ -168,7 +233,7 @@ el formulario de correo, sin selector ni pantalla de diagnóstico.
 
 ### Cierre de una familia
 
-En Debug, **Mi familia > Administrar familia > Cerrar familia de prueba**
+En Debug, **Mi perfil > Administrar familia > Cerrar familia de prueba**
 marca un estado de cierre que bloquea nuevas escrituras. Retirar primero
 las comparticiones del buzón y del historial, y después archivar la familia
 y retirar su compartición. Si se interrumpe, **Completar cierre** reanuda el

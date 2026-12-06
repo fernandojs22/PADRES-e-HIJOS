@@ -57,10 +57,10 @@ struct RoleSelectionView: View {
         .frame(maxWidth: 600, alignment: .leading)
       }
       .navigationDestination(isPresented: $showingAdministrator) {
-        HomeView(role: .administrator, onExit: { showingAdministrator = false })
+        home(role: .administrator) { showingAdministrator = false }
       }
       .navigationDestination(isPresented: $showingMember) {
-        HomeView(role: .member, onExit: { showingMember = false })
+        home(role: .member) { showingMember = false }
       }
       .navigationDestination(isPresented: $showingWelcome) {
         WelcomePreviewView(onRecoveryFinished: { showingWelcome = false })
@@ -69,6 +69,14 @@ struct RoleSelectionView: View {
       .navigationBarTitleDisplayMode(.inline)
     }
     .tint(.indigo)
+  }
+
+  private func home(role: AppRole, onExit: @escaping () -> Void) -> some View {
+    #if DEBUG
+      LocalMovementWorkspaceView(role: role, onExit: onExit)
+    #else
+      HomeView(role: role, onExit: onExit)
+    #endif
   }
 }
 

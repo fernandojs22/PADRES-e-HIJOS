@@ -3,15 +3,17 @@ import SwiftUI
 struct ProfileExampleView: View {
   let role: AppRole
   let onExit: () -> Void
+  var familyManagement: (() -> AnyView)?
   @Environment(\.dismiss) private var dismiss
   @State private var name: String
   @State private var showingSaved = false
   @State private var showingExit = false
   @State private var showingPhotoOptions = false
 
-  init(role: AppRole, onExit: @escaping () -> Void) {
+  init(role: AppRole, familyManagement: (() -> AnyView)? = nil, onExit: @escaping () -> Void) {
     self.role = role
     self.onExit = onExit
+    self.familyManagement = familyManagement
     _name = State(initialValue: role == .administrator ? "Fernando" : "Xavier")
   }
 
@@ -31,6 +33,22 @@ struct ProfileExampleView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
+      }
+      if let familyManagement {
+        Section {
+          NavigationLink {
+            familyManagement()
+          } label: {
+            Label("Administrar familia", systemImage: "person.2")
+          }
+          Button(
+            "Cerrar sesión", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive
+          ) {
+            showingExit = true
+          }
+        } footer: {
+          Text("Vuelve a comprobar el acceso para elegir una familia.")
+        }
       }
       Section {
         TextField("Nombre visible", text: $name)
@@ -85,15 +103,15 @@ struct ProfileExampleView: View {
           .font(.footnote)
           .foregroundStyle(.secondary)
       }
-      Section {
-        Button(role: .destructive) {
-          showingExit = true
-        } label: {
-          Label("Salir", systemImage: "rectangle.portrait.and.arrow.right")
+      if familyManagement == nil {
+        Section {
+          Button("Salir", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+            showingExit = true
+          }
+          Text("Volverás a la selección de roles; todavía no existe una sesión real.")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
         }
-        Text("Volverás a la selección de roles; todavía no existe una sesión real.")
-          .font(.footnote)
-          .foregroundStyle(.secondary)
       }
     }
     .scrollContentBackground(.hidden)
@@ -106,11 +124,15 @@ struct ProfileExampleView: View {
     } message: {
       Text("Los cambios no se guardaron. Esta función es una demostración.")
     }
-    .alert("¿Salir de la demostración?", isPresented: $showingExit) {
+    .alert(familyManagement == nil ? "¿Salir de la demostración?" : "¿Cerrar sesión?",
+      isPresented: $showingExit
+    ) {
       Button("Cancelar", role: .cancel) {}
-      Button("Salir") { onExit() }
+      Button(familyManagement == nil ? "Salir" : "Cerrar sesión", role: .destructive) { onExit() }
     } message: {
-      Text("Regresarás a la selección de roles. No hay una sesión real que cerrar.")
+      Text(familyManagement == nil
+        ? "Regresarás a la selección de roles. No hay una sesión real que cerrar."
+        : "Se olvidará la familia seleccionada en este dispositivo. Tu cuenta de iCloud seguirá activa.")
     }
   }
 }

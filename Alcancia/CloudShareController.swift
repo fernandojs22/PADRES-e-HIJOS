@@ -6,11 +6,15 @@
   struct CloudShareController: UIViewControllerRepresentable {
     let share: CKShare
     let container: CKContainer
+    var title = "Familia de prueba"
+    var allowsWriting = false
     let onFailure: () -> Void
 
     func makeUIViewController(context: Context) -> UICloudSharingController {
       let controller = UICloudSharingController(share: share, container: container)
-      controller.availablePermissions = [.allowPrivate, .allowReadOnly]
+      controller.availablePermissions = [
+        .allowPrivate, allowsWriting ? .allowReadWrite : .allowReadOnly,
+      ]
       controller.delegate = context.coordinator
       return controller
     }
@@ -18,18 +22,20 @@
     func updateUIViewController(_ controller: UICloudSharingController, context: Context) {}
 
     func makeCoordinator() -> Coordinator {
-      Coordinator(onFailure: onFailure)
+      Coordinator(title: title, onFailure: onFailure)
     }
 
     final class Coordinator: NSObject, UICloudSharingControllerDelegate {
       private let onFailure: () -> Void
+      private let title: String
 
-      init(onFailure: @escaping () -> Void) {
+      init(title: String, onFailure: @escaping () -> Void) {
+        self.title = title
         self.onFailure = onFailure
       }
 
       func itemTitle(for controller: UICloudSharingController) -> String? {
-        "Familia de prueba"
+        title
       }
 
       func cloudSharingController(

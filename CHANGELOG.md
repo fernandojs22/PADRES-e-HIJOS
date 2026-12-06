@@ -2,6 +2,13 @@
 
 ## Sin publicar
 
+- En Debug, el formulario de invitación vuelve a pedir solo el correo de
+  iCloud. Si Apple omite el identificador, la invitación sigue siendo
+  privada y la app prepara los permisos de prueba al comprobar la aceptación.
+
+- En Debug, la invitación familiar puede incluir el buzón y el historial
+  de la prueba de gastos. El cierre retira ambos accesos antes de archivar.
+
 - La prueba Debug de gastos muestra los miembros confirmados de la familia
   y prepara dos enlaces privados al elegir a uno.
 

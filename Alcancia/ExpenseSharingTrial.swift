@@ -36,13 +36,12 @@
       }
     }
 
-    struct PreparedLink: Identifiable {
-      let id: ExpenseSharingTrial
-      let url: URL
-    }
-
     private func zoneName(for familyID: UUID?) -> String {
       familyID.map { rawValue + "-" + $0.uuidString } ?? rawValue
+    }
+
+    var invitationField: String {
+      self == .inbox ? "expenseInboxInvitation" : "expenseHistoryInvitation"
     }
 
     private static func recordID(_ name: String, zone: CKRecordZone.ID) -> CKRecord.ID {
@@ -50,13 +49,13 @@
     }
 
     @MainActor
-    static func prepareLinks(
-      for member: FamilySharingStore.ExpenseTrialMember,
+    static func prepareAccess(
+      for memberID: CKRecord.ID,
       in family: FamilySharingStore.Membership,
-      store: FamilySharingStore
-    ) async throws -> [PreparedLink] {
-      guard try await store.expenseTrialMembers(in: family).contains(where: { $0.id == member.id })
-      else { throw Failure.memberUnavailable }
+      store: FamilySharingStore,
+      allowPending: Bool = false
+    ) async throws {
+      try await store.verifyExpenseTrialRecipient(memberID, in: family, allowPending: allowPending)
       let container = store.container
       let database = container.privateCloudDatabase
       var shares: [(ExpenseSharingTrial, CKShare)] = []
@@ -67,24 +66,25 @@
         }
         guard guests.count <= 1,
           guests.allSatisfy({
-            $0.role == .privateUser && $0.userIdentity.userRecordID == member.id
+            $0.role == .privateUser && $0.userIdentity.userRecordID == memberID
               && $0.permission == trial.permission
           })
         else { throw Failure.trialAssigned }
         shares.append((trial, share))
       }
 
-      var links: [PreparedLink] = []
+      var links: [ExpenseSharingTrial: URL] = [:]
       for (trial, share) in shares {
         var sharedRecord = share
         if !share.participants.contains(where: {
-          $0.role == .privateUser && $0.userIdentity.userRecordID == member.id
+          $0.role == .privateUser && $0.userIdentity.userRecordID == memberID
             && $0.acceptanceStatus != .removed
         }) {
-          let participant = try await container.shareParticipant(forUserRecordID: member.id)
-          guard participant.userIdentity.userRecordID == member.id,
-            try await store.expenseTrialMembers(in: family).contains(where: { $0.id == member.id })
+          let participant = try await container.shareParticipant(forUserRecordID: memberID)
+          guard participant.userIdentity.userRecordID == memberID
           else { throw Failure.memberUnavailable }
+          try await store.verifyExpenseTrialRecipient(
+            memberID, in: family, allowPending: allowPending)
           participant.role = .privateUser
           participant.permission = trial.permission
           share.addParticipant(participant)
@@ -93,9 +93,72 @@
           sharedRecord = saved
         }
         guard let url = sharedRecord.url else { throw Failure.invalidTrial }
-        links.append(PreparedLink(id: trial, url: url))
+        links[trial] = url
       }
-      return links
+      try await store.publishExpenseTrialLinks(links, for: memberID, in: family)
+    }
+
+    @MainActor
+    static func activateAccess(
+      for family: FamilySharingStore.Membership, in store: FamilySharingStore
+    ) async throws -> Bool {
+      let links = try await store.expenseTrialLinks(in: family)
+      let container = store.container
+      let database = container.sharedCloudDatabase
+      var pendingLinks: [ExpenseSharingTrial: URL] = [:]
+      for trial in allCases {
+        let id = CKRecordZone.ID(
+          zoneName: trial.zoneName(for: family.familyID), ownerName: family.id.ownerName)
+        if try await trial.hasAcceptedAccess(id, in: database) { continue }
+        guard let url = links[trial] else { return false }
+        pendingLinks[trial] = url
+      }
+      if pendingLinks.isEmpty { return true }
+
+      let results = try await container.shareMetadatas(for: Array(pendingLinks.values))
+      var pending: [CKShare.Metadata] = []
+      for (trial, url) in pendingLinks {
+        guard let result = results[url] else { throw Failure.invalidTrial }
+        let metadata: CKShare.Metadata
+        do {
+          metadata = try result.get()
+        } catch let error as CKError
+          where error.code == .permissionFailure || error.code == .unknownItem
+          || error.code == .participantMayNeedVerification
+        {
+          return false
+        }
+        guard trial.matches(metadata, in: container),
+          metadata.share.recordID.zoneID.zoneName == trial.zoneName(for: family.familyID),
+          metadata.share.recordID.zoneID.ownerName == family.id.ownerName
+        else { throw Failure.invalidTrial }
+        if metadata.participantStatus == .pending { pending.append(metadata) }
+      }
+      if !pending.isEmpty {
+        _ = try await store.expenseTrialLinks(in: family)
+        let accepted = try await container.accept(pending)
+        for metadata in pending {
+          guard let result = accepted[metadata] else { throw Failure.invalidTrial }
+          _ = try result.get()
+        }
+      }
+      _ = try await pairedZones(in: database, familyID: family.familyID)
+      return true
+    }
+
+    static func revokeAccess(familyID: UUID, in database: CKDatabase) async throws {
+      for trial in allCases {
+        let zone = CKRecordZone.ID(zoneName: trial.zoneName(for: familyID))
+        do {
+          if let share = try await trial.existingShare(zone: zone, in: database) {
+            guard share.currentUserParticipant?.role == .owner else { throw Failure.invalidTrial }
+            _ = try await database.deleteRecord(withID: share.recordID)
+          }
+        } catch let error as CKError where error.code == .unknownItem || error.code == .zoneNotFound
+        {
+          continue
+        }
+      }
     }
 
     private func prepare(in container: CKContainer, familyID: UUID) async throws -> CKShare {
@@ -163,12 +226,8 @@
     func accept(_ metadata: CKShare.Metadata, in store: FamilySharingStore) async throws {
       let container = store.container
       let id = metadata.share.recordID
-      guard metadata.containerIdentifier == container.containerIdentifier,
-        let scope = InvitationScope(zoneName: id.zoneID.zoneName), scope.trial == self,
-        id.recordName == CKRecordNameZoneWideShare,
-        metadata.share.publicPermission == .none, metadata.participantRole == .privateUser,
-        metadata.participantPermission == permission,
-        metadata.participantStatus == .pending || metadata.participantStatus == .accepted
+      guard matches(metadata, in: container),
+        let scope = InvitationScope(zoneName: id.zoneID.zoneName)
       else { throw Failure.invalidTrial }
       if let familyID = scope.familyID {
         try await store.verifyExpenseTrialMembership(
@@ -181,6 +240,28 @@
       }
       guard try await canAccess(id.zoneID, in: container.sharedCloudDatabase) else {
         throw Failure.missingAccess
+      }
+    }
+
+    private func matches(_ metadata: CKShare.Metadata, in container: CKContainer) -> Bool {
+      let id = metadata.share.recordID
+      return metadata.containerIdentifier == container.containerIdentifier
+        && InvitationScope(zoneName: id.zoneID.zoneName)?.trial == self
+        && id.recordName == CKRecordNameZoneWideShare
+        && metadata.share.publicPermission == .none && metadata.participantRole == .privateUser
+        && metadata.participantPermission == permission
+        && (metadata.participantStatus == .pending || metadata.participantStatus == .accepted)
+    }
+
+    private func hasAcceptedAccess(_ zone: CKRecordZone.ID, in database: CKDatabase) async throws
+      -> Bool
+    {
+      do {
+        return try await canAccess(zone, in: database)
+      } catch let error as CKError
+        where error.code == .zoneNotFound || error.code == .permissionFailure
+      {
+        return false
       }
     }
 

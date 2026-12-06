@@ -75,12 +75,12 @@ Usar una familia ficticia en el entorno de desarrollo y dos cuentas de iCloud.
 La prueba del módulo 2 conserva sus permisos actuales.
 
 1. En el iPhone administrador, abrir **Mi familia > Prueba de gastos**.
-   Elegir a un integrante en **Miembros de esta familia**. La app vuelve a
-   verificar su participación aceptada y prepara el buzón y el historial
-   para su cuenta de iCloud. Compartir los dos enlaces que aparecen bajo su
-   nombre. Una invitación familiar pendiente no permite preparar la prueba.
-2. En el XS Max, abrir ambos enlaces y aceptar. En **Prueba de gastos**,
-   usar **Enviar gasto ficticio** y **Comprobar permiso del historial**. La
+   Elegir a un integrante en **Miembros de esta familia**. Para una
+   incorporación nueva, usar **Invitar a una persona > Incluir la prueba de
+   gastos** y compartir el enlace familiar.
+2. En el XS Max, unirse desde el enlace familiar o, con la familia ya
+   aceptada, abrir **Familia invitada > Prueba de gastos**. Usar **Enviar
+   gasto ficticio** y **Comprobar permiso del historial**. La
    primera operación debe llegar al buzón. La segunda debe recibir el
    rechazo de iCloud al intentar guardar un cambio en el marcador ficticio.
 3. En el iPhone administrador, pulsar **Confirmar gasto ficticio** dos veces.
@@ -93,22 +93,20 @@ La prueba del módulo 2 conserva sus permisos actuales.
 
 El prototipo Debug usa zonas y tipos aislados, un único gasto ficticio y un
 identificador fijo para comprobar reintentos. Se ejecuta por separado del
-paquete de autorización del dominio. Queda por ejecutar la prueba entre
-cuentas y conectar el guardado canónico, la
-publicación de copias y el flujo de cierre. Si el aislamiento no se confirma,
+paquete de autorización del dominio. El resultado entre cuentas se registra
+más abajo. Queda por integrar el guardado canónico y la publicación de copias
+en los módulos posteriores. Si el aislamiento no se confirma,
 evaluar la alternativa autorizada de escritura directa con controles de
 interfaz, limitada inicialmente a datos ficticios y con el alcance técnico
 claramente documentado. La ficha de verificación debe distinguir ese control
 visual de un permiso aplicado por CloudKit.
 
-En el flujo con selector, las zonas se identifican por familia. La prueba
-admite un solo participante por familia y conserva la asignación al
-reintentar. Si una de las dos escrituras se interrumpe, puedes elegir al
-mismo miembro para terminar la preparación. iCloud requiere aceptar los dos
-enlaces. La app confirma que ambos pertenecen a la misma familia y vuelve
-a comprobar la pertenencia antes de aceptar, enviar o confirmar. Retirar
-las comparticiones de prueba al cerrar la familia sigue pendiente. Los
-enlaces de los paneles anteriores corresponden al recorrido previo.
+Las zonas de prueba se identifican por familia. La prueba admite un solo
+participante por familia y conserva la asignación al reintentar. Si una de
+las dos escrituras se interrumpe, puedes elegir al mismo miembro para
+terminar la preparación. iCloud mantiene dos comparticiones. La app
+confirma que ambas pertenecen a la familia y vuelve a comprobar la
+pertenencia antes de aceptar, enviar o confirmar.
 
 El 6 de diciembre de 2026 se instaló esta compilación en el iPhone 15 Pro Max
 y en el XS Max. Desde el 15 Pro Max, iCloud abrió los paneles de las dos
@@ -133,8 +131,9 @@ pendientes. Antes de confirmar el cierre, comprobar que los accesos se hayan
 retirado. Si el proceso se interrumpe, debe poder continuar sin reactivar
 permisos ni duplicar operaciones. La política implementada cubre el estado
 archivado final y el estado intermedio de cierre, durante el cual bloquea los
-gastos y demás escrituras. El flujo de pantalla y la revocación de las
-comparticiones en CloudKit quedan por implementar.
+gastos y demás escrituras. El flujo Debug de pantalla y la revocación de
+las comparticiones en CloudKit están implementados y comprobados entre
+cuentas según el resultado registrado más abajo.
 
 La nueva familia debe tener un identificador propio y comenzar con historial
 e invitaciones vacíos. Definir el plazo de retención de archivos, la limpieza
@@ -164,5 +163,78 @@ El 6 de diciembre de 2026 se instaló la compilación del selector en el
 15 Pro Max y en el XS Max. En el 15 Pro Max apareció el miembro aceptado y
 quedó excluida la invitación familiar pendiente. Al elegir al miembro,
 iCloud preparó las dos comparticiones privadas. Un segundo intento con la
-misma cuenta volvió a mostrar los enlaces. Quedan por comprobar la
-aceptación, el gasto ficticio y la revocación entre dispositivos.
+misma cuenta volvió a mostrar los enlaces. En la ronda posterior, el creador
+confirmó que el buzón recibió el gasto ficticio y que CloudKit rechazó la
+escritura de prueba en el historial de solo lectura.
+
+### Incorporación con un solo enlace
+
+En **Invitar a una persona**, el administrador puede marcar **Incluir la
+prueba de gastos** antes de compartir el enlace familiar. El permiso de
+escritura del buzón y la lectura del historial se preparan para esa cuenta.
+Para un miembro ya incorporado, elegirlo en **Prueba de gastos** habilita
+ambos accesos. Al unirse o abrir la prueba, la app comprueba la familia y
+consulta los metadatos de ambas comparticiones. Envía la aceptación de
+las que estén pendientes y vuelve a leer sus permisos.
+
+Las URLs de prueba se guardan en el registro de identidad de la familia y
+CloudKit verifica quién puede aceptar cada compartición. El flujo admite
+un participante de prueba por familia. La invitación familiar habitual
+sigue disponible para los demás miembros.
+
+Al cerrar una familia, la app marca el cierre en curso, retira las dos
+comparticiones de prueba y después archiva el registro y retira el acceso
+familiar. Si se interrumpe, **Completar cierre** reanuda la operación. Se
+conservan los registros de prueba. Las zonas de pruebas antiguas sin
+identificador de familia quedan fuera de esta operación.
+
+Con esta versión instalada en ambos iPhone, el 15 Pro Max volvió a
+confirmar el gasto ya guardado en dos intentos. En ambos mostró que no
+se agregó otro movimiento. También se comprobó que el administrador pudo
+habilitar la prueba del miembro existente y que el formulario muestra
+**Incluir la prueba de gastos**. La aceptación conjunta y la revocación
+entre cuentas se registran más abajo.
+
+El formulario solo pide el correo. Si CloudKit reconoce una cuenta pero
+omite su identificador, la app puede preparar una invitación privada a
+ese participante. Apple coteja la cuenta al abrir el enlace. Si se pidió
+la prueba de gastos, la app asocia una huella del participante con esa
+familia en la misma operación que guarda la compartición. No se usa un
+enlace de un solo uso transferible ni se publica una compartición abierta.
+
+La app del administrador termina la configuración al comprobar que ese
+participante aceptó el enlace con permiso de solo lectura y Apple ya
+devuelve su identificador. El miembro puede esperar en la misma pantalla
+mientras se activan las dos comparticiones. El administrador y el miembro
+deben tener acceso a iCloud. Si la app del administrador estaba cerrada,
+la verificación vuelve a intentarse al abrirla. Solo se comparte un enlace
+con el destinatario. La prueba admite una configuración pendiente de
+gastos por familia.
+
+El 15 Pro Max preparó el enlace por correo y mostró un único destinatario
+pendiente en **Mi familia**. El creador abrió ese enlace y confirmó que el
+XS Max entró a **Familia invitada**. En el 15 Pro Max, **Mi familia** mostró
+cero pendientes, una aceptada y acceso confirmado por iCloud. El recorrido
+de ingreso comprueba el buzón y el historial solicitados antes de abrir la
+familia. Esta ronda no repitió la prueba de envío de un gasto, rechazo de
+escritura en el historial ni revocación.
+
+Para el destinatario de la prueba, un valor derivado de la identidad y la
+familia distingue los permisos requeridos. La app verifica ambas
+comparticiones con CloudKit antes de mostrar el espacio del miembro. Si la
+comprobación se interrumpe, puede repetirse con el mismo enlace.
+
+En la prueba temporal, el XS Max recuperó el identificador de la cuenta.
+El iPhone 15 Pro Max lo usó para preparar un enlace de familia con el
+buzón y el historial. El creador confirmó que el enlace funcionó. La
+prueba temporal se retiró.
+
+### Revocación confirmada entre cuentas
+
+El 6 de diciembre de 2026, el creador confirmó que se cerró la familia de
+prueba y comprobó en el XS Max que se retiraron los tres accesos de CloudKit
+a la familia, al buzón de gastos y al historial. Con esta confirmación y
+el ingreso con un solo enlace, quedan comprobadas las dos pruebas de cierre
+acordadas para Debug. La reutilización del enlace anterior, el reenvío a
+cuentas no invitadas y la recuperación tras una instalación limpia se
+rastrean como comprobaciones separadas.

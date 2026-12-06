@@ -4,6 +4,7 @@ struct WelcomePreviewView: View {
   var onRecoveryFinished: () -> Void = {}
   #if DEBUG
     var sharing: FamilySharingStore?
+    var onFamilySelected: (FamilySharingStore.Membership) -> Void = { _ in }
   #endif
   private let ink = Color(red: 0.13, green: 0.10, blue: 0.31)
 
@@ -39,7 +40,8 @@ struct WelcomePreviewView: View {
           NavigationLink {
             #if DEBUG
               if let sharing {
-                FamilyAccessView(store: sharing, mode: .administrator)
+                FamilyAccessView(
+                  store: sharing, mode: .administrator, onFamilySelected: onFamilySelected)
               } else {
                 AdministratorWelcomeExampleView()
               }
@@ -58,7 +60,8 @@ struct WelcomePreviewView: View {
           NavigationLink {
             #if DEBUG
               if let sharing {
-                FamilyAccessView(store: sharing, mode: .invitation)
+                FamilyAccessView(
+                  store: sharing, mode: .invitation, onFamilySelected: onFamilySelected)
               } else {
                 InvitationWelcomeExampleView()
               }
@@ -78,7 +81,8 @@ struct WelcomePreviewView: View {
         NavigationLink {
           #if DEBUG
             if let sharing {
-              FamilyAccessView(store: sharing, mode: .recovery)
+              FamilyAccessView(
+                store: sharing, mode: .recovery, onFamilySelected: onFamilySelected)
             } else {
               RestoreAccessExampleView(onFinish: onRecoveryFinished)
             }

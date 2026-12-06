@@ -2,6 +2,27 @@
 
 ## Sin publicar
 
+- La prueba Debug de gastos muestra los miembros confirmados de la familia
+  y prepara dos enlaces privados al elegir a uno.
+
+- En Debug, después de archivar una familia de prueba se puede crear otra
+  con la misma cuenta de iCloud, con una zona y un identificador propios.
+
+- En Debug, el formulario vuelve a **Mi familia** cuando el canal de
+  compartición termina correctamente. El arranque recupera la última familia
+  seleccionada si iCloud confirma que el acceso sigue vigente.
+
+- Añadidos en Debug el envío de invitaciones vinculadas al correo de iCloud
+  y el cierre con confirmación de la familia de prueba propia.
+
+- Separados los accesos de administrador y miembro en sus respectivos
+  recorridos de bienvenida. Añadidas la confirmación de creación de familia
+  y la consulta y cancelación de invitaciones pendientes en Debug.
+
+- Integrada la entrada por familia y rol confirmado en Debug, incluida la
+  recuperación y la apertura del espacio del miembro al aceptar. El
+  administrador puede consultar el resumen de invitaciones de CloudKit.
+
 - Incorporada en Debug una prueba de familia e invitación privada de solo
   lectura mediante CloudKit, con comprobación de acceso y gestión desde el
   panel de Apple. Documentada la instalación en el segundo iPhone.

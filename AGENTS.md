@@ -71,7 +71,8 @@ se considera terminado cuando cumple sus criterios y sus pruebas aplicables.
 3. **Autorización y privacidad:** aplicar permisos para cada operación, aislar
    familias y alcancías y definir minimización, eliminación y recuperación de datos.
    Resultado: las pruebas rechazan acceso cruzado y acciones fuera del rol,
-   incluso si se altera el cliente. Ver `security/AGENTS.md`.
+   incluso si se altera el cliente. Ver `security/AGENTS.md` y el
+   [diseño y pruebas del módulo 3](security/modulo-3-autorizacion-privacidad.md).
 4. **Movimientos y saldo:** implementar créditos ficticios del administrador,
    gastos manuales del titular, historial y correcciones compensatorias. Resultado: el
    saldo se calcula desde el libro mayor, los importes se validan y los
@@ -113,6 +114,54 @@ no está implementada en la demostración. Para depósitos en una alcancía
 compartida, todos los miembros asociados y autorizados deberán recibir el
 aviso, sujeto a sus permisos y preferencias de notificación. La recepción de
 gastos por correo queda fuera de la Fase 1.
+
+### Estado del módulo 2
+
+La implementación del recorrido de identidad está completa en Debug. Se
+confirmó la aceptación de una invitación privada entre dos cuentas de iCloud
+y, con la compilación actualizada, la entrada y la recuperación manual del
+administrador en el iPhone 15 Pro Max. Se puede avanzar al módulo 3. La
+validación final queda abierta. El creador informó que ya probó la entrada
+como miembro con la versión actualizada en el XS Max. Falta registrar la
+recuperación desde una instalación limpia y los casos
+de revocación y aislamiento que falten, incluido el enlace reenviado a una
+cuenta no invitada. Completar estas verificaciones antes de usar datos
+familiares reales. Consultar el [plan de validación][module-2-validation].
+
+[module-2-validation]: security/modulo-2-validacion-identidad.md
+
+### Prueba entre cuentas del módulo 3
+
+El creador confirmó que compartió los enlaces del buzón y del historial
+desde el iPhone administrador y que ambos llegaron al XS Max. Informó
+que el recorrido del buzón funcionó y que el intento de modificar el
+historial ficticio devolvió «iCloud rechazó el cambio al historial
+ficticio». Ese rechazo es el resultado esperado para el permiso de
+solo lectura.
+
+El módulo sigue abierto. Falta comprobar desde el iPhone administrador
+que el gasto recibido se confirma una sola vez, incluso si se pulsa de
+nuevo, y verificar la revocación de ambos accesos al cerrar la familia.
+
+### Cierre de una familia
+
+En el módulo 2, la prueba Debug permite cerrar la familia de prueba propia
+desde **Mi familia > Administrar familia**. Se archiva el registro de
+identidad y se retira su compartición, conservando el acceso por invitación
+a otras familias. La misma cuenta puede crear otra desde **Bienvenida >
+Comenzar como administrador**. Cada familia sucesora se crea con un
+identificador y una zona privada propios, sin heredar las invitaciones de
+la anterior. La gestión del historial archivado sigue en el módulo 3.
+
+Diseñar en el módulo 3 la ruta **Mi perfil > Administrar familia > Cerrar
+familia**. La acción archiva la familia y retira el acceso de sus miembros.
+El administrador autorizado conserva el acceso al historial archivado. Con
+la misma cuenta de Apple podrá crear otra familia con un identificador
+propio, historial vacío e invitaciones nuevas. No transferir accesos ni
+movimientos de una familia a otra. Definir la retención, el tratamiento de
+operaciones pendientes y la verificación de la revocación antes de implementar
+el cierre. El borrado definitivo será una acción separada, con confirmación
+explícita.
 
 ## Fase 2: Recompensas
 
@@ -254,7 +303,9 @@ crédito. No implementar estas funciones durante la Fase 1.
   el aislamiento entre cuentas antes de usar datos familiares reales.
 - Objetivo: iPhone con SwiftUI y concurrencia moderna de Swift.
 - Nivel básico: alcancías, movimientos y metas familiares sin suscripción ni
-  cuenta de Supabase. Usar almacenamiento local y evaluar CloudKit para
+  cuenta de Supabase. La descarga y el acceso como miembro serán gratuitos.
+  Administrar requiere el desbloqueo de pago único descrito más abajo.
+  Usar almacenamiento local y evaluar CloudKit para
   compartir y sincronizar entre cuentas iCloud. CloudKit usa internet e iCloud;
   no implica conexión directa entre dispositivos. Las operaciones sin conexión
   se muestran pendientes hasta confirmarse y sincronizarse.
@@ -270,8 +321,10 @@ crédito. No implementar estas funciones durante la Fase 1.
   facilite la incorporación sin pedir el correo del administrador; un código
   manual es una alternativa por diseñar, no una función automática de CloudKit.
   El nombre o apodo identifica visualmente a la persona y no sustituye su
-  identidad. El sistema de Apple podrá gestionar la selección del destinatario
-  sin solicitar datos adicionales innecesarios. Validar el recorrido al instalar
+  identidad. El administrador introduce el correo asociado a la cuenta de
+  Apple del invitado antes de compartir el enlace. Consultar esa cuenta con
+  CloudKit y usar el nombre o contacto que devuelva para las invitaciones
+  pendientes. Validar el recorrido al instalar
   la app después de recibir el enlace y los requisitos de cuentas infantiles.
   Esta es una propuesta pendiente de prueba técnica y no implica que el envío,
   la aceptación ni la autorización estén implementados o garantizados.
@@ -298,6 +351,15 @@ crédito. No implementar estas funciones durante la Fase 1.
   explícito de reglas; no afirmar que la seguridad ya está resuelta.
 - Modelos mínimos: `Family`, `FamilyMember`, `PiggyBank`, `LedgerEntry` y
   `SavingsGoal`; relacionar permisos e identidades con la familia y alcancía.
+- Almacenamiento local recomendado para los módulos de persistencia: una base
+  privada SQLite, por ejemplo `CofreDeSuenos.sqlite`. Guardar alcancías,
+  depósitos, gastos y metas como registros relacionados, con importes enteros
+  en unidades menores y saldo derivado de los movimientos. Validar el motor
+  antes de implementarlo. CloudKit compartirá y sincronizará registros
+  autorizados (`CKRecord`) sin copiar el archivo SQLite entre dispositivos.
+  Si se añade exportación, usar `.csv` para el historial tabular y `.json`
+  para una copia estructurada con alcancías, movimientos y metas. La
+  exportación no forma parte de la prueba actual.
 - `LedgerEntry` contiene identificador, alcancía propietaria, tipo, importe en
   unidades menores, descripción, fecha de creación y autor. Nunca se edita ni
   se elimina para corregir un movimiento: se crea un movimiento compensatorio.
@@ -306,6 +368,49 @@ crédito. No implementar estas funciones durante la Fase 1.
 - El futuro registro de gastos desde un correo del padre no pertenece a esta
   fase. Si se diseña después, debe entrar por una integración autenticada en el
   servidor, nunca por lectura directa y sin validar del correo en la app.
+
+## Modelo de pago
+
+- Distribuir una sola app de descarga gratuita en App Store. Cobrar al
+  administrador por habilitar la administración básica. Los miembros de
+  cualquier edad se unen gratis mediante una invitación válida y conservan
+  las funciones que corresponden a su rol sin compra ni suscripción.
+- Al elegir «Comenzar como administrador», comprobar primero si la cuenta
+  ya tiene una compra vigente o una prueba activa. A quien pueda iniciar una
+  prueba, ofrecer **15 días gratis** de administración. Antes de que acepte,
+  mostrar la duración, qué funciones dejarán de estar disponibles al vencer
+  y el precio localizado del desbloqueo permanente. El precio objetivo del
+  pago único es **US$4.15**.
+- Motivación interna del precio: US$4.15 hace referencia al 15 de abril,
+  cumpleaños del hijo del creador. Mantener esta explicación únicamente en
+  `AGENTS.md`, fuera de la interfaz, las notificaciones y cualquier otro
+  contenido de la app o de su ficha pública en App Store.
+- Configurar la prueba gratuita y el desbloqueo permanente como compras
+  integradas no consumibles separadas. Cuando venza la prueba, ofrecer el
+  desbloqueo. Cobrar únicamente si el adulto confirma esa compra mediante
+  StoreKit. Habilitar la administración tras verificar la transacción
+  correspondiente. Mantener «Tengo una invitación» y la recuperación del
+  acceso de miembros sin pantalla de compra.
+- Ofrecer «Restaurar compra» para el administrador que reinstala o cambia
+  de dispositivo con la cuenta que compró en App Store. La compra habilita
+  la función de administrar, no el acceso a una familia concreta. CloudKit
+  confirma por separado la cuenta, la familia y el rol. Una licencia vigente
+  permite crear otra familia después de cerrar la anterior sin volver a pagar.
+  El flujo gratuito de miembros no depende de compartir compras con «En familia».
+- Los estados pendiente, cancelado y revocado de una compra requieren
+  tratamiento explícito. Mantener la recuperación de datos y el acceso por
+  invitación sujetos a sus permisos y evitar borrar datos por un cambio de
+  licencia. Antes del lanzamiento, verificar si App Store Connect permite
+  el punto exacto de US$4.15, mostrar siempre el precio que devuelve StoreKit
+  y probar el vencimiento, la compra y la restauración. Si el precio exacto
+  no está disponible, acordar el precio con el creador. No habilitar cobros
+  durante la prueba de identidad.
+- La compra única de administración y la futura suscripción avanzada son
+  productos distintos. Consultar las [reglas de Apple][app-store-purchase]
+  y la [documentación de StoreKit][storekit-purchase].
+
+[app-store-purchase]: https://developer.apple.com/app-store/review/guidelines/#in-app-purchase
+[storekit-purchase]: https://developer.apple.com/in-app-purchase/
 
 ## Funciones avanzadas futuras
 

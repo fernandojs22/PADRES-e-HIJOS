@@ -2,6 +2,129 @@
   import CloudKit
   import SwiftUI
 
+  struct FamilySessionView: View {
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("lastConfirmedFamily") private var lastConfirmedFamily = ""
+    @State private var store = FamilySharingStore.shared
+    @State private var selectedFamily: FamilySharingStore.Membership?
+    @State private var checkingInitialAccess = true
+    @State private var showingWelcome = false
+    @State private var expenseTrial: ExpenseSharingTrial.InvitationScope?
+
+    var body: some View {
+      NavigationStack {
+        if let expenseTrial {
+          ExpenseSharingTrialView(store: store, invitedFamilyID: expenseTrial.familyID)
+            .toolbar {
+              ToolbarItem(placement: .cancellationAction) {
+                Button("Volver") { self.expenseTrial = nil }
+              }
+            }
+        } else if let selectedFamily {
+          FamilyProfileView(store: store, membership: selectedFamily) {
+            showingWelcome = true
+            self.selectedFamily = nil
+          }
+        } else if checkingInitialAccess {
+          ProgressView("Comprobando tu acceso a iCloud")
+            .navigationTitle("Bienvenida")
+        } else if !showingWelcome && !store.isBusy && store.memberships.count > 1 {
+          familyPicker
+        } else {
+          WelcomePreviewView(sharing: store, onFamilySelected: open)
+            .toolbar {
+              ToolbarItem(placement: .bottomBar) {
+                NavigationLink("Ver demostración") { RoleSelectionView() }
+              }
+            }
+        }
+      }
+      .id(selectedFamily?.id)
+      .sheet(item: $store.invitation) { invitation in
+        if let scope = ExpenseSharingTrial.InvitationScope(
+          zoneName: invitation.metadata.share.recordID.zoneID.zoneName)
+        {
+          ExpenseTrialInvitationView(trial: scope.trial, invitation: invitation, store: store) {
+            expenseTrial = scope
+          }
+        } else {
+          FamilyInvitationView(store: store, invitation: invitation, onFamilySelected: open)
+        }
+      }
+      .task {
+        await checkInitialAccess()
+      }
+      .onReceive(NotificationCenter.default.publisher(for: .CKAccountChanged)) { _ in
+        store.invalidateAccount()
+        lastConfirmedFamily = ""
+        selectedFamily = nil
+        expenseTrial = nil
+        showingWelcome = false
+        checkingInitialAccess = true
+        Task { await checkInitialAccess() }
+      }
+      .onChange(of: scenePhase) { _, phase in
+        guard phase == .active, !checkingInitialAccess else { return }
+        if selectedFamily == nil && !showingWelcome && !lastConfirmedFamily.isEmpty {
+          checkingInitialAccess = true
+          Task { await checkInitialAccess() }
+        } else if selectedFamily != nil || !store.memberships.isEmpty {
+          Task { await store.refresh() }
+        }
+      }
+    }
+
+    private var familyPicker: some View {
+      Form {
+        Section {
+          ForEach(store.memberships) { family in
+            Button {
+              open(family)
+            } label: {
+              familyAccessLabel(for: family)
+            }
+          }
+        } footer: {
+          Text("La próxima vez abriremos la familia que elijas aquí.")
+        }
+        Button("Ir a la bienvenida") { showingWelcome = true }
+      }
+      .navigationTitle("Elige tu familia")
+      .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func checkInitialAccess() async {
+      await store.refresh()
+      if let previousFamily = store.memberships.first(where: {
+        selectionKey(for: $0) == lastConfirmedFamily
+      }) {
+        open(previousFamily)
+      } else if store.memberships.count == 1, let family = store.memberships.first {
+        open(family)
+      }
+      checkingInitialAccess = false
+    }
+
+    private func open(_ family: FamilySharingStore.Membership) {
+      guard !store.isBusy, store.memberships.contains(family) else { return }
+      lastConfirmedFamily = selectionKey(for: family)
+      showingWelcome = false
+      selectedFamily = family
+    }
+
+    private func selectionKey(for family: FamilySharingStore.Membership) -> String {
+      let role = family.isOwner ? "administrator" : "member"
+      return "\(role):\(family.familyID.uuidString)"
+    }
+  }
+
+  private func familyAccessLabel(for family: FamilySharingStore.Membership) -> some View {
+    Label(
+      family.isOwner ? "Mi familia · Administrador" : "Familia invitada · Miembro",
+      systemImage: family.isOwner ? "person.badge.key" : "person.2"
+    )
+  }
+
   struct FamilyAccessView: View {
     enum Mode {
       case administrator
@@ -15,19 +138,44 @@
         case .recovery: return "Recuperar acceso"
         }
       }
+
+      func includes(_ family: FamilySharingStore.Membership) -> Bool {
+        switch self {
+        case .administrator: return family.isOwner
+        case .invitation: return !family.isOwner
+        case .recovery: return true
+        }
+      }
     }
 
     let store: FamilySharingStore
     let mode: Mode
+    let onFamilySelected: (FamilySharingStore.Membership) -> Void
+    @State private var confirmingCreation = false
+
+    private var eligibleFamilies: [FamilySharingStore.Membership] {
+      store.memberships.filter(mode.includes)
+    }
+
+    private var createFamilyTitle: String {
+      store.ownFamilyIsArchived ? "Crear otra familia de prueba" : "Crear familia de prueba"
+    }
 
     var body: some View {
       Form {
         Section {
           switch mode {
           case .administrator:
-            Text("Crea una familia de prueba en iCloud. Podrás invitar a alguien desde tu iPhone.")
-            Button("Crear familia de prueba") {
-              Task { await store.createFamily() }
+            if store.ownFamilyIsArchived {
+              Text("Tu familia anterior está archivada. Puedes crear otra con esta cuenta.")
+            } else if eligibleFamilies.isEmpty {
+              Text(
+                "Crea una familia de prueba en iCloud. Podrás invitar a alguien desde tu iPhone.")
+            }
+            if eligibleFamilies.isEmpty {
+              Button(createFamilyTitle) {
+                confirmingCreation = true
+              }
             }
           case .invitation:
             Text("Abre el enlace privado que te enviaron en Mensajes o Mail en este iPhone.")
@@ -39,29 +187,39 @@
             )
           }
           Button("Comprobar mi acceso") {
-            Task { await store.refresh() }
+            Task {
+              await store.refresh()
+              if eligibleFamilies.count == 1, let family = eligibleFamilies.first {
+                onFamilySelected(family)
+              }
+            }
           }
         }
         .disabled(store.isBusy)
 
+        if mode == .invitation, eligibleFamilies.count == 1, let family = eligibleFamilies.first {
+          NavigationLink("Prueba de gastos") {
+            ExpenseSharingTrialView(store: store, family: family)
+          }
+        }
+
         Section("Estado de iCloud") {
           if store.isBusy {
             ProgressView("Esperando a iCloud")
+          } else if mode == .invitation && eligibleFamilies.isEmpty && !store.memberships.isEmpty {
+            Text("Esta cuenta todavía no tiene una familia invitada.")
           } else {
             Text(store.status)
           }
         }
 
-        if !store.memberships.isEmpty {
+        if !store.isBusy && !eligibleFamilies.isEmpty {
           Section("Familias de prueba") {
-            ForEach(store.memberships) { membership in
-              NavigationLink {
-                FamilyProfileView(store: store, membership: membership)
+            ForEach(eligibleFamilies) { membership in
+              Button {
+                onFamilySelected(membership)
               } label: {
-                Label(
-                  membership.isOwner ? "Mi familia · Administrador" : "Familia invitada · Miembro",
-                  systemImage: membership.isOwner ? "person.badge.key" : "person.2"
-                )
+                familyAccessLabel(for: membership)
               }
             }
           }
@@ -69,21 +227,36 @@
       }
       .navigationTitle(mode.title)
       .navigationBarTitleDisplayMode(.inline)
+      .alert("¿Crear una familia propia?", isPresented: $confirmingCreation) {
+        Button("Volver", role: .cancel) {}
+        Button(createFamilyTitle) {
+          Task {
+            await store.createFamily()
+            if let family = eligibleFamilies.first {
+              onFamilySelected(family)
+            }
+          }
+        }
+      } message: {
+        Text("Tu familia nueva empieza vacía. Conservas tu acceso a las familias que te invitaron.")
+      }
     }
   }
 
   private struct FamilyProfileView: View {
     let store: FamilySharingStore
     let membership: FamilySharingStore.Membership
+    let onExit: () -> Void
     @State private var showingSharing = false
     @State private var shareFailed = false
+    @State private var pendingCancellation: FamilySharingStore.PendingInvitation?
+    @State private var confirmingCancellation = false
+    @State private var showingInvitationForm = false
+    @State private var confirmingClose = false
+    @State private var showingClosed = false
 
     private var isConfirmed: Bool {
-      !store.isBusy
-        && store.memberships.contains {
-          $0.id == membership.id && $0.familyID == membership.familyID
-            && $0.isOwner == membership.isOwner
-        }
+      !store.isBusy && store.memberships.contains(membership)
     }
 
     var body: some View {
@@ -96,17 +269,34 @@
               Label("Solo lectura", systemImage: "eye")
             }
           } else {
-            Text("Acceso pendiente de confirmar.")
+            Text(store.isBusy ? "Comprobando acceso…" : "Acceso sin confirmar.")
           }
         }
         if isConfirmed && membership.isOwner {
           Section("Invitaciones") {
-            Button("Invitar a una persona") { openSharing(create: true) }
-            Button("Ver o retirar invitaciones") { openSharing(create: false) }
+            Button("Invitar a una persona") { showingInvitationForm = true }
+            Button("Ver o retirar invitaciones") { openSharing() }
+            if let summary = store.invitationSummary {
+              invitationStatus(summary)
+            }
             Text(
-              "Apple te permitirá elegir a la persona invitada. El acceso es privado y de solo lectura."
+              "Invita con su correo de iCloud. El acceso es privado y de solo lectura."
             )
             .foregroundStyle(.secondary)
+          }
+        }
+        if isConfirmed {
+          Section("Verificación de permisos") {
+            NavigationLink("Prueba de gastos") {
+              ExpenseSharingTrialView(store: store, family: membership)
+            }
+          }
+        }
+        if isConfirmed && membership.isOwner {
+          Section("Administrar familia") {
+            Button("Cerrar familia de prueba", role: .destructive) {
+              confirmingClose = true
+            }
           }
         }
         Section("Estado de iCloud") {
@@ -120,9 +310,44 @@
           }
           .disabled(store.isBusy)
         }
+        Section {
+          Button("Volver a la bienvenida", action: onExit)
+        }
       }
-      .navigationTitle("Mi perfil")
+      .navigationTitle(membership.isOwner ? "Mi familia" : "Familia invitada")
       .navigationBarTitleDisplayMode(.inline)
+      .sheet(isPresented: $showingInvitationForm) {
+        FamilyInvitationEmailView(store: store, membership: membership)
+      }
+      .alert("¿Cerrar tu familia de prueba?", isPresented: $confirmingClose) {
+        Button("Volver", role: .cancel) {}
+        Button("Cerrar familia", role: .destructive) {
+          Task { showingClosed = await store.closeFamily(membership) }
+        }
+      } message: {
+        Text(
+          "Se archivará tu familia propia y se retirará el acceso de sus invitados. "
+            + "Podrás seguir entrando a las familias que te hayan invitado."
+        )
+      }
+      .alert("Familia de prueba cerrada", isPresented: $showingClosed) {
+        Button("Entendido", action: onExit)
+      }
+      .alert(
+        "¿Cancelar esta invitación?", isPresented: $confirmingCancellation,
+        presenting: pendingCancellation
+      ) { invitation in
+        Button("Volver", role: .cancel) {}
+        Button("Cancelar invitación", role: .destructive) {
+          Task { await store.cancelPendingInvitation(invitation, in: membership) }
+        }
+      } message: { invitation in
+        if let recipient = invitation.recipient {
+          Text("iCloud retirará la invitación pendiente de \(recipient).")
+        } else {
+          Text("iCloud retirará la invitación pendiente.")
+        }
+      }
       .sheet(
         isPresented: $showingSharing,
         onDismiss: {
@@ -139,10 +364,51 @@
       )
     }
 
-    private func openSharing(create: Bool) {
+    @ViewBuilder
+    private func invitationStatus(_ summary: FamilySharingStore.InvitationSummary) -> some View {
+      switch summary {
+      case .empty:
+        Text("No hay participantes en la invitación.").foregroundStyle(.secondary)
+      case .participants(let pending, let accepted, let removed, let unknown):
+        LabeledContent("Pendientes", value: pending.count.formatted())
+        ForEach(pending) { invitation in
+          VStack(alignment: .leading, spacing: 6) {
+            Text(invitation.title)
+            if invitation.recipient == nil {
+              Text("iCloud todavía no informa quién recibirá esta invitación.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            }
+            if invitation.isOneTimeLink {
+              Button("Gestionar enlace en Apple") { openSharing() }
+              Text("En el panel de Apple, elige «Eliminar enlaces compartidos no usados».")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            } else if invitation.recipient != nil || pending.count == 1 {
+              Button("Cancelar invitación", role: .destructive) {
+                pendingCancellation = invitation
+                confirmingCancellation = true
+              }
+              .accessibilityHint(invitation.title)
+            }
+          }
+        }
+        LabeledContent("Aceptadas", value: accepted.formatted())
+        if removed > 0 {
+          LabeledContent("Retiradas", value: removed.formatted())
+        }
+        if unknown > 0 {
+          LabeledContent("Estado sin confirmar", value: unknown.formatted())
+        }
+      case .unavailable:
+        Text("No pudimos consultar las invitaciones.").foregroundStyle(.secondary)
+      }
+    }
+
+    private func openSharing() {
       Task {
         shareFailed = false
-        await store.prepareShare(create: create)
+        await store.prepareShareManagement(for: membership)
         showingSharing = store.share != nil
       }
     }
@@ -151,14 +417,18 @@
   struct FamilyInvitationView: View {
     let store: FamilySharingStore
     let invitation: FamilySharingStore.Invitation
+    let onFamilySelected: (FamilySharingStore.Membership) -> Void
 
     var body: some View {
       NavigationStack {
         Form {
           Section {
-            if store.confirmedInvitation == invitation.id && !store.isBusy {
+            if let family = store.confirmedMembership(for: invitation) {
               Label("¡Listo! Ya puedes ver la familia de prueba.", systemImage: "checkmark.circle")
-              Button("Entendido") { store.invitation = nil }
+              Button("Entendido") {
+                store.invitation = nil
+                onFamilySelected(family)
+              }
             } else {
               Text("Puedes aceptar el acceso de solo lectura a una familia de prueba.")
               Button("Aceptar invitación") {

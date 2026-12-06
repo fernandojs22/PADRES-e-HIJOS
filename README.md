@@ -191,26 +191,45 @@ App ID de Cofre de Sueños. El código 5 indica un contenedor desconocido o sin
 autorización. Si cambias la asociación, actualiza el perfil de firma y vuelve
 a ejecutar en el iPhone. Consulta [el error de CloudKit][cloudkit-bad-container].
 
+Si iCloud rechaza la preparación de una invitación en una familia que ya usó
+un enlace de un solo uso, comprueba que la firma **Debug** incluya
+`com.apple.developer.icloud-extended-share-access` con
+`InProcessOneTimeLinks`. La capacidad está declarada en
+`Alcancia/Alcancia.entitlements`. Con la cuenta del equipo en Xcode y la
+firma automática, recompila para iPhone. En Terminal puedes usar
+`xcodebuild` con `-allowProvisioningUpdates` para renovar el perfil. Verifica
+la capacidad en el perfil y en la firma de la app instalada. Consulta
+[el permiso de enlaces de un solo uso][cloudkit-one-time-entitlement].
+
+[cloudkit-one-time-entitlement]: https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.icloud-extended-share-access
+
 ### Probar una invitación privada entre dos iPhone
 
-1. En la versión **Debug**, abre **Comenzar como administrador > Crear familia
-   de prueba** y espera que iCloud confirme el acceso. Abre **Mi familia ·
-   Administrador** y pulsa **Invitar a una persona**.
-2. En el panel de Apple, invita a la segunda cuenta por Mensajes o Mail. Confirma
-   que la invitación es privada y de solo lectura. Usa únicamente la zona de
-   prueba creada por este flujo.
+1. Abre la versión **Debug** y espera la comprobación de iCloud. Si ya existe
+   una sola familia para esa cuenta, se abre su espacio. Si es la primera vez,
+   usa **Comenzar como administrador > Crear familia de prueba**. En **Mi
+   familia**, pulsa **Invitar a una persona**.
+2. Introduce el correo de Apple de la segunda cuenta y pulsa **Preparar
+   invitación**. Una vez que iCloud prepare el acceso privado de solo lectura,
+   pulsa **Compartir enlace** y elige Mensajes o Mail. Usa únicamente la zona
+   de prueba creada por este flujo.
 3. En el segundo iPhone, abre el enlace con la cuenta invitada y pulsa
-   **Aceptar invitación**. Tras confirmarse la lectura, puedes volver a encontrar
-   **Familia invitada · Miembro** desde **Recuperar acceso > Comprobar mi acceso**.
-4. Cierra y vuelve a abrir la app del segundo iPhone. En **Recuperar acceso >
-   Comprobar mi acceso**, abre **Familia invitada · Miembro** y verifica que
-   indique **Solo lectura**. Repite con una instalación limpia de prueba.
+   **Aceptar invitación**. Tras confirmarse la lectura, pulsa **Entendido**
+   y verifica que se abra **Familia invitada**, con el rol **Miembro** y el
+   permiso **Solo lectura**.
+4. Cierra y vuelve a abrir la app del segundo iPhone. Si iCloud confirma una
+   sola familia, el espacio debe abrirse automáticamente. Usa **Volver a la
+   bienvenida > Recuperar acceso > Comprobar mi acceso** para probar también
+   la recuperación manual. Si hay más de una familia, escoge la autorizada.
+   Repite con una instalación limpia de prueba en el dispositivo de pruebas.
 5. En el primer iPhone, abre **Ver o retirar invitaciones** y comprueba si
    el participante figura como aceptado. Con una tercera cuenta no invitada,
    comprueba que el enlace reenviado no permita consultar la familia vigente.
-6. Retira solo al participante de prueba y repite **Comprobar mi acceso** en
-   el segundo iPhone. La familia invitada debería desaparecer y el enlace
-   anterior no debería restaurar el acceso.
+6. Retira solo al participante de prueba y pulsa **Volver a comprobar** en
+   el segundo iPhone. El espacio debe indicar **Acceso sin confirmar** y
+   ocultar el rol y el permiso. Al regresar a la bienvenida y recuperar el
+   acceso, la familia retirada no debe aparecer. El enlace anterior no debe
+   restaurar el acceso.
 7. Registra los resultados y los casos pendientes en el
    [plan de validación del módulo 2][identity-validation].
 
@@ -225,6 +244,8 @@ disponible desde **Ver demostración**. El estado «Esperando a iCloud» indica 
 operación activa. La aplicación descarta la vista de acceso al detectar un
 cambio de cuenta y exige volver a consultar antes de presentar el acceso como
 confirmado. Los gastos, las metas y los depósitos conservan sus flujos de ejemplo.
+Los estados de invitación de **Mi familia** se muestran como cantidades
+confirmadas por CloudKit. El panel de Apple gestiona a cada participante.
 
 [icloud-xcode]: https://developer.apple.com/documentation/xcode/configuring-icloud-services
 [app-id]: https://developer.apple.com/help/account/identifiers/enable-app-capabilities/

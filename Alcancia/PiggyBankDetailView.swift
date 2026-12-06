@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum ExamplePiggyBank {
+enum ExamplePiggyBank: CaseIterable {
   case xavier
   case josefina
   case vacaciones
@@ -20,6 +20,7 @@ enum ExamplePiggyBank {
 }
 
 struct PiggyBankDetailView: View {
+  @Environment(\.movementWorkspace) private var workspace
   let member: ExamplePiggyBank
 
   var body: some View {
@@ -36,7 +37,8 @@ struct PiggyBankDetailView: View {
           VStack(alignment: .leading, spacing: 4) {
             Text(member.name).font(.title2.bold())
             Text("Disponible").font(.subheadline).foregroundStyle(.secondary)
-            Text(member.balance).font(.title.bold()).foregroundStyle(.green)
+            Text(workspace.map { MovementWorkspace.amount($0.balance(for: member)) } ?? member.balance)
+              .font(.title.bold()).foregroundStyle(.green)
           }
           Spacer(minLength: 0)
           Image(systemName: member.symbol)
@@ -45,10 +47,11 @@ struct PiggyBankDetailView: View {
         }
         .accessibilityElement(children: .combine)
       } footer: {
-        Text("Datos de ejemplo: esta alcancía y sus movimientos no se guardan todavía.")
+        Text(workspace == nil ? "Datos de ejemplo: esta alcancía y sus movimientos no se guardan todavía."
+          : "Los movimientos de prueba se guardan en este dispositivo.")
       }
 
-      Section("Meta de ahorro") {
+      Section(workspace == nil ? "Meta de ahorro" : "Meta de ahorro de ejemplo") {
         Label(member.goal, systemImage: "star.circle.fill")
           .font(.headline)
         Text("\(member.balance) de \(member.goalAmount)")
@@ -62,8 +65,16 @@ struct PiggyBankDetailView: View {
           .foregroundStyle(.secondary)
       }
 
-      Section("Movimientos de ejemplo") {
-        if member == .xavier {
+      Section(workspace == nil ? "Movimientos de ejemplo" : "Movimientos recientes") {
+        if let workspace {
+          let entries = workspace.entries(for: member)
+          if entries.isEmpty { Text("Todavía no hay movimientos.") }
+          ForEach(Array(entries.prefix(2))) { entry in
+            DetailMovementRow(
+              title: entry.concept,
+              date: entry.date.formatted(date: .abbreviated, time: .omitted), amount: entry.amount)
+          }
+        } else if member == .xavier {
           DetailMovementRow(title: "Mesada semanal", date: "Hoy", amount: "+ $ 150")
           DetailMovementRow(title: "Gasto manual", date: "Ayer", amount: "− $ 80")
         } else {
@@ -71,7 +82,7 @@ struct PiggyBankDetailView: View {
           DetailMovementRow(title: "Gasto registrado", date: "Ayer", amount: "− $ 80")
         }
         NavigationLink {
-          FamilyHistoryView(member: member)
+          FamilyHistoryView(member: member).environment(\.movementWorkspace, workspace)
         } label: {
           Label("Ver movimientos de \(member.name)", systemImage: "clock.arrow.circlepath")
         }

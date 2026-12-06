@@ -3,12 +3,15 @@ import SwiftUI
 
 struct RegisterExpenseView: View {
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.movementWorkspace) private var workspace
   let member: ExamplePiggyBank?
   @State private var selectedMember: String
   @State private var amount = ""
   @State private var expenseDescription = ""
   @State private var date = Date()
   @State private var showingDetails = false
+  @State private var requestID = UUID()
+  @State private var saveError: String?
 
   init(member: ExamplePiggyBank? = nil, initialPiggyBank: String = "Xavier") {
     self.member = member
@@ -21,7 +24,9 @@ struct RegisterExpenseView: View {
         Label {
           VStack(alignment: .leading, spacing: 4) {
             Text("¡Anota tu gasto!").font(.headline)
-            Text("Registra un ejemplo para ver los detalles de tu compra.")
+            Text(workspace == nil
+              ? "Registra un ejemplo para ver los detalles de tu compra."
+              : "Guarda un gasto ficticio y consulta cuánto dinero te queda.")
               .font(.subheadline)
               .foregroundStyle(.secondary)
           }
@@ -58,7 +63,7 @@ struct RegisterExpenseView: View {
 
       Section {
         Button {
-          showingDetails = true
+          complete()
         } label: {
           Label("Completar gasto", systemImage: "checkmark.circle.fill")
             .frame(maxWidth: .infinity)
@@ -67,9 +72,13 @@ struct RegisterExpenseView: View {
           !amount.contains { $0 != "0" }
             || expenseDescription.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         )
-        Text("Demostración: no se guardará ningún movimiento.")
-          .font(.footnote)
-          .foregroundStyle(.secondary)
+        if let saveError {
+          Label(saveError, systemImage: "exclamationmark.circle")
+        } else if workspace == nil {
+          Text("Demostración: no se guardará ningún movimiento.")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
       }
     }
     .scrollContentBackground(.hidden)
@@ -77,15 +86,27 @@ struct RegisterExpenseView: View {
     .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
     .navigationTitle("Anotar un gasto")
     .navigationBarTitleDisplayMode(.inline)
-    .alert("Detalle del gasto", isPresented: $showingDetails) {
+    .alert(workspace == nil ? "Detalle del gasto" : "Gasto guardado", isPresented: $showingDetails) {
       Button("Entendido") { dismiss() }
     } message: {
       Text(
         "Alcancía: \(member?.name ?? selectedMember)\nImporte: $ \(amount)\n"
           + "Descripción: \(expenseDescription)\n"
           + "Fecha: \(date.formatted(date: .abbreviated, time: .omitted))\n\n"
-          + "Es una demostración: no se guardó el gasto ni cambió el saldo."
+          + (workspace == nil ? "Es una demostración: no se guardó el gasto ni cambió el saldo."
+            : "El saldo se actualizó en este dispositivo.")
       )
+    }
+  }
+
+  private func complete() {
+    do {
+      try workspace?.save(
+        requestID, member?.name ?? selectedMember, .expense, amount, expenseDescription, date)
+      saveError = nil
+      showingDetails = true
+    } catch {
+      saveError = error.localizedDescription
     }
   }
 }

@@ -5,6 +5,30 @@
   final class CloudShareAppDelegate: NSObject, UIApplicationDelegate {
     func application(
       _ application: UIApplication,
+      didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?
+    ) -> Bool {
+      FamilySystemNotifications.shared.configure()
+      application.registerForRemoteNotifications()
+      return true
+    }
+
+    func application(
+      _ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+      fetchCompletionHandler completion: @escaping (UIBackgroundFetchResult) -> Void
+    ) {
+      guard let container = FamilyBackgroundUpdates.notificationContainer(from: userInfo) else {
+        completion(.noData)
+        return
+      }
+      Task {
+        let result = await FamilySharingStore.shared.refreshFromRemoteNotification(
+          containerID: container)
+        completion(result)
+      }
+    }
+
+    func application(
+      _ application: UIApplication,
       configurationForConnecting session: UISceneSession,
       options: UIScene.ConnectionOptions
     ) -> UISceneConfiguration {

@@ -1,5 +1,6 @@
 #if DEBUG
   import CloudKit
+  import SwiftData
   import SwiftUI
 
   struct FamilySessionView: View {
@@ -7,36 +8,35 @@
     @AppStorage("lastConfirmedFamily") private var lastConfirmedFamily = ""
     @State private var store = FamilySharingStore.shared
     @State private var selectedFamily: FamilySharingStore.Membership?
+    @State private var selectedLedger: Result<ModelContainer, Error>?
     @State private var checkingInitialAccess = true
-    @State private var showingWelcome = false
     @State private var expenseTrial: ExpenseSharingTrial.InvitationScope?
 
     var body: some View {
-      NavigationStack {
-        if let expenseTrial {
-          ExpenseSharingTrialView(store: store, invitedFamilyID: expenseTrial.familyID)
-            .toolbar {
-              ToolbarItem(placement: .cancellationAction) {
-                Button("Volver") { self.expenseTrial = nil }
-              }
-            }
-        } else if let selectedFamily {
-          FamilyProfileView(store: store, membership: selectedFamily) {
-            showingWelcome = true
-            self.selectedFamily = nil
-          }
-        } else if checkingInitialAccess {
-          ProgressView("Comprobando tu acceso a iCloud")
-            .navigationTitle("Bienvenida")
-        } else if !showingWelcome && !store.isBusy && store.memberships.count > 1 {
-          familyPicker
+      Group {
+        if let selectedFamily, let selectedLedger, expenseTrial == nil {
+          confirmedHome(for: selectedFamily, ledger: selectedLedger)
         } else {
-          WelcomePreviewView(sharing: store, onFamilySelected: open)
-            .toolbar {
-              ToolbarItem(placement: .bottomBar) {
-                NavigationLink("Ver demostración") { RoleSelectionView() }
+          NavigationStack {
+            if let expenseTrial {
+              ExpenseSharingTrialView(store: store, invitedFamilyID: expenseTrial.familyID)
+                .toolbar {
+                  ToolbarItem(placement: .cancellationAction) {
+                    Button("Volver") { self.expenseTrial = nil }
+                  }
+                }
+            } else if checkingInitialAccess {
+              ProgressView("Comprobando tu acceso a iCloud")
+                .navigationTitle("Bienvenida")
+            } else {
+              WelcomePreviewView(sharing: store, onFamilySelected: open)
+                .toolbar {
+                  ToolbarItem(placement: .bottomBar) {
+                    NavigationLink("Ver demostración") { RoleSelectionView() }
+                  }
+                }
               }
-            }
+          }
         }
       }
       .id(selectedFamily?.id)
@@ -54,6 +54,9 @@
       .task {
         await checkInitialAccess()
       }
+      .task {
+        await store.registerBackgroundUpdates()
+      }
       .task(id: store.deferredExpensePending && scenePhase == .active) {
         while store.deferredExpensePending && scenePhase == .active && !Task.isCancelled {
           try? await Task.sleep(for: .seconds(8))
@@ -65,57 +68,76 @@
         store.invalidateAccount()
         lastConfirmedFamily = ""
         selectedFamily = nil
+        selectedLedger = nil
         expenseTrial = nil
-        showingWelcome = false
         checkingInitialAccess = true
-        Task { await checkInitialAccess() }
+        Task {
+          await checkInitialAccess()
+          await store.registerBackgroundUpdates()
+        }
       }
       .onChange(of: scenePhase) { _, phase in
         guard phase == .active, !checkingInitialAccess else { return }
-        if selectedFamily == nil && !showingWelcome && !lastConfirmedFamily.isEmpty {
+        Task { await store.registerBackgroundUpdates() }
+        if selectedFamily == nil && !lastConfirmedFamily.isEmpty {
           checkingInitialAccess = true
           Task { await checkInitialAccess() }
-        } else if selectedFamily != nil || !store.memberships.isEmpty {
+        } else if selectedFamily != nil {
           Task { await store.refresh() }
         }
       }
     }
 
-    private var familyPicker: some View {
-      Form {
-        Section {
-          ForEach(store.memberships) { family in
-            Button {
-              open(family)
-            } label: {
-              familyAccessLabel(for: family)
-            }
-          }
-        } footer: {
-          Text("La próxima vez abriremos la familia que elijas aquí.")
-        }
-        Button("Ir a la bienvenida") { showingWelcome = true }
-      }
-      .navigationTitle("Elige tu familia")
-      .navigationBarTitleDisplayMode(.inline)
+    private func confirmedHome(
+      for family: FamilySharingStore.Membership, ledger: Result<ModelContainer, Error>
+    ) -> some View {
+      let role: AppRole = family.isOwner ? .administrator : .member
+      return LocalMovementWorkspaceView(
+        role: role, onExit: returnToWelcome,
+        profile: {
+          AnyView(
+            ProfileExampleView(
+              role: role,
+              familyManagement: {
+                AnyView(FamilyProfileView(store: store, membership: family, onExit: returnToWelcome))
+              },
+              onExit: returnToWelcome))
+        },
+        familyStore: ledger,
+        canAccess: {
+          !store.isBusy && selectedFamily == family && store.memberships.contains(family)
+        },
+        canDisplay: {
+          selectedFamily == family && (store.isBusy || store.memberships.contains(family))
+        })
+    }
+
+    private func returnToWelcome() {
+      lastConfirmedFamily = ""
+      selectedFamily = nil
+      selectedLedger = nil
+      expenseTrial = nil
+      store.invitation = nil
     }
 
     private func checkInitialAccess() async {
+      defer { checkingInitialAccess = false }
+      guard !lastConfirmedFamily.isEmpty else { return }
       await store.refresh()
       if let previousFamily = store.memberships.first(where: {
         selectionKey(for: $0) == lastConfirmedFamily
       }) {
         open(previousFamily)
-      } else if store.memberships.count == 1, let family = store.memberships.first {
-        open(family)
       }
-      checkingInitialAccess = false
     }
 
     private func open(_ family: FamilySharingStore.Membership) {
-      guard !store.isBusy, store.memberships.contains(family) else { return }
+      guard !store.isBusy, store.memberships.contains(family),
+        let accountKey = store.accountLedgerKey
+      else { return }
+      selectedLedger = LocalMovementLedger.familyContainer(
+        accountKey: accountKey, familyID: family.familyID)
       lastConfirmedFamily = selectionKey(for: family)
-      showingWelcome = false
       selectedFamily = family
     }
 
@@ -126,10 +148,18 @@
   }
 
   private func familyAccessLabel(for family: FamilySharingStore.Membership) -> some View {
-    Label(
-      family.isOwner ? "Mi familia · Administrador" : "Familia invitada · Miembro",
-      systemImage: family.isOwner ? "person.badge.key" : "person.2"
-    )
+    let reference = String(family.familyID.uuidString.prefix(8))
+    let name = family.ownerDisplayName?.trimmingCharacters(in: .whitespacesAndNewlines)
+    return Label {
+      VStack(alignment: .leading, spacing: 3) {
+        Text(family.isOwner ? "Mi familia · Administrador" : "Familia invitada · Miembro")
+        Text(name.flatMap { $0.isEmpty ? nil : $0 }.map { "\($0) · \(reference)" } ?? reference)
+          .font(.caption)
+          .foregroundStyle(.secondary)
+      }
+    } icon: {
+      Image(systemName: family.isOwner ? "person.badge.key" : "person.2")
+    }
   }
 
   struct FamilyAccessView: View {
@@ -159,6 +189,7 @@
     let mode: Mode
     let onFamilySelected: (FamilySharingStore.Membership) -> Void
     @State private var confirmingCreation = false
+    @State private var checkedAccess = false
 
     private var eligibleFamilies: [FamilySharingStore.Membership] {
       store.memberships.filter(mode.includes)
@@ -196,6 +227,8 @@
           Button("Comprobar mi acceso") {
             Task {
               await store.refresh()
+              guard !store.isBusy else { return }
+              checkedAccess = true
               if eligibleFamilies.count == 1, let family = eligibleFamilies.first {
                 onFamilySelected(family)
               }
@@ -213,6 +246,8 @@
         Section("Estado de iCloud") {
           if store.isBusy {
             ProgressView("Esperando a iCloud")
+          } else if mode == .recovery && !checkedAccess {
+            Text("Comprueba tu cuenta de iCloud para ver las familias disponibles.")
           } else if mode == .invitation && eligibleFamilies.isEmpty && !store.memberships.isEmpty {
             Text("Esta cuenta todavía no tiene una familia invitada.")
           } else {
@@ -220,8 +255,8 @@
           }
         }
 
-        if !store.isBusy && !eligibleFamilies.isEmpty {
-          Section("Familias de prueba") {
+        if !store.isBusy && !eligibleFamilies.isEmpty && (mode != .recovery || checkedAccess) {
+          Section(mode == .recovery ? "Elige tu familia" : "Familias de prueba") {
             ForEach(eligibleFamilies) { membership in
               Button {
                 onFamilySelected(membership)
@@ -300,6 +335,11 @@
           Section("Verificación de permisos") {
             NavigationLink("Prueba de gastos") {
               ExpenseSharingTrialView(store: store, family: membership)
+            }
+            if membership.isOwner {
+              FamilyNotificationPermissionButton {
+                Task { await store.refresh() }
+              }
             }
           }
         }

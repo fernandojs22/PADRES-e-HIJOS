@@ -3,6 +3,7 @@
   import CryptoKit
   import Foundation
   import Observation
+  import UIKit
 
   @MainActor
   @Observable
@@ -11,6 +12,11 @@
       let id: CKRecordZone.ID
       let familyID: UUID
       let isOwner: Bool
+      var ownerDisplayName: String?
+
+      static func == (left: Self, right: Self) -> Bool {
+        left.id == right.id && left.familyID == right.familyID && left.isOwner == right.isOwner
+      }
     }
 
     struct Invitation: Identifiable {
@@ -30,13 +36,13 @@
       var isClosing = false
     }
 
-    enum InvitationSummary {
+    enum InvitationSummary: Equatable {
       case empty
       case participants(pending: [PendingInvitation], accepted: Int, removed: Int, unknown: Int)
       case unavailable
     }
 
-    struct PendingInvitation: Identifiable {
+    struct PendingInvitation: Equatable, Identifiable {
       let id: CKShare.Participant.ID
       let recipient: String?
       let isOneTimeLink: Bool
@@ -72,9 +78,12 @@
     private(set) var invitationSummary: InvitationSummary?
     private(set) var deferredExpensePending = false
     private(set) var memberExpensePending = false
+    private(set) var accountLedgerKey: String?
     private var refreshNeeded = false
     private var accountRevision = 0
     private var diagnosticStep = ""
+    private var registeringSubscriptions = false
+    private var subscriptionsReady = false
     var invitation: Invitation?
 
     private init() {}
@@ -94,6 +103,32 @@
       await perform {
         try await self.loadMemberships()
       }
+    }
+
+    func registerBackgroundUpdates() async {
+      guard !registeringSubscriptions, !subscriptionsReady else { return }
+      registeringSubscriptions = true
+      defer { registeringSubscriptions = false }
+      let revision = accountRevision
+      do {
+        guard try await container.accountStatus() == .available else { return }
+        try await FamilyBackgroundUpdates.register(in: container)
+        subscriptionsReady = revision == accountRevision
+      } catch {
+        subscriptionsReady = false
+      }
+    }
+
+    func refreshFromRemoteNotification(containerID: String) async -> UIBackgroundFetchResult {
+      guard containerID == container.containerIdentifier else { return .noData }
+      guard !isBusy else {
+        refreshNeeded = true
+        return .noData
+      }
+      let previous = (memberships, invitationSummary, deferredExpensePending, memberExpensePending)
+      guard await perform({ try await self.loadMemberships() }) else { return .failed }
+      let current = (memberships, invitationSummary, deferredExpensePending, memberExpensePending)
+      return previous == current ? .noData : .newData
     }
 
     func confirmedMembership(for invitation: Invitation) -> Membership? {
@@ -211,7 +246,7 @@
       if let pending = record[Self.deferredExpenseField] as? String {
         let share = try await readOwnedShare(in: family.id, database: database)
         guard share?.participants.contains(where: {
-          Self.deferredExpenseKey(for: $0, in: family) == pending
+          Self.familyParticipantKey(for: $0, in: family) == pending
             && $0.role == .privateUser && $0.permission == .readOnly
             && $0.acceptanceStatus == .accepted && $0.userIdentity.userRecordID == userID
         }) == true else { throw ExpenseSharingTrial.Failure.memberUnavailable }
@@ -226,7 +261,7 @@
         .base64EncodedString()
     }
 
-    private static func deferredExpenseKey(for participant: CKShare.Participant, in family: Membership)
+    private static func familyParticipantKey(for participant: CKShare.Participant, in family: Membership)
       -> String
     {
       let value = "\(family.familyID.uuidString):participant:\(participant.participantID)"
@@ -262,7 +297,7 @@
           share.publicPermission == .none, let participant = share.currentUserParticipant,
           participant.acceptanceStatus == .accepted
         else { throw Failure.invitationUnavailable }
-        if Self.deferredExpenseKey(for: participant, in: family) == pending { return false }
+        if Self.familyParticipantKey(for: participant, in: family) == pending { return false }
       }
       guard let recipient = record["expenseTrialRecipient"] as? String else { return true }
       let userID = try await container.userRecordID()
@@ -320,7 +355,7 @@
             let url = share.url
           {
             if includeExpenseTrial {
-              let key = Self.deferredExpenseKey(for: existing, in: family)
+              let key = Self.familyParticipantKey(for: existing, in: family)
               if familyRecord[Self.deferredExpenseField] as? String != key {
                 guard familyRecord[Self.deferredExpenseField] == nil
                 else { throw Failure.expenseInvitationInProgress }
@@ -345,7 +380,7 @@
         }
         guard pendingMatches.count <= 1 else { throw Failure.invitationUnavailable }
         let resolvedParticipant = pendingMatches.first ?? participant
-        let deferredKey = Self.deferredExpenseKey(for: resolvedParticipant, in: family)
+        let deferredKey = Self.familyParticipantKey(for: resolvedParticipant, in: family)
         if includeExpenseTrial, let pending = familyRecord[Self.deferredExpenseField] as? String,
           pending != deferredKey
         {
@@ -383,7 +418,7 @@
           }
           if defersExpenses {
             guard savedShare.participants.contains(where: {
-              Self.deferredExpenseKey(for: $0, in: family) == deferredKey && $0.role == .privateUser
+              Self.familyParticipantKey(for: $0, in: family) == deferredKey && $0.role == .privateUser
                 && $0.permission == .readOnly && $0.acceptanceStatus != .removed
             }) else { throw Failure.invalidShare }
           }
@@ -432,6 +467,7 @@
           try deleted.get()
         }
         try await self.loadMemberships()
+        MemberAcceptanceNotices.remove(for: family.familyID)
         self.status = "La familia propia de prueba se cerró."
       }
     }
@@ -519,6 +555,8 @@
 
     func invalidateAccount() {
       accountRevision += 1
+      accountLedgerKey = nil
+      subscriptionsReady = false
       memberships = []
       ownFamilyIsArchived = false
       closingFamilyID = nil
@@ -555,6 +593,8 @@
           invalidateAccount()
           throw Failure.accountChanged
         }
+        accountLedgerKey = SHA256.hash(data: Data(account.recordName.utf8))
+          .map { String(format: "%02x", $0) }.joined()
         succeeded = true
       } catch {
         memberships = []
@@ -585,8 +625,7 @@
       if let ownedFamily = slot.membership {
         confirmed.append(ownedFamily)
         if !slot.isClosing {
-          invitationSummary = await readInvitationSummary(
-            in: ownedFamily.id, database: privateDatabase)
+          invitationSummary = await readInvitationSummary(in: ownedFamily, database: privateDatabase)
           do {
             waitingForInvitee = try await reconcileDeferredExpenses(in: ownedFamily)
           } catch {
@@ -628,7 +667,7 @@
       guard let pending = record[Self.deferredExpenseField] as? String else { return false }
       let share = try await readOwnedShare(in: family.id, database: database)
       guard let participant = share?.participants.first(where: {
-        Self.deferredExpenseKey(for: $0, in: family) == pending
+        Self.familyParticipantKey(for: $0, in: family) == pending
       }),
         participant.role == .privateUser, participant.permission == .readOnly,
         participant.acceptanceStatus != .removed
@@ -685,14 +724,25 @@
       return record
     }
 
-    private func readInvitationSummary(in zoneID: CKRecordZone.ID, database: CKDatabase) async
+    private func readInvitationSummary(in family: Membership, database: CKDatabase) async
       -> InvitationSummary
     {
       do {
-        guard let share = try await readOwnedShare(in: zoneID, database: database)
+        let share = try await readOwnedShare(in: family.id, database: database)
+        let guests = share?.participants.filter { $0.role == .privateUser } ?? []
+        let accepted = guests.filter { $0.acceptanceStatus == .accepted }
+        var notices = MemberAcceptanceNotices.load(for: family.familyID)
+        notices.observe(Set(accepted.map { Self.familyParticipantKey(for: $0, in: family) }))
+        for id in notices.pendingIDs {
+          if await FamilySystemNotifications.shared.schedule(.memberJoined, id: id) {
+            notices.markScheduled(id)
+          } else {
+            break
+          }
+        }
+        notices.save(for: family.familyID)
+        guard let share, !guests.isEmpty
         else { return .empty }
-        let guests = share.participants.filter { $0.role == .privateUser }
-        guard !guests.isEmpty else { return .empty }
         let pending = guests.filter { $0.acceptanceStatus == .pending }.map { participant in
           let identity = participant.userIdentity
           let recipient = [
@@ -705,11 +755,10 @@
             if #available(iOS 26, *) { share.oneTimeURL(for: id) != nil } else { false }
           return PendingInvitation(id: id, recipient: recipient, isOneTimeLink: isOneTimeLink)
         }
-        let accepted = guests.filter { $0.acceptanceStatus == .accepted }.count
         let removed = guests.filter { $0.acceptanceStatus == .removed }.count
         return .participants(
-          pending: pending, accepted: accepted, removed: removed,
-          unknown: guests.count - pending.count - accepted - removed)
+          pending: pending, accepted: accepted.count, removed: removed,
+          unknown: guests.count - pending.count - accepted.count - removed)
       } catch {
         return .unavailable
       }
@@ -735,7 +784,9 @@
           participant.role == .privateUser, participant.permission == .readOnly,
           participant.acceptanceStatus == .accepted
         else { return nil }
-        return try await readFamily(in: shareID.zoneID, database: database, isOwner: false)
+        var membership = try await readFamily(in: shareID.zoneID, database: database, isOwner: false)
+        membership.ownerDisplayName = share.owner.userIdentity.nameComponents?.formatted()
+        return membership
       } catch let error as CKError
         where error.code == .unknownItem || error.code == .zoneNotFound
         || error.code == .permissionFailure

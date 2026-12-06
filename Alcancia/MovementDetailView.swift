@@ -2,15 +2,23 @@ import SwiftUI
 
 struct MovementDetailView: View {
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.movementWorkspace) private var workspace
   let member: ExamplePiggyBank
   let title: String
   let amount: String
   let date: String
   let author: String
   let credit: Bool
+  var stored: MovementWorkspace.Entry?
   @State private var showingDeleteExample = false
   @State private var showingEdit = false
   @State private var didCompleteEdit = false
+  @State private var correctionError: String?
+
+  private var canCorrect: Bool {
+    guard let stored, let workspace, stored.kind != .correction else { return false }
+    return !workspace.entries.contains { $0.reverses == stored.id }
+  }
 
   private var correctionAmount: String {
     (credit ? "−" : "+") + amount.dropFirst()
@@ -22,7 +30,8 @@ struct MovementDetailView: View {
         Label {
           VStack(alignment: .leading, spacing: 4) {
             Text("Detalle del movimiento").font(.headline)
-            Text("Consulta los datos de este movimiento de ejemplo.")
+            Text(stored == nil ? "Consulta los datos de este movimiento de ejemplo."
+              : "Consulta los datos de este movimiento.")
               .font(.subheadline)
               .foregroundStyle(.secondary)
           }
@@ -36,34 +45,47 @@ struct MovementDetailView: View {
         }
       }
 
-      Section("Datos de ejemplo") {
+      Section(stored == nil ? "Datos de ejemplo" : "Datos del movimiento") {
         LabeledContent("Alcancía", value: member.name)
-        LabeledContent("Tipo", value: credit ? "Depósito" : "Gasto")
+        LabeledContent("Tipo", value: stored?.kind.rawValue ?? (credit ? "Depósito" : "Gasto"))
         LabeledContent("Importe", value: amount)
         LabeledContent("Descripción", value: title)
         LabeledContent("Fecha", value: date)
         LabeledContent("Autor", value: author)
       }
 
-      Section {
-        Button {
-          showingEdit = true
-        } label: {
-          Label("Editar movimiento", systemImage: "pencil")
-            .frame(maxWidth: .infinity)
+      if canCorrect {
+        Section {
+          Button("Registrar corrección", systemImage: "arrow.uturn.backward.circle") {
+            showingDeleteExample = true
+          }
+          if let correctionError {
+            Label(correctionError, systemImage: "exclamationmark.circle")
+          }
+        } footer: {
+          Text("Se añadirá un movimiento que compensa el original.")
         }
-        Button {
-          showingDeleteExample = true
-        } label: {
-          Label("Eliminar movimiento", systemImage: "trash")
-            .frame(maxWidth: .infinity)
-            .foregroundStyle(.red)
+      } else if stored == nil {
+        Section {
+          Button {
+            showingEdit = true
+          } label: {
+            Label("Editar movimiento", systemImage: "pencil")
+              .frame(maxWidth: .infinity)
+          }
+          Button {
+            showingDeleteExample = true
+          } label: {
+            Label("Eliminar movimiento", systemImage: "trash")
+              .frame(maxWidth: .infinity)
+              .foregroundStyle(.red)
+          }
+          Text("Para conservar el historial, los cambios se registrarán como correcciones.")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        } footer: {
+          Text("Demostración: no se guardará ninguna corrección ni cambiará el saldo.")
         }
-        Text("Para conservar el historial, los cambios se registrarán como correcciones.")
-          .font(.footnote)
-          .foregroundStyle(.secondary)
-      } footer: {
-        Text("Demostración: no se guardará ninguna corrección ni cambiará el saldo.")
       }
     }
     .scrollContentBackground(.hidden)
@@ -92,13 +114,28 @@ struct MovementDetailView: View {
         }
       }
     }
-    .alert("Eliminar movimiento", isPresented: $showingDeleteExample) {
-      Button("Entendido") { dismiss() }
+    .alert(stored == nil ? "Eliminar movimiento" : "¿Registrar la corrección?",
+      isPresented: $showingDeleteExample
+    ) {
+      if let stored, let workspace {
+        Button("Volver", role: .cancel) {}
+        Button("Confirmar") {
+          do {
+            try workspace.correct(stored.id)
+            dismiss()
+          } catch {
+            correctionError = error.localizedDescription
+          }
+        }
+      } else {
+        Button("Entendido") { dismiss() }
+      }
     } message: {
       Text(
         "Para anular este movimiento de \(amount), se registraría una corrección "
           + "de \(correctionAmount). El original permanecería en el historial.\n\n"
-          + "Es una demostración: no se eliminó ni se modificó nada."
+          + (stored == nil ? "Es una demostración: no se eliminó ni se modificó nada."
+            : "El ajuste se guarda en este dispositivo.")
       )
     }
   }

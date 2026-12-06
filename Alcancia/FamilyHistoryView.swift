@@ -1,6 +1,8 @@
+import Foundation
 import SwiftUI
 
 struct FamilyHistoryView: View {
+  @Environment(\.movementWorkspace) private var workspace
   @State private var memberFilter: HistoryMemberFilter = .all
   @State private var typeFilter: HistoryTypeFilter = .all
   @State private var periodFilter: HistoryPeriodFilter = .all
@@ -21,31 +23,48 @@ struct FamilyHistoryView: View {
 
   private let examples: [HistoryExample] = [
     HistoryExample(
-      id: 1, member: .xavier, title: "Mesada semanal", amount: "+ $ 150", credit: true, day: .today),
+      id: "1", member: .xavier, title: "Mesada semanal", amount: "+ $ 150", credit: true, day: .today),
     HistoryExample(
-      id: 2, member: .josefina, title: "Aporte familiar", amount: "+ $ 200", credit: true,
+      id: "2", member: .josefina, title: "Aporte familiar", amount: "+ $ 200", credit: true,
       day: .today),
     HistoryExample(
-      id: 3, member: .xavier, title: "Gasto manual", amount: "− $ 80", credit: false,
+      id: "3", member: .xavier, title: "Gasto manual", amount: "− $ 80", credit: false,
       day: .yesterday),
     HistoryExample(
-      id: 4, member: .josefina, title: "Gasto registrado", amount: "− $ 80", credit: false,
+      id: "4", member: .josefina, title: "Gasto registrado", amount: "− $ 80", credit: false,
       day: .yesterday),
     HistoryExample(
-      id: 5, member: .vacaciones, title: "Aporte familiar", amount: "+ $ 1,000", credit: true,
+      id: "5", member: .vacaciones, title: "Aporte familiar", amount: "+ $ 1,000", credit: true,
       day: .today),
     HistoryExample(
-      id: 6, member: .vacaciones, title: "Gasto registrado", amount: "− $ 100", credit: false,
+      id: "6", member: .vacaciones, title: "Gasto registrado", amount: "− $ 100", credit: false,
       day: .yesterday),
   ]
 
   private var filteredExamples: [HistoryExample] {
-    examples.filter { entry in
+    let entries = workspace?.entries.map { entry in
+      HistoryExample(
+        id: entry.id.uuidString, member: entry.bank, title: entry.concept, amount: entry.amount,
+        credit: entry.minorUnits > 0, day: period(for: entry.date), stored: entry)
+    } ?? examples
+    return entries.filter { entry in
       (!sharedOnly || entry.member == .vacaciones)
         && (memberFilter == .all || memberFilter.rawValue == entry.member.name)
-        && (typeFilter == .all || (typeFilter == .credit) == entry.credit)
+        && (typeFilter == .all || (
+          entry.stored?.kind != .correction && (typeFilter == .credit) == entry.credit))
         && (periodFilter == .all || periodFilter == entry.day)
     }
+  }
+
+  private func author(for entry: HistoryExample) -> String {
+    if let stored = entry.stored { return stored.fromMember ? entry.member.name : "Fernando" }
+    return entry.credit || entry.member != .xavier ? "Fernando" : "Xavier"
+  }
+
+  private func period(for date: Date) -> HistoryPeriodFilter {
+    if Calendar.current.isDateInToday(date) { return .today }
+    if Calendar.current.isDateInYesterday(date) { return .yesterday }
+    return .earlier
   }
 
   var body: some View {
@@ -89,6 +108,9 @@ struct FamilyHistoryView: View {
           Text("Todos").tag(HistoryPeriodFilter.all)
           Text("Hoy").tag(HistoryPeriodFilter.today)
           Text("Ayer").tag(HistoryPeriodFilter.yesterday)
+          if workspace != nil {
+            Text("Anteriores").tag(HistoryPeriodFilter.earlier)
+          }
         }
         Button("Limpiar filtros") {
           memberFilter = sharedOnly ? .vacaciones : .all
@@ -105,10 +127,10 @@ struct FamilyHistoryView: View {
             .foregroundStyle(.secondary)
         }
       } else {
-        ForEach([HistoryPeriodFilter.today, .yesterday], id: \.self) { day in
+        ForEach([HistoryPeriodFilter.today, .yesterday, .earlier], id: \.self) { day in
           let entries = filteredExamples.filter { $0.day == day }
           if !entries.isEmpty {
-            Section("\(day.rawValue) · ejemplos") {
+            Section(workspace == nil ? "\(day.rawValue) · ejemplos" : day.rawValue) {
               ForEach(entries) { entry in
                 if sharedOnly {
                   FamilyHistoryRow(
@@ -119,10 +141,13 @@ struct FamilyHistoryView: View {
                   NavigationLink {
                     MovementDetailView(
                       member: entry.member, title: entry.title, amount: entry.amount,
-                      date: entry.day.rawValue,
-                      author: entry.credit || entry.member != .xavier ? "Fernando" : "Xavier",
-                      credit: entry.credit
+                      date: entry.stored?.date.formatted(date: .abbreviated, time: .omitted)
+                        ?? entry.day.rawValue,
+                      author: author(for: entry),
+                      credit: entry.credit,
+                      stored: entry.stored
                     )
+                    .environment(\.movementWorkspace, workspace)
                   } label: {
                     FamilyHistoryRow(
                       member: entry.member, title: entry.title, amount: entry.amount,
@@ -136,10 +161,12 @@ struct FamilyHistoryView: View {
           }
         }
       }
-      Section {
-        Text("Estos movimientos son ejemplos y no representan un historial guardado.")
-          .font(.footnote)
-          .foregroundStyle(.secondary)
+      if workspace == nil {
+        Section {
+          Text("Estos movimientos son ejemplos y no representan un historial guardado.")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
       }
     }
     .scrollContentBackground(.hidden)
@@ -167,15 +194,17 @@ private enum HistoryPeriodFilter: String {
   case all = "Todos"
   case today = "Hoy"
   case yesterday = "Ayer"
+  case earlier = "Anteriores"
 }
 
 private struct HistoryExample: Identifiable {
-  let id: Int
+  let id: String
   let member: ExamplePiggyBank
   let title: String
   let amount: String
   let credit: Bool
   let day: HistoryPeriodFilter
+  var stored: MovementWorkspace.Entry?
 }
 
 private struct FamilyHistoryRow: View {

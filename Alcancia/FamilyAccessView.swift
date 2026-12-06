@@ -11,6 +11,15 @@
     @State private var selectedLedger: Result<ModelContainer, Error>?
     @State private var checkingInitialAccess = true
     @State private var expenseTrial: ExpenseSharingTrial.InvitationScope?
+    @State private var exitRequest: FamilySharingStore.Membership?
+
+    private var availableInvitation: Binding<FamilySharingStore.Invitation?> {
+      Binding {
+        selectedFamily?.isOwner == false ? nil : store.invitation
+      } set: { invitation in
+        if selectedFamily?.isOwner != false { store.invitation = invitation }
+      }
+    }
 
     var body: some View {
       Group {
@@ -40,7 +49,7 @@
         }
       }
       .id(selectedFamily?.id)
-      .sheet(item: $store.invitation) { invitation in
+      .sheet(item: availableInvitation) { invitation in
         if let scope = ExpenseSharingTrial.InvitationScope(
           zoneName: invitation.metadata.share.recordID.zoneID.zoneName)
         {
@@ -49,6 +58,17 @@
           }
         } else {
           FamilyInvitationView(store: store, invitation: invitation, onFamilySelected: open)
+        }
+      }
+      .sheet(item: $exitRequest) { family in
+        if let account = store.accountLedgerKey {
+          MemberExitPINView(
+            attempts: MemberExitPINAttempts(key: "exitPIN.\(account).\(family.familyID.uuidString)"),
+            readPolicy: { try await store.memberExitPolicy(for: family) }
+          ) {
+            guard selectedFamily == family, store.accountLedgerKey == account else { return }
+            returnToWelcome()
+          }
         }
       }
       .task {
@@ -66,6 +86,7 @@
       }
       .onReceive(NotificationCenter.default.publisher(for: .CKAccountChanged)) { _ in
         store.invalidateAccount()
+        exitRequest = nil
         lastConfirmedFamily = ""
         selectedFamily = nil
         selectedLedger = nil
@@ -93,15 +114,15 @@
     ) -> some View {
       let role: AppRole = family.isOwner ? .administrator : .member
       return LocalMovementWorkspaceView(
-        role: role, onExit: returnToWelcome,
+        role: role, onExit: requestExit,
         profile: {
           AnyView(
             ProfileExampleView(
               role: role,
               familyManagement: {
-                AnyView(FamilyProfileView(store: store, membership: family, onExit: returnToWelcome))
+                AnyView(FamilyProfileView(store: store, membership: family, onExit: requestExit))
               },
-              onExit: returnToWelcome))
+              onExit: requestExit))
         },
         familyStore: ledger,
         canAccess: {
@@ -112,12 +133,21 @@
         })
     }
 
+    private func requestExit() {
+      if let selectedFamily, !selectedFamily.isOwner {
+        exitRequest = selectedFamily
+      } else {
+        returnToWelcome()
+      }
+    }
+
     private func returnToWelcome() {
+      if selectedFamily?.isOwner != false { store.invitation = nil }
+      exitRequest = nil
       lastConfirmedFamily = ""
       selectedFamily = nil
       selectedLedger = nil
       expenseTrial = nil
-      store.invitation = nil
     }
 
     private func checkInitialAccess() async {
@@ -132,7 +162,8 @@
     }
 
     private func open(_ family: FamilySharingStore.Membership) {
-      guard !store.isBusy, store.memberships.contains(family),
+      guard selectedFamily == nil || selectedFamily?.isOwner == true || selectedFamily == family,
+        !store.isBusy, store.memberships.contains(family),
         let accountKey = store.accountLedgerKey
       else { return }
       selectedLedger = LocalMovementLedger.familyContainer(
@@ -318,19 +349,7 @@
             Text(store.isBusy ? "Comprobando acceso…" : "Acceso sin confirmar.")
           }
         }
-        if isConfirmed && membership.isOwner && !isClosing {
-          Section("Invitaciones") {
-            Button("Invitar a una persona") { showingInvitationForm = true }
-            Button("Ver o retirar invitaciones") { openSharing() }
-            if let summary = store.invitationSummary {
-              invitationStatus(summary)
-            }
-            Text(
-              "Invita con su correo de iCloud. El acceso es privado y de solo lectura."
-            )
-            .foregroundStyle(.secondary)
-          }
-        }
+        memberManagement
         if isConfirmed && !isClosing {
           Section("Verificación de permisos") {
             NavigationLink("Prueba de gastos") {
@@ -421,6 +440,28 @@
           }
         }
       )
+    }
+
+    @ViewBuilder
+    private var memberManagement: some View {
+      if isConfirmed && membership.isOwner && !isClosing {
+        Section {
+          NavigationLink {
+            FamilyMemberCodesView(store: store, family: membership)
+          } label: {
+            Label("Miembros y códigos", systemImage: "lock")
+          }
+        }
+        Section("Invitaciones") {
+          Button("Invitar a una persona") { showingInvitationForm = true }
+          Button("Ver o retirar invitaciones") { openSharing() }
+          if let summary = store.invitationSummary {
+            invitationStatus(summary)
+          }
+          Text("Invita con su correo de iCloud. El acceso es privado y de solo lectura.")
+            .foregroundStyle(.secondary)
+        }
+      }
     }
 
     @ViewBuilder

@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+- En Debug, el administrador puede configurar un PIN de cuatro dígitos por
+  miembro para proteger la salida de su sesión confirmada.
+- Restaurado el recorrido original del PIN y documentada la activación
+  previa desde el perfil del administrador.
 - En Debug, Cerrar sesión vuelve a la bienvenida y Recuperar acceso permite
   elegir la familia. La elección se revalida al volver a abrir la app.
 - Los movimientos de prueba también funcionan desde el Inicio de una

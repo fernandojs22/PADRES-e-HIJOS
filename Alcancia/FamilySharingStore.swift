@@ -53,9 +53,15 @@
       }
     }
 
-    struct ExpenseTrialMember: Identifiable {
+    struct ConfirmedMember: Identifiable {
       let id: CKRecord.ID
       let name: String
+    }
+
+    enum MemberExitPolicy {
+      case allowed
+      case protected(MemberExitPIN)
+      case accessEnded
     }
 
     static let shared = FamilySharingStore()
@@ -182,7 +188,7 @@
       }
     }
 
-    func expenseTrialMembers(in family: Membership) async throws -> [ExpenseTrialMember] {
+    func confirmedMembers(in family: Membership) async throws -> [ConfirmedMember] {
       let database = container.privateCloudDatabase
       _ = try await readOwnedFamily(family, in: database)
       guard let share = try await readOwnedShare(in: family.id, database: database)
@@ -193,11 +199,92 @@
         else { return nil }
         let name = participant.userIdentity.nameComponents?.formatted()
           .trimmingCharacters(in: .whitespacesAndNewlines)
-        return ExpenseTrialMember(
+        return ConfirmedMember(
           id: id,
           name: name.flatMap { $0.isEmpty ? nil : $0 }
             ?? "Miembro \(index + 1)")
       }
+    }
+
+    func memberExitPolicy(for family: Membership) async throws -> MemberExitPolicy {
+      guard !family.isOwner else { throw Failure.invalidShare }
+      let revision = accountRevision
+      let user = try await container.userRecordID()
+      let shareID = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: family.id)
+      guard try await readSharedMembership(shareID: shareID) == family else {
+        guard revision == accountRevision else { throw Failure.accountChanged }
+        return .accessEnded
+      }
+      let record = try await readExitPINRecord(
+        for: user, in: family, database: container.sharedCloudDatabase)
+      guard try await container.userRecordID() == user, revision == accountRevision else {
+        throw Failure.accountChanged
+      }
+      guard let record else { return .allowed }
+      return .protected(try decodeExitPIN(record))
+    }
+
+    func isExitPINEnabled(for member: ConfirmedMember, in family: Membership) async throws
+      -> Bool
+    {
+      let database = container.privateCloudDatabase
+      _ = try await readOwnedFamily(family, in: database)
+      guard let record = try await readExitPINRecord(for: member.id, in: family, database: database)
+      else { return false }
+      _ = try decodeExitPIN(record)
+      return true
+    }
+
+    func updateExitPIN(_ pin: String?, for member: ConfirmedMember, in family: Membership)
+      async throws
+    {
+      let revision = accountRevision
+      let database = container.privateCloudDatabase
+      let members = try await confirmedMembers(in: family)
+      guard revision == accountRevision, members.contains(where: { $0.id == member.id })
+      else { throw Failure.invalidShare }
+
+      let existing = try await readExitPINRecord(for: member.id, in: family, database: database)
+      guard revision == accountRevision else { throw Failure.accountChanged }
+      if let pin {
+        let secret = try MemberExitPIN(pin: pin)
+        let record = existing ?? CKRecord(
+          recordType: "MemberExitPIN", recordID: exitPINID(for: member.id, in: family))
+        record["salt"] = secret.salt
+        record["verifier"] = secret.verifier
+        _ = try await database.save(record)
+      } else if let existing {
+        do {
+          _ = try await database.deleteRecord(withID: existing.recordID)
+        } catch let error as CKError where error.code == .unknownItem {
+          return
+        }
+      }
+    }
+
+    private func exitPINID(for user: CKRecord.ID, in family: Membership) -> CKRecord.ID {
+      let key = Self.expenseTrialRecipientKey(user, familyID: family.familyID)
+        .replacingOccurrences(of: "/", with: "_")
+        .replacingOccurrences(of: "+", with: "-")
+        .replacingOccurrences(of: "=", with: "")
+      return CKRecord.ID(recordName: "MemberExitPIN-" + key, zoneID: family.id)
+    }
+
+    private func readExitPINRecord(
+      for user: CKRecord.ID, in family: Membership, database: CKDatabase
+    ) async throws -> CKRecord? {
+      do {
+        return try await database.record(for: exitPINID(for: user, in: family))
+      } catch let error as CKError where error.code == .unknownItem {
+        return nil
+      }
+    }
+
+    private func decodeExitPIN(_ record: CKRecord) throws -> MemberExitPIN {
+      guard record.recordType == "MemberExitPIN",
+        let salt = record["salt"] as? Data, let verifier = record["verifier"] as? Data
+      else { throw MemberExitPIN.Failure.invalidRecord }
+      return try MemberExitPIN(salt: salt, verifier: verifier)
     }
 
     func verifyExpenseTrialMembership(familyID: UUID, ownerName: String) async throws {

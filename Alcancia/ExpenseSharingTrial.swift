@@ -345,7 +345,7 @@
       let historyShare = try await Self.history.existingShare(zone: history, in: database)
       guard let author = Self.inbox.activeGuest(in: inboxShare),
         author == Self.history.activeGuest(in: historyShare),
-        try await store.expenseTrialMembers(in: family).contains(where: { $0.id == author })
+        try await store.confirmedMembers(in: family).contains(where: { $0.id == author })
       else { throw Failure.missingAccess }
       let requestID = recordID("SampleRequest", zone: inbox)
       guard let request = try await Self.inbox.fetchIfPresent(requestID, in: database) else {

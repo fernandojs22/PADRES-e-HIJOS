@@ -210,13 +210,13 @@ la capacidad en el perfil y en la firma de la app instalada. Consulta
    usa **Comenzar como administrador > Crear familia de prueba**. En **Mi
    familia**, pulsa **Invitar a una persona**.
 2. Introduce el correo de Apple de la segunda cuenta y pulsa **Preparar
-   invitación**. Una vez que iCloud prepare el acceso privado de solo lectura,
-   pulsa **Compartir enlace** y elige Mensajes o Mail. Usa únicamente la zona
-   de prueba creada por este flujo.
+   invitación**. Para probar los permisos del módulo 3, deja marcada
+   **Incluir la prueba de gastos**. Pulsa **Compartir enlace** y elige
+   Mensajes o Mail. Comparte un único enlace de la familia de prueba.
 3. En el segundo iPhone, abre el enlace con la cuenta invitada y pulsa
-   **Aceptar invitación**. Tras confirmarse la lectura, pulsa **Entendido**
-   y verifica que se abra **Familia invitada**, con el rol **Miembro** y el
-   permiso **Solo lectura**.
+   **Unirme a la familia**. Si los permisos están pendientes, mantén
+   Cofre de Sueños abierto en ambos iPhone con acceso a iCloud. Comprueba
+   que se abra **Familia invitada** con el rol **Miembro**.
 4. Cierra y vuelve a abrir la app del segundo iPhone. Si iCloud confirma una
    sola familia, el espacio debe abrirse automáticamente. Usa **Volver a la
    bienvenida > Recuperar acceso > Comprobar mi acceso** para probar también
@@ -236,7 +236,7 @@ la capacidad en el perfil y en la firma de la app instalada. Consulta
 Si la app solicita permiso de solo lectura, abre **Ver o retirar
 invitaciones** en el iPhone del administrador y revisa el permiso del
 participante en el panel de Apple. Si iCloud aún no confirma el acceso, vuelve
-a tocar **Aceptar invitación** desde el enlace original. Tras una aceptación
+a tocar **Unirme a la familia** desde el enlace original. Tras una aceptación
 confirmada, usa **Recuperar acceso** para volver a consultar la familia.
 
 El flujo **Debug** usa un registro ficticio y mantiene la demostración
@@ -247,11 +247,87 @@ confirmado. Los gastos, las metas y los depósitos conservan sus flujos de ejemp
 Los estados de invitación de **Mi familia** se muestran como cantidades
 confirmadas por CloudKit. El panel de Apple gestiona a cada participante.
 
+### Fallos y decisiones durante las pruebas de CloudKit
+
+- **Firma y contenedor.** `CKError.badContainer` (5) apareció al identificar
+  la cuenta cuando la app tenía un contenedor ausente o sin autorización.
+  Verifica que coincidan el App ID, el contenedor, los entitlements y el
+  perfil de firma. La consulta de solo lectura devuelve `unknownItem` (11)
+  cuando CloudKit atiende la petición y el registro ficticio no existe.
+- **Invitación pendiente sin nombre.** CloudKit puede omitir el nombre o
+  los datos de contacto. Si los devuelve, la app los muestra. Un enlace de
+  un solo uso que CloudKit identifica como pendiente se muestra como
+  **Enlace sin usar**. Si `removeParticipant` devuelve `invalidArguments`
+  (12) para ese enlace anterior, usa **Gestionar enlace en Apple > Eliminar
+  enlaces compartidos no usados**. El panel puede retirar varios enlaces
+  sin usar de esa compartición. Las invitaciones privadas ordinarias se
+  pueden cancelar individualmente.
+- **Código 12 al preparar una invitación.** En una familia que ya usó un
+  enlace de un solo uso, CloudKit rechazó el guardado porque la firma Debug
+  carecía de `InProcessOneTimeLinks`. Se añadió la capacidad y se renovó el
+  perfil. La invitación actual por correo usa el enlace privado normal de
+  `CKShare`. El código 12 por sí solo no identifica el argumento que falló.
+- **Correo reconocido con `userRecordID` ausente.** CloudKit devolvió una
+  cuenta de iCloud sin identificador. Una consulta adicional a miembros de
+  la familia tampoco encontró una coincidencia verificable por ese correo.
+  Un diagnóstico leyó el identificador desde el XS Max y pudo preparar el
+  enlace. Se retiraron el selector por código y la compilación temporal que
+  dejaba el iPhone administrador en **La prueba de invitación terminó**. La
+  app normal vuelve a **Mi familia** al terminar de compartir. Cancelar o
+  copiar el enlace deja el formulario abierto. El envío no equivale a la
+  aceptación.
+- **Familias múltiples y reingreso.** Un dispositivo puede mostrar dos
+  familias si la cuenta administra una y participa en otra. La app valida
+  la última selección con iCloud antes de abrirla y ofrece elegir si hay
+  varias sin una selección vigente. Una familia cerrada no bloquea una
+  nueva. La sucesora tiene un identificador y una zona nuevos, y conserva
+  por separado las invitaciones vigentes a otras familias.
+
+Los antecedentes de firma, cancelación y recuperación están en el
+[plan de validación del módulo 2][identity-validation].
+
+### Autorización, gastos y revocación del módulo 3
+
+El formulario pide el correo de la Cuenta de Apple. Si CloudKit reconoce la
+cuenta y omite `userRecordID`, la app guarda la invitación privada y, cuando
+se pidió la prueba de gastos, guarda `deferredExpenseParticipant` en la misma
+operación. Es una huella del participante y de la familia. Apple verifica
+la cuenta al abrir el enlace. Cuando la app del administrador encuentra al
+participante aceptado, con permiso de lectura e identificador disponible,
+prepara el buzón con escritura y el historial con solo lectura. La app del
+miembro confirma ambos accesos antes de abrir su familia. Todo ocurre dentro
+del mismo recorrido y el miembro recibe un único enlace. Si hay una demora,
+vuelve a abrir la app del administrador y usa el enlace original en el XS Max.
+Consulta la [verificación de comparticiones de CloudKit][cloudkit-sharing].
+
+La prueba usa tres comparticiones privadas separadas. La de familia vincula
+el rol, el buzón recibe solicitudes ficticias y el historial permite la
+consulta. El administrador valida la solicitud y confirma el movimiento con
+una clave estable. Repetir la confirmación no agrega otro movimiento. Las
+pruebas confirmaron la recepción del gasto ficticio y el rechazo de iCloud
+al intento de escribir en el historial.
+
+Para repetir la revocación, en la familia de prueba abre **Mi familia >
+Administrar familia > Cerrar familia de prueba**. La app marca el cierre en
+curso, retira las comparticiones del buzón y del historial, archiva la familia
+y retira su compartición. Si se interrumpe, usa **Completar cierre**. En el
+segundo iPhone, vuelve a comprobar el acceso a los tres recursos y prueba el
+enlace anterior. La familia archivada no debe recuperarse con ese enlace.
+
+En los dos iPhone se verificó el ingreso con un enlace, con **1 aceptada** y
+**0 pendientes** en el 15 Pro Max. El creador confirmó después el cierre de
+la familia de prueba y la pérdida de los tres accesos en el XS Max. La
+reapertura del enlace anterior y el reenvío a una cuenta no invitada siguen
+como casos separados de validación. El alcance verificado corresponde a
+datos ficticios en Debug. Consulta el [registro del módulo 3][module-3].
+
 [icloud-xcode]: https://developer.apple.com/documentation/xcode/configuring-icloud-services
 [app-id]: https://developer.apple.com/help/account/identifiers/enable-app-capabilities/
 [cloudkit-diagnostico]: https://developer.apple.com/documentation/technotes/tn3164-debugging-the-synchronization-of-nspersistentcloudkitcontainer
 [cloudkit-bad-container]: https://developer.apple.com/documentation/cloudkit/ckerror/badcontainer
 [identity-validation]: security/modulo-2-validacion-identidad.md
+[cloudkit-sharing]: https://developer.apple.com/documentation/cloudkit/shared-records
+[module-3]: security/modulo-3-autorizacion-privacidad.md
 
 ## Advertencia de compilación
 

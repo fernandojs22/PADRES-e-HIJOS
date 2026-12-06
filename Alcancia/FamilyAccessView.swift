@@ -54,6 +54,13 @@
       .task {
         await checkInitialAccess()
       }
+      .task(id: store.deferredExpensePending && scenePhase == .active) {
+        while store.deferredExpensePending && scenePhase == .active && !Task.isCancelled {
+          try? await Task.sleep(for: .seconds(8))
+          guard !Task.isCancelled else { return }
+          await store.refresh()
+        }
+      }
       .onReceive(NotificationCenter.default.publisher(for: .CKAccountChanged)) { _ in
         store.invalidateAccount()
         lastConfirmedFamily = ""
@@ -259,6 +266,10 @@
       !store.isBusy && store.memberships.contains(membership)
     }
 
+    private var isClosing: Bool {
+      membership.isOwner && store.closingFamilyID == membership.familyID
+    }
+
     var body: some View {
       Form {
         Section("Mi acceso") {
@@ -272,7 +283,7 @@
             Text(store.isBusy ? "Comprobando acceso…" : "Acceso sin confirmar.")
           }
         }
-        if isConfirmed && membership.isOwner {
+        if isConfirmed && membership.isOwner && !isClosing {
           Section("Invitaciones") {
             Button("Invitar a una persona") { showingInvitationForm = true }
             Button("Ver o retirar invitaciones") { openSharing() }
@@ -285,17 +296,23 @@
             .foregroundStyle(.secondary)
           }
         }
-        if isConfirmed {
+        if isConfirmed && !isClosing {
           Section("Verificación de permisos") {
             NavigationLink("Prueba de gastos") {
               ExpenseSharingTrialView(store: store, family: membership)
             }
           }
         }
-        if isConfirmed && membership.isOwner {
+        if membership.isOwner && (isConfirmed || (isClosing && !store.isBusy)) {
           Section("Administrar familia") {
-            Button("Cerrar familia de prueba", role: .destructive) {
-              confirmingClose = true
+            if isClosing {
+              Button("Completar cierre", role: .destructive) {
+                Task { showingClosed = await store.closeFamily(membership) }
+              }
+            } else {
+              Button("Cerrar familia de prueba", role: .destructive) {
+                confirmingClose = true
+              }
             }
           }
         }
@@ -317,7 +334,9 @@
       .navigationTitle(membership.isOwner ? "Mi familia" : "Familia invitada")
       .navigationBarTitleDisplayMode(.inline)
       .sheet(isPresented: $showingInvitationForm) {
-        FamilyInvitationEmailView(store: store, membership: membership)
+        FamilyInvitationEmailView(store: store, membership: membership) {
+          showingInvitationForm = false
+        }
       }
       .alert("¿Cerrar tu familia de prueba?", isPresented: $confirmingClose) {
         Button("Volver", role: .cancel) {}
@@ -326,7 +345,7 @@
         }
       } message: {
         Text(
-          "Se archivará tu familia propia y se retirará el acceso de sus invitados. "
+          "Se archivará tu familia propia y se retirará el acceso a la familia y a la prueba. "
             + "Podrás seguir entrando a las familias que te hayan invitado."
         )
       }
@@ -423,19 +442,17 @@
       NavigationStack {
         Form {
           Section {
-            if let family = store.confirmedMembership(for: invitation) {
-              Label("¡Listo! Ya puedes ver la familia de prueba.", systemImage: "checkmark.circle")
-              Button("Entendido") {
-                store.invitation = nil
-                onFamilySelected(family)
+            Text("Únete a esta familia de prueba para usar los accesos que te habilitaron.")
+            Button("Unirme a la familia") {
+              Task {
+                await store.accept(invitation)
+                if let family = store.confirmedMembership(for: invitation) {
+                  store.invitation = nil
+                  onFamilySelected(family)
+                }
               }
-            } else {
-              Text("Puedes aceptar el acceso de solo lectura a una familia de prueba.")
-              Button("Aceptar invitación") {
-                Task { await store.accept(invitation) }
-              }
-              .disabled(store.isBusy)
             }
+            .disabled(store.isBusy)
             if store.isBusy {
               ProgressView("Esperando a iCloud")
             } else {
@@ -453,6 +470,17 @@
         }
       }
       .interactiveDismissDisabled(store.isBusy)
+      .task(id: store.memberExpensePending) {
+        while store.memberExpensePending && !Task.isCancelled {
+          try? await Task.sleep(for: .seconds(8))
+          guard !Task.isCancelled else { return }
+          await store.accept(invitation)
+          if let family = store.confirmedMembership(for: invitation) {
+            store.invitation = nil
+            onFamilySelected(family)
+          }
+        }
+      }
     }
   }
 #endif

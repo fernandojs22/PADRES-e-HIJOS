@@ -6,12 +6,13 @@
     @Environment(\.dismiss) private var dismiss
     let store: FamilySharingStore
     let membership: FamilySharingStore.Membership
+    let onShared: () -> Void
 
     @State private var email = ""
+    @State private var includeExpenseTrial = true
     @State private var invitationURL: URL?
     @State private var attemptedPreparation = false
     @State private var showingShareSheet = false
-    @State private var finishedSharing = false
     @State private var sharingFailed = false
 
     private var address: String {
@@ -34,9 +35,22 @@
               .textInputAutocapitalization(.never)
               .autocorrectionDisabled()
               .disabled(store.isBusy || invitationURL != nil)
+          } header: {
+            Text("Destinatario")
+          } footer: {
+            Text("Usa el correo de la cuenta de Apple de la persona que quieres invitar.")
+          }
+          Section {
+            Toggle("Incluir la prueba de gastos", isOn: $includeExpenseTrial)
+              .disabled(store.isBusy || invitationURL != nil)
+          } header: {
+            Text("Acceso de prueba")
+          } footer: {
+            Text("Se comparte un solo enlace. La app habilita los gastos y el historial en iCloud.")
+          }
+          Section {
             if invitationURL != nil {
               Button {
-                finishedSharing = false
                 sharingFailed = false
                 showingShareSheet = true
               } label: {
@@ -45,14 +59,13 @@
             } else {
               Button("Preparar invitación") {
                 attemptedPreparation = true
-                Task { invitationURL = await store.invite(email: address, to: membership) }
+                Task {
+                  invitationURL = await store.invite(
+                    email: address, to: membership, includeExpenseTrial: includeExpenseTrial)
+                }
               }
               .disabled(!canPrepare || store.isBusy)
             }
-          } header: {
-            Text("Destinatario")
-          } footer: {
-            Text("Usa el correo de la cuenta de Apple de la persona que quieres invitar.")
           }
           if attemptedPreparation {
             Section("Estado de iCloud") {
@@ -75,21 +88,15 @@
         }
       }
       .interactiveDismissDisabled(store.isBusy)
-      .sheet(
-        isPresented: $showingShareSheet,
-        onDismiss: {
-          if finishedSharing { dismiss() }
-        },
-        content: {
-          if let invitationURL {
-            FamilyInvitationShareSheet(url: invitationURL) { completed, failed in
-              finishedSharing = completed && !failed
-              sharingFailed = failed
-              showingShareSheet = false
-            }
+      .sheet(isPresented: $showingShareSheet) {
+        if let invitationURL {
+          FamilyInvitationShareSheet(url: invitationURL) { completed, failed in
+            showingShareSheet = false
+            sharingFailed = failed
+            if completed && !failed { onShared() }
           }
         }
-      )
+      }
     }
   }
 

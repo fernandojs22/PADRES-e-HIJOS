@@ -7,8 +7,7 @@
     var family: FamilySharingStore.Membership?
     var invitedFamilyID: UUID?
     @State private var members: [FamilySharingStore.ExpenseTrialMember] = []
-    @State private var selectedMember: FamilySharingStore.ExpenseTrialMember?
-    @State private var links: [ExpenseSharingTrial.PreparedLink] = []
+    @State private var hasTrialAccess = false
     @State private var status = "Usa únicamente los datos ficticios de esta pantalla."
     @State private var isBusy = false
 
@@ -18,12 +17,10 @@
           Section("Miembros de esta familia") {
             ForEach(members) { member in
               Button {
-                selectedMember = member
-                links = []
                 run {
-                  links = try await ExpenseSharingTrial.prepareLinks(
-                    for: member, in: family, store: store)
-                  return "Ambos enlaces están listos para \(member.name)."
+                  try await ExpenseSharingTrial.prepareAccess(
+                    for: member.id, in: family, store: store)
+                  return "\(member.name) puede activar la prueba al abrir su familia."
                 }
               } label: {
                 Label(member.name, systemImage: "person.circle")
@@ -32,27 +29,12 @@
             }
             Button("Actualizar miembros") { loadMembers(for: family) }
           }
-          if let selectedMember, !links.isEmpty {
-            Section {
-              ForEach(links) { link in
-                ShareLink(
-                  item: link.url, message: Text("Te comparto el acceso a la prueba de gastos.")
-                ) {
-                  Label(link.id.title, systemImage: "square.and.arrow.up")
-                }
-              }
-            } header: {
-              Text("Compartir con \(selectedMember.name)")
-            } footer: {
-              Text("Envía los dos enlaces para que el miembro acepte ambos accesos.")
-            }
-          }
           Section("Confirmación") {
             Button("Confirmar gasto ficticio") {
               run { try await ExpenseSharingTrial.confirm(in: store, family: family) }
             }
           }
-        } else {
+        } else if family == nil || hasTrialAccess {
           Section("Prueba del miembro") {
             Button("Enviar gasto ficticio") {
               run {
@@ -66,9 +48,9 @@
                   in: store, familyID: family?.familyID ?? invitedFamilyID)
               }
             }
-            Text("Primero abre y acepta los dos enlaces de prueba del administrador.")
-              .foregroundStyle(.secondary)
           }
+        } else if let family {
+          Button("Comprobar acceso a la prueba") { checkAccess(for: family) }
         }
         Section("Resultado") {
           if isBusy {
@@ -82,19 +64,32 @@
       .navigationTitle("Prueba de gastos")
       .navigationBarTitleDisplayMode(.inline)
       .task {
-        if let family, family.isOwner { loadMembers(for: family) }
+        if let family {
+          if family.isOwner {
+            loadMembers(for: family)
+          } else {
+            checkAccess(for: family)
+          }
+        }
       }
     }
 
     private func loadMembers(for family: FamilySharingStore.Membership) {
       run {
         members = []
-        selectedMember = nil
-        links = []
         members = try await store.expenseTrialMembers(in: family)
         return members.isEmpty
           ? "Aún no hay miembros confirmados disponibles para la prueba."
-          : "Elige un miembro para preparar sus dos enlaces."
+          : "Elige un miembro para habilitarle la prueba de gastos."
+      }
+    }
+
+    private func checkAccess(for family: FamilySharingStore.Membership) {
+      run {
+        hasTrialAccess = try await ExpenseSharingTrial.activateAccess(for: family, in: store)
+        return hasTrialAccess
+          ? "La prueba de gastos está lista."
+          : "El administrador todavía debe habilitarte la prueba de gastos."
       }
     }
 

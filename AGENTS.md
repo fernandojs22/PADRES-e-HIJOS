@@ -139,29 +139,47 @@ historial ficticio devolvió «iCloud rechazó el cambio al historial
 ficticio». Ese rechazo es el resultado esperado para el permiso de
 solo lectura.
 
-El módulo sigue abierto. Falta comprobar desde el iPhone administrador
-que el gasto recibido se confirma una sola vez, incluso si se pulsa de
-nuevo, y verificar la revocación de ambos accesos al cerrar la familia.
+En el iPhone administrador se comprobó que repetir la confirmación del
+gasto ya guardado no agregó otro movimiento. La prueba posterior verificó
+el ingreso con un solo enlace en el XS Max. El creador también confirmó
+el cierre de la familia de prueba y la pérdida de acceso a la familia,
+al buzón y al historial en el XS Max. Con esto se dan por comprobadas las
+dos pruebas de cierre acordadas para el prototipo Debug. Verificar por
+separado la recuperación en instalación limpia y los casos de enlace
+anterior, enlace reenviado y aislamiento que sigan abiertos antes de usar
+datos reales. Consultar el
+[registro del módulo 3](security/modulo-3-autorizacion-privacidad.md).
+
+Pedir al administrador solo el correo de la Cuenta de Apple y entregar al
+invitado un único enlace privado. Si CloudKit reconoce el correo y omite
+el identificador, dejar que Apple verifique la cuenta al abrir el enlace.
+Cuando se incluya la prueba de gastos, asociar la configuración pendiente
+al participante exacto y a su familia. Habilitar ambos accesos después de
+comprobar la aceptación y el identificador, y mostrar el estado pendiente
+hasta completar el proceso. El miembro usa **Unirme a la familia** y la
+app gestiona internamente las comparticiones adicionales. Los reintentos
+usan el mismo enlace. Registrar un gasto usa el permiso ya vigente.
+
+Separar la escritura del buzón y la lectura del historial. La confirmación
+del administrador valida la autoría y la pertenencia a la familia y debe
+ser idempotente. La escritura general con controles de interfaz queda
+como alternativa para evaluar con datos ficticios. La versión Debug usa
+el formulario de correo, sin selector ni pantalla de diagnóstico.
 
 ### Cierre de una familia
 
-En el módulo 2, la prueba Debug permite cerrar la familia de prueba propia
-desde **Mi familia > Administrar familia**. Se archiva el registro de
-identidad y se retira su compartición, conservando el acceso por invitación
-a otras familias. La misma cuenta puede crear otra desde **Bienvenida >
-Comenzar como administrador**. Cada familia sucesora se crea con un
-identificador y una zona privada propios, sin heredar las invitaciones de
-la anterior. La gestión del historial archivado sigue en el módulo 3.
+En Debug, **Mi familia > Administrar familia > Cerrar familia de prueba**
+marca un estado de cierre que bloquea nuevas escrituras. Retirar primero
+las comparticiones del buzón y del historial, y después archivar la familia
+y retirar su compartición. Si se interrumpe, **Completar cierre** reanuda el
+trabajo. Conservar las otras familias vigentes a las que la cuenta pertenezca.
 
-Diseñar en el módulo 3 la ruta **Mi perfil > Administrar familia > Cerrar
-familia**. La acción archiva la familia y retira el acceso de sus miembros.
-El administrador autorizado conserva el acceso al historial archivado. Con
-la misma cuenta de Apple podrá crear otra familia con un identificador
-propio, historial vacío e invitaciones nuevas. No transferir accesos ni
-movimientos de una familia a otra. Definir la retención, el tratamiento de
-operaciones pendientes y la verificación de la revocación antes de implementar
-el cierre. El borrado definitivo será una acción separada, con confirmación
-explícita.
+Permitir que la misma cuenta cree otra familia desde **Bienvenida > Comenzar
+como administrador**. Cada familia sucesora empieza con zona, identificador,
+historial e invitaciones propios. Para el flujo de producto, conservar el
+acceso del administrador autorizado al historial archivado y definir la
+retención y el tratamiento de operaciones pendientes y copias locales. El
+borrado definitivo será una acción separada con confirmación explícita.
 
 ## Fase 2: Recompensas
 
@@ -326,8 +344,13 @@ crédito. No implementar estas funciones durante la Fase 1.
   CloudKit y usar el nombre o contacto que devuelva para las invitaciones
   pendientes. Validar el recorrido al instalar
   la app después de recibir el enlace y los requisitos de cuentas infantiles.
-  Esta es una propuesta pendiente de prueba técnica y no implica que el envío,
-  la aceptación ni la autorización estén implementados o garantizados.
+  Si CloudKit reconoce el correo y omite el identificador, se puede preparar
+  un solo enlace privado para esa cuenta. Apple verifica al destinatario al
+  abrirlo. La app del administrador habilita después el buzón y el historial
+  para el participante aceptado. El miembro usa el mismo enlace y la app
+  indica que los permisos siguen pendientes mientras se completa la operación.
+  El recorrido se verificó en Debug con dos cuentas de Apple. Antes de usar
+  datos reales, completar los casos abiertos del plan de validación.
 - Recuperación propuesta para el nivel básico: al reinstalar o restaurar un
   iPhone, ofrecer de forma visible y discreta «Ya usé la app / Recuperar acceso».
   La persona debe tener iniciada en iCloud la misma cuenta de Apple utilizada

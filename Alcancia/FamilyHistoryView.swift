@@ -13,6 +13,7 @@ struct FamilyHistoryView: View {
     self.sharedOnly = sharedOnly
     let initialFilter: HistoryMemberFilter
     switch member {
+    case .fernando: initialFilter = .fernando
     case .xavier: initialFilter = .xavier
     case .josefina: initialFilter = .josefina
     case .vacaciones: initialFilter = .vacaciones
@@ -91,6 +92,7 @@ struct FamilyHistoryView: View {
         if !sharedOnly {
           Picker("Alcancía", selection: $memberFilter) {
             Text("Todos").tag(HistoryMemberFilter.all)
+            if workspace != nil { Text("Fernando").tag(HistoryMemberFilter.fernando) }
             Text("Xavier").tag(HistoryMemberFilter.xavier)
             Text("Josefina").tag(HistoryMemberFilter.josefina)
             Label("Vacaciones", systemImage: "person.2.fill").tag(HistoryMemberFilter.vacaciones)
@@ -179,6 +181,7 @@ struct FamilyHistoryView: View {
 
 private enum HistoryMemberFilter: String {
   case all = "Todos"
+  case fernando = "Fernando"
   case xavier = "Xavier"
   case josefina = "Josefina"
   case vacaciones = "Vacaciones"
@@ -222,7 +225,7 @@ private struct FamilyHistoryRow: View {
           .background(Color.yellow.opacity(0.15), in: Circle())
           .accessibilityHidden(true)
       } else {
-        Image(member.name)
+        Image(member.avatar)
           .resizable()
           .scaledToFit()
           .frame(width: 44, height: 44)

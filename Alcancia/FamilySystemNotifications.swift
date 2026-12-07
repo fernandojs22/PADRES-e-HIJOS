@@ -10,12 +10,16 @@
       case memberJoined
       case depositReceived
       case memberExpense
+      case goalReached
+      case goalCompleted
 
       var title: String {
         switch self {
         case .memberJoined: return "Un miembro se unió a la familia"
         case .depositReceived: return "Recibiste un depósito"
         case .memberExpense: return "Un miembro registró un gasto"
+        case .goalReached: return "Ya tienes suficiente para una meta"
+        case .goalCompleted: return "¡Completaste una meta!"
         }
       }
     }

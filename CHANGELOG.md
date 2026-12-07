@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+- Inicio de cada rol confirmado incluye un acceso a sus metas. Ver
+  demostración vuelve a usar únicamente datos de ejemplo.
+- Completar una meta requiere saldo suficiente y guarda un gasto con su
+  nombre en el historial del flujo principal de familia.
+- Las pantallas de metas en Debug guardan, editan y completan metas locales
+  con saldo del libro mayor, plan semanal, permisos por rol y banners locales.
 - En Debug, el administrador puede configurar un PIN de cuatro dígitos por
   miembro para proteger la salida de su sesión confirmada.
 - Restaurado el recorrido original del PIN y documentada la activación

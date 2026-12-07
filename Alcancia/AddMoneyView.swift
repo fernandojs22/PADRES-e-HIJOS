@@ -39,6 +39,7 @@ struct AddMoneyView: View {
 
       Section("Datos del depósito") {
         Picker("Alcancía", selection: $selectedMember) {
+          if workspace != nil { Text("Fernando").tag("Fernando") }
           Text("Xavier").tag("Xavier")
           Text("Josefina").tag("Josefina")
           Label("Vacaciones", systemImage: "person.2.fill").tag("Vacaciones")

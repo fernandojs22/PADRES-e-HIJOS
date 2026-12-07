@@ -1,17 +1,20 @@
 import SwiftUI
 
 enum ExamplePiggyBank: CaseIterable {
+  case fernando
   case xavier
   case josefina
   case vacaciones
 
   var name: String {
     switch self {
+    case .fernando: "Fernando"
     case .xavier: "Xavier"
     case .josefina: "Josefina"
     case .vacaciones: "Vacaciones"
     }
   }
+  var avatar: String { self == .fernando ? "Avatar" : name }
   var balance: String { self == .xavier ? "$ 420" : "$ 650" }
   var symbol: String { self == .xavier ? "star.fill" : "heart.fill" }
   var goal: String { self == .xavier ? "Patines" : "Un viaje" }
@@ -27,7 +30,7 @@ struct PiggyBankDetailView: View {
     Form {
       Section {
         HStack(spacing: 16) {
-          Image(member.name)
+          Image(member.avatar)
             .resizable()
             .scaledToFit()
             .frame(width: 76, height: 76)
@@ -51,19 +54,8 @@ struct PiggyBankDetailView: View {
           : "Los movimientos de prueba se guardan en este dispositivo.")
       }
 
-      Section(workspace == nil ? "Meta de ahorro" : "Meta de ahorro de ejemplo") {
-        Label(member.goal, systemImage: "star.circle.fill")
-          .font(.headline)
-        Text("\(member.balance) de \(member.goalAmount)")
-          .font(.subheadline)
-          .foregroundStyle(.secondary)
-        ProgressView(value: member.progress)
-          .tint(.green)
-          .accessibilityLabel("Progreso de la meta")
-        Text("Las metas son informativas y no reservan dinero.")
-          .font(.footnote)
-          .foregroundStyle(.secondary)
-      }
+      PiggyBankGoalsSection(
+        bank: member.name, editable: true, example: member == .xavier ? .skates : .trip)
 
       Section(workspace == nil ? "Movimientos de ejemplo" : "Movimientos recientes") {
         if let workspace {

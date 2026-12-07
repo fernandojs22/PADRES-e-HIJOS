@@ -6,13 +6,13 @@
   struct LocalMovementWorkspaceView: View {
     let role: AppRole
     let onExit: () -> Void
-    var profile: (() -> AnyView)?
-    var familyStore: Result<ModelContainer, Error>?
-    var canAccess: () -> Bool = { true }
-    var canDisplay: () -> Bool = { true }
+    let profile: () -> AnyView
+    let familyStore: Result<ModelContainer, Error>
+    let canAccess: () -> Bool
+    let canDisplay: () -> Bool
 
     var body: some View {
-      switch familyStore ?? LocalMovementLedger.container {
+      switch familyStore {
       case .success(let container):
         LocalMovementWorkspaceContent(
           role: role, onExit: onExit, profile: profile, canAccess: canAccess, canDisplay: canDisplay)
@@ -34,6 +34,8 @@
     @Environment(\.scenePhase) private var scenePhase
     @Query(sort: \LocalMovement.recordedAt, order: .reverse) private var records: [LocalMovement]
     @State private var snapshot = MovementWorkspace.Snapshot()
+    @Query(sort: \LocalSavingsGoal.createdAt, order: .reverse) private var goals: [LocalSavingsGoal]
+    @State private var goalSnapshot = SavingsGoalWorkspace.Snapshot()
     let role: AppRole
     let onExit: () -> Void
     let profile: (() -> AnyView)?
@@ -43,6 +45,54 @@
     private var workspace: MovementWorkspace {
       MovementWorkspace(snapshot: snapshot, save: save, correct: correct) {
         Task { await deliverNotifications() }
+      }
+    }
+
+    private var goalWorkspace: SavingsGoalWorkspace {
+      SavingsGoalWorkspace(
+        snapshot: goalSnapshot,
+        create: { id, name, draft in
+          guard let bank = LocalPiggyBank(rawValue: name) else {
+            throw LocalSavingsGoals.Failure.notAllowed
+          }
+          try authorizedGoals().create(id: id, bank: bank, draft: draft)
+          updateGoals()
+        },
+        update: { id, draft in
+          try authorizedGoals().update(id: id, draft: draft)
+          updateGoals()
+        },
+        complete: { id in
+          try authorizedGoals().complete(id: id)
+          updateGoals()
+        })
+    }
+
+    private struct GoalNotice: Hashable {
+      let id: UUID
+      let event: FamilySystemNotifications.Event
+    }
+
+    private var goalNotices: [GoalNotice] {
+      guard role == .member else { return [] }
+      return goals.reversed().filter { $0.bank == .personal }.flatMap { goal in
+        var events: [GoalNotice] = []
+        if goal.firstReachedAt != nil {
+          events.append(GoalNotice(id: goal.id, event: .goalReached))
+        }
+        if goal.completedByMember { events.append(GoalNotice(id: goal.id, event: .goalCompleted)) }
+        return events
+      }
+    }
+
+    private var visibleGoals: [SavingsGoal] {
+      guard canDisplay() else { return [] }
+      return goals.compactMap { goal in
+        guard let bank = goal.bank, LocalSavingsGoals.canRead(bank, as: role) else { return nil }
+        let available = LocalMovementLedger.balance(records, in: bank)
+        return SavingsGoal(
+          id: goal.id, bankName: goal.bankName, name: goal.name, available: available,
+          target: goal.target, targetDate: goal.targetDate, completed: goal.completedAt != nil)
       }
     }
 
@@ -58,6 +108,11 @@
     var body: some View {
       HomeView(role: role, onExit: onExit, profile: profile)
         .environment(\.movementWorkspace, workspace)
+        .environment(\.savingsGoalWorkspace, goalWorkspace)
+        .onChange(of: visibleGoals, initial: true) { _, updated in
+          goalSnapshot.goals = updated
+        }
+        .task(id: goalNotices) { await deliverGoalNotifications() }
         .onChange(of: records.map(\.id), initial: true) { _, _ in
           updateSnapshot()
         }
@@ -68,6 +123,15 @@
         .onChange(of: scenePhase) { _, phase in
           if phase == .active { Task { await deliverNotifications() } }
         }
+    }
+
+    private func updateGoals() {
+      goalSnapshot.goals = visibleGoals
+    }
+
+    private func authorizedGoals() throws -> LocalSavingsGoals {
+      guard canAccess() else { throw LocalSavingsGoals.Failure.notAllowed }
+      return LocalSavingsGoals(context: context, role: role)
     }
 
     private func updateSnapshot() {
@@ -110,6 +174,16 @@
         role == .administrator ? .memberExpense : .depositReceived
       for id in notificationIDs.reversed() {
         guard await FamilySystemNotifications.shared.schedule(event, id: id.uuidString)
+        else { return }
+      }
+      await deliverGoalNotifications()
+    }
+
+    private func deliverGoalNotifications() async {
+      guard scenePhase == .active, canAccess() else { return }
+      for notice in goalNotices {
+        guard canAccess(), await FamilySystemNotifications.shared.schedule(
+          notice.event, id: notice.id.uuidString)
         else { return }
       }
     }

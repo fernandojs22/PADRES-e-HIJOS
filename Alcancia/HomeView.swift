@@ -11,32 +11,40 @@ private enum Palette {
 }
 
 struct HomeView: View {
+  private enum Destination: Hashable {
+    case home
+    case piggyBanks
+    case goals
+  }
+
   let role: AppRole
   var onExit: () -> Void = {}
   var profile: (() -> AnyView)?
+  @State private var selectedTab: Destination = .home
 
   var body: some View {
-    TabView {
-      NavigationStack { DashboardView(role: role, onExit: onExit, profile: profile) }
-        .tabItem { Label("Inicio", systemImage: "house") }
+    TabView(selection: $selectedTab) {
       NavigationStack {
-        if role == .administrator {
-          PiggyBankListView(showsInvitationExamples: profile == nil)
-        } else {
-          SavingsGoalsView()
-        }
+        DashboardView(
+          role: role, onExit: onExit, profile: profile, onShowGoals: { selectedTab = .goals })
       }
-      .tabItem { Label(role == .administrator ? "Alcancías" : "Metas", systemImage: "star") }
+      .tabItem { Label("Inicio", systemImage: "house") }
+      .tag(Destination.home)
       if role == .administrator {
-        NavigationStack { SavingsGoalsView(administrator: true) }
-          .tabItem { Label("Metas", systemImage: "target") }
+        NavigationStack { PiggyBankListView(showsInvitationExamples: profile == nil) }
+          .tabItem { Label("Alcancías", systemImage: "star") }
+          .tag(Destination.piggyBanks)
       }
+      NavigationStack { SavingsGoalsView(administrator: role == .administrator) }
+        .tabItem { Label("Metas", systemImage: role == .administrator ? "target" : "star") }
+        .tag(Destination.goals)
     }
     .tint(Palette.ink)
   }
 }
 
 private struct PiggyBankListView: View {
+  @Environment(\.movementWorkspace) private var workspace
   let showsInvitationExamples: Bool
   @State private var showingOptions = false
   @State private var showingCreate = false
@@ -54,6 +62,7 @@ private struct PiggyBankListView: View {
         PiggyBankLink(member: .xavier)
         PiggyBankLink(member: .josefina)
         SharedPiggyBankExampleLink(administrator: true)
+        if workspace != nil { PiggyBankLink(member: .fernando) }
         Button {
           if showsInvitationExamples {
             showingOptions = true
@@ -142,10 +151,19 @@ private struct PiggyBankListView: View {
 }
 
 private struct DashboardView: View {
+  @Environment(\.savingsGoalWorkspace) private var goalWorkspace
   @Environment(\.movementWorkspace) private var workspace
   let role: AppRole
   let onExit: () -> Void
   let profile: (() -> AnyView)?
+  let onShowGoals: () -> Void
+
+  private var featuredGoal: SavingsGoal? {
+    if let goalWorkspace {
+      return goalWorkspace.goals(for: "Xavier").first { !$0.completed }
+    }
+    return .skates
+  }
 
   var body: some View {
     ScrollView {
@@ -155,11 +173,13 @@ private struct DashboardView: View {
             FamilyNotificationPermissionButton(onAllowed: workspace.retryNotifications)
           }
         #endif
-        NavigationLink {
-          SyncStatusExampleView()
-        } label: {
-          Label("Ver ejemplos de sincronización", systemImage: "icloud")
-            .font(.subheadline.weight(.semibold))
+        if workspace == nil {
+          NavigationLink {
+            SyncStatusExampleView()
+          } label: {
+            Label("Ver ejemplos de sincronización", systemImage: "icloud")
+              .font(.subheadline.weight(.semibold))
+          }
         }
         if role == .administrator { administratorContent } else { memberContent }
       }
@@ -171,7 +191,7 @@ private struct DashboardView: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItem(placement: .principal) {
-        Text(workspace == nil ? "Datos de ejemplo" : "Prueba local")
+        Text(workspace == nil ? "Datos de ejemplo" : "Inicio")
           .font(.caption.weight(.semibold))
           .foregroundStyle(.secondary)
       }
@@ -202,6 +222,10 @@ private struct DashboardView: View {
             .containerRelativeFrame(.horizontal) { width, _ in width * 0.84 }
           SharedPiggyBankExampleLink(administrator: true)
             .containerRelativeFrame(.horizontal) { width, _ in width * 0.84 }
+          if workspace != nil {
+            PiggyBankLink(member: .fernando)
+              .containerRelativeFrame(.horizontal) { width, _ in width * 0.84 }
+          }
         }
         .scrollTargetLayout()
       }
@@ -230,6 +254,7 @@ private struct DashboardView: View {
           .padding(18)
           .background(Palette.coral, in: RoundedRectangle(cornerRadius: 18))
       }
+      if goalWorkspace != nil { goalsShortcut("Ver metas de ahorro") }
       SectionTitle(title: "Actividad reciente")
       if let workspace {
         recentMovements(workspace.entries, showBank: true)
@@ -304,27 +329,27 @@ private struct DashboardView: View {
           .frame(maxWidth: .infinity).padding(18)
           .background(Palette.coral, in: RoundedRectangle(cornerRadius: 18))
       }
+      SectionTitle(title: "Mi meta")
+      if let goal = featuredGoal {
+        NavigationLink {
+          GoalDetailExampleView(goal: goal)
+        } label: {
+          SavingsGoalSummary(goal: goal).cardStyle()
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Abre el detalle de esta meta")
+      } else {
+        NavigationLink {
+          CreateGoalExampleView()
+        } label: {
+          Label("Crear mi meta", systemImage: "plus.circle").cardStyle()
+        }
+        .buttonStyle(.plain)
+      }
+      if goalWorkspace != nil { goalsShortcut("Ver mis metas") }
+      Text("Las metas no reservan dinero.").font(.footnote).foregroundStyle(.secondary)
       SectionTitle(title: "Otras alcancías")
       SharedPiggyBankExampleLink(administrator: false)
-      SectionTitle(title: workspace == nil ? "Mi meta" : "Mi meta de ejemplo")
-      NavigationLink {
-        GoalDetailExampleView(goal: .skates)
-      } label: {
-        HStack(spacing: 14) {
-          Image("Skate").resizable().scaledToFit().frame(width: 76, height: 76)
-            .background(Color.yellow.opacity(0.15), in: RoundedRectangle(cornerRadius: 18))
-            .accessibilityHidden(true)
-          VStack(alignment: .leading, spacing: 6) {
-            Text("Patines").font(.headline)
-            Text("$ 420 de $ 1,200").font(.subheadline).foregroundStyle(.secondary)
-            ProgressView(value: 0.35).tint(Palette.green)
-              .accessibilityLabel("Progreso de la meta").accessibilityValue("35 por ciento")
-          }
-        }.cardStyle()
-      }
-      .buttonStyle(.plain)
-      .accessibilityLabel("Ver mi meta: Patines, 35 por ciento completado")
-      Text("Las metas no reservan dinero.").font(.footnote).foregroundStyle(.secondary)
       SectionTitle(title: "Movimientos recientes")
       if let workspace {
         recentMovements(workspace.entries(for: .xavier), showBank: false)
@@ -357,6 +382,19 @@ private struct DashboardView: View {
           .background(Color.blue.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
       }
     }
+  }
+
+  private func goalsShortcut(_ title: String) -> some View {
+    Button(action: onShowGoals) {
+      HStack {
+        Label(title, systemImage: "target")
+          .font(.headline)
+        Spacer()
+        Image(systemName: "chevron.right").accessibilityHidden(true)
+      }
+      .cardStyle()
+    }
+    .buttonStyle(.plain)
   }
 
   private func recentMovements(_ entries: [MovementWorkspace.Entry], showBank: Bool) -> some View {
@@ -403,7 +441,7 @@ private struct PiggyBankLink: View {
       PiggyBankDetailView(member: member).environment(\.movementWorkspace, workspace)
     } label: {
       PiggyBankCard(
-        name: member.name, imageName: member.name,
+        name: member.name, imageName: member.avatar,
         balance: workspace.map { MovementWorkspace.amount($0.balance(for: member)) } ?? member.balance,
         symbol: member.symbol
       )

@@ -1,24 +1,45 @@
 import SwiftUI
 
 struct CreateGoalExampleView: View {
-  var piggyBankName: String? = nil
   @Environment(\.dismiss) private var dismiss
-  @State private var goalName = ""
-  @State private var targetAmount = ""
-  @State private var hasTargetDate = true
-  @State private var targetDate = Calendar.current.startOfDay(for: Date())
+  @Environment(\.savingsGoalWorkspace) private var workspace
+  @State private var draftID = UUID()
+  @State private var goalName: String
+  @State private var targetAmount: String
+  @State private var hasTargetDate: Bool
+  @State private var targetDate: Date
   @State private var showingSummary = false
+  @State private var error: String?
 
-  private var validAmount: Int? {
-    guard let value = Int(targetAmount), value > 0, value <= 100_000_000 else { return nil }
-    return value
+  let piggyBankName: String?
+  let editing: SavingsGoal?
+  let onExampleEdit: ((SavingsGoalDraft) -> Void)?
+
+  init(
+    piggyBankName: String? = nil, editing: SavingsGoal? = nil,
+    onExampleEdit: ((SavingsGoalDraft) -> Void)? = nil
+  ) {
+    self.piggyBankName = piggyBankName
+    self.editing = editing
+    self.onExampleEdit = onExampleEdit
+    _goalName = State(initialValue: editing?.name ?? "")
+    _targetAmount = State(initialValue: editing.map { String($0.target / 100) } ?? "")
+    _hasTargetDate = State(initialValue: editing == nil || editing?.targetDate != nil)
+    _targetDate = State(initialValue: editing?.targetDate ?? Calendar.current.startOfDay(for: .now))
   }
 
-  private var summary: String {
+  private var draft: SavingsGoalDraft? {
     let name = goalName.trimmingCharacters(in: .whitespacesAndNewlines)
-    let dateText = hasTargetDate ? targetDate.formatted(date: .long, time: .omitted) : "Sin fecha"
-    return
-      "Meta: \(name)\nMonto: $ \(validAmount ?? 0)\nFecha: \(dateText)\n\nEs un ejemplo y no se guardará."
+    guard !name.isEmpty, name.count <= SavingsGoalDraft.maximumNameLength,
+      let units = Int(targetAmount), (1...(SavingsGoalDraft.maximumTarget / 100)).contains(units)
+    else { return nil }
+    return SavingsGoalDraft(
+      name: name, target: units * 100, targetDate: hasTargetDate ? targetDate : nil)
+  }
+
+  private var startDate: Date {
+    let today = Calendar.current.startOfDay(for: .now)
+    return min(today, editing?.targetDate ?? today)
   }
 
   var body: some View {
@@ -26,7 +47,8 @@ struct CreateGoalExampleView: View {
       Section {
         Label {
           VStack(alignment: .leading, spacing: 5) {
-            Text("¡Vamos por tu meta!").font(.headline)
+            Text(editing == nil ? "¡Vamos por tu meta!" : "Ajusta lo que quieres lograr")
+              .font(.headline)
             Text("Piensa en algo que quieras comprar o lograr.")
               .font(.subheadline)
               .foregroundStyle(.secondary)
@@ -40,10 +62,8 @@ struct CreateGoalExampleView: View {
             .accessibilityHidden(true)
         }
       }
-      if let piggyBankName {
-        Section("Alcancía de ejemplo") {
-          LabeledContent("Alcancía", value: piggyBankName)
-        }
+      if let bankName = editing?.bankName ?? piggyBankName {
+        Section("Alcancía") { LabeledContent("Alcancía", value: bankName) }
       }
       Section {
         TextField("¿Qué quieres lograr?", text: $goalName)
@@ -60,8 +80,7 @@ struct CreateGoalExampleView: View {
         if hasTargetDate {
           DatePicker(
             "¿Cuándo quieres lograrlo?", selection: $targetDate,
-            in: Calendar.current.startOfDay(for: Date())..., displayedComponents: .date
-          )
+            in: startDate..., displayedComponents: .date)
         }
       } header: {
         Text("Tu meta")
@@ -70,15 +89,16 @@ struct CreateGoalExampleView: View {
       }
       Section {
         Button {
-          showingSummary = true
+          submit()
         } label: {
-          Label("Completar ejemplo", systemImage: "checkmark.circle.fill")
+          let title = editing == nil ? "Guardar meta" : "Guardar cambios"
+          Label(title, systemImage: "checkmark.circle.fill")
             .font(.headline)
             .frame(maxWidth: .infinity)
         }
-        .disabled(
-          validAmount == nil || goalName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        Text("Demostración: la meta no se guardará ni modificará tu saldo.")
+        .disabled(draft == nil)
+        Text(workspace == nil ? "Demostración: los cambios serán temporales."
+          : "Al completar tu meta, registraremos su importe como un gasto.")
           .font(.footnote)
           .foregroundStyle(.secondary)
       }
@@ -86,19 +106,51 @@ struct CreateGoalExampleView: View {
     .scrollContentBackground(.hidden)
     .background(Color(red: 0.99, green: 0.97, blue: 0.95))
     .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
-    .navigationTitle("Crear meta")
+    .navigationTitle(editing == nil ? "Crear meta" : "Editar meta")
     .navigationBarTitleDisplayMode(.inline)
-    .alert("Tu meta de ejemplo", isPresented: $showingSummary) {
+    .toolbar {
+      if editing != nil {
+        ToolbarItem(placement: .cancellationAction) {
+          Button("Cancelar") { dismiss() }
+        }
+      }
+    }
+    .alert(
+      workspace == nil ? "Tu meta de ejemplo" : "Meta guardada", isPresented: $showingSummary
+    ) {
       Button("Entendido") { dismiss() }
     } message: {
-      Text(summary)
+      Text(goalName)
+    }
+    .alert(
+      "No pudimos guardar la meta",
+      isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })
+    ) {
+      Button("Entendido", role: .cancel) {}
+    } message: {
+      Text(error ?? "")
+    }
+  }
 
+  private func submit() {
+    guard let draft else { return }
+    do {
+      if let workspace {
+        if let editing {
+          try workspace.update(editing.id, draft)
+        } else {
+          try workspace.create(draftID, piggyBankName ?? "Xavier", draft)
+        }
+      } else {
+        onExampleEdit?(draft)
+      }
+      showingSummary = true
+    } catch {
+      self.error = (error as? LocalizedError)?.errorDescription ?? "Vuelve a intentar."
     }
   }
 }
 
-struct CreateGoalExampleView_Previews: PreviewProvider {
-  static var previews: some View {
-    NavigationStack { CreateGoalExampleView() }
-  }
+#Preview {
+  NavigationStack { CreateGoalExampleView() }
 }

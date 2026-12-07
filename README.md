@@ -665,6 +665,37 @@ la app. Queda por medir la entrega automática con la app en segundo plano.
 
 [cloudkit-network-failure]: https://developer.apple.com/documentation/cloudkit/ckerror/code/networkfailure
 
+### Borrar los datos de una familia de prueba
+
+En ambos iPhone, instala la misma compilación Debug actualizada. El
+administrador abre el avatar de Inicio y toca **Mi perfil > Borrar datos
+de la familia**. La confirmación **Borrar datos** es permanente. Restablece
+a cero los saldos de esa familia y elimina sus movimientos, solicitudes
+pendientes y metas. Conserva las membresías, invitaciones, accesos y PIN,
+además de los datos de cualquier otra familia. Las tarjetas de alcancías
+de prueba siguen disponibles para empezar de nuevo.
+
+Los iPhone que estén desconectados aplican el borrado cuando vuelven a
+sincronizar con esa familia. Si corresponde, abre Cofre de Sueños en el
+dispositivo y usa **Mi perfil > Sincronización > Comprobar ahora**.
+El borrado solo afecta las copias vinculadas al alcance actual de la app.
+Completa la sincronización de los dispositivos antes de retirar
+membresías o cerrar la familia, si quieres verificar sus copias vacías.
+
+En CloudKit, el registro de familia tiene `ledgerGeneration` y
+`ledgerResetPending`. La generación cero mantiene la compatibilidad con
+el historial anterior. El administrador guarda la nueva generación con
+la política de comparar la versión del registro, elimina los datos del
+historial y del buzón de esa familia y confirma la operación. Las zonas
+y las comparticiones permanecen disponibles. La réplica usa nombres
+de registro específicos de la generación y desestima los envíos antiguos.
+Cada almacén SwiftData aplica la generación de forma transaccional al
+vaciar las dos tablas de datos. Si se interrumpe, volver a tocar
+**Borrar datos de la familia** reanuda la generación pendiente.
+Consultar [la política de guardado en CloudKit][cloudkit-save-policy].
+
+[cloudkit-save-policy]: https://developer.apple.com/documentation/cloudkit/ckmodifyrecordsoperation/recordsavepolicy/ifserverrecordunchanged
+
 ### CloudKit en segundo plano
 
 1. Ejecuta **Debug** con el contenedor y la firma de desarrollo descritos

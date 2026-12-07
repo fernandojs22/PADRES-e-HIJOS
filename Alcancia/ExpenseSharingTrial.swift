@@ -222,6 +222,54 @@
       return guest.userIdentity.userRecordID
     }
 
+    func removeLedgerData(
+      familyID: UUID, before generation: Int, in database: CKDatabase
+    ) async throws {
+      let zone = CKRecordZone.ID(zoneName: zoneName(for: familyID))
+      let removableTypes: Set<String> = switch self {
+      case .inbox: ["MemberRequestPilot", "MemberGoalsPilot", "ExpenseTrialRequest"]
+      case .history: ["PersonalLedgerPilot", "ExpenseTrialHistory"]
+      }
+      var token: CKServerChangeToken?
+      var removals = Set<CKRecord.ID>()
+      do {
+        repeat {
+          let page = try await database.recordZoneChanges(
+            inZoneWith: zone, since: token, desiredKeys: [], resultsLimit: 100)
+          for (id, result) in page.modificationResultsByID where id.recordName != "HistoryMarker" {
+            let record = try result.get().record
+            guard removableTypes.contains(record.recordType) else { continue }
+            let name = id.recordName.split(separator: "-")
+            if name.first == "MemberRequestV3" || (name.first == "PersonalLedgerV1" && name.count > 1) {
+              guard name.count > 1, let number = Int(name[1]), number < generation else {
+                continue
+              }
+            }
+            removals.insert(id)
+          }
+          removals.subtract(page.deletions.map(\.recordID))
+          token = page.moreComing ? page.changeToken : nil
+        } while token != nil
+      } catch let error as CKError where error.code == .zoneNotFound {
+        return
+      }
+
+      while !removals.isEmpty {
+        let batch = Array(removals.prefix(100))
+        let result = try await database.modifyRecords(
+          saving: [], deleting: batch, atomically: false)
+        for id in batch {
+          guard let deleted = result.deleteResults[id] else { throw Failure.invalidTrial }
+          do {
+            try deleted.get()
+          } catch let error as CKError where error.code == .unknownItem {
+            continue
+          }
+        }
+        removals.subtract(batch)
+      }
+    }
+
     func authorizedZone(
       in database: CKDatabase, family: FamilySharingStore.Membership, member: CKRecord.ID
     ) async throws -> CKRecordZone.ID {

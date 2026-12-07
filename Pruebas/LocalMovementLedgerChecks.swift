@@ -77,6 +77,7 @@ struct LocalLedgerVerification {
     try checkMemberGoalCreations()
     try checkMemberExpenseRoundTrip()
     try checkMemberCompletionRoundTrip()
+    try checkFamilyReset()
 
     let familyID = UUID()
     var notices = MemberAcceptanceNotices.load(for: familyID)
@@ -95,6 +96,74 @@ struct LocalLedgerVerification {
     precondition(notices.count == 1)
     MemberAcceptanceNotices.remove(for: familyID)
     print("Libro mayor, metas, avisos y réplica personal verificados.")
+  }
+
+  @MainActor
+  private static func checkFamilyReset() throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: directory) }
+
+    let url = directory.appending(path: "family.store")
+    let legacySchema = Schema([LocalMovement.self, LocalSavingsGoal.self])
+    do {
+      let configuration = ModelConfiguration(schema: legacySchema, url: url, cloudKitDatabase: .none)
+      let container = try ModelContainer(for: legacySchema, configurations: configuration)
+      let context = container.mainContext
+      let ledger = LocalMovementLedger(context: context)
+      try ledger.record(
+        id: UUID(), bank: .personal, kind: .deposit, unsignedMinorUnits: 25_000,
+        concept: "Depósito anterior", role: .administrator)
+      try ledger.record(
+        id: UUID(), bank: .personal, kind: .expense, unsignedMinorUnits: 2_500,
+        concept: "Gasto pendiente", role: .member)
+      try ledger.record(
+        id: UUID(), bank: .shared, kind: .deposit, unsignedMinorUnits: 9_000,
+        concept: "Depósito compartido", role: .administrator)
+      try LocalSavingsGoals(context: context, role: .administrator).create(
+        id: UUID(), bank: .personal, draft: SavingsGoalDraft(
+          name: "Meta anterior", target: 10_000, targetDate: nil))
+    }
+
+    let schema = LocalMovementLedger.familySchema
+    let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+    let otherConfiguration = ModelConfiguration(
+      schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+    let otherFamily = try ModelContainer(for: schema, configurations: otherConfiguration)
+    try LocalMovementLedger(context: otherFamily.mainContext).record(
+      id: UUID(), bank: .personal, kind: .deposit, unsignedMinorUnits: 1_200,
+      concept: "Otra familia", role: .administrator)
+    do {
+      let container = try ModelContainer(for: schema, configurations: configuration)
+      let context = container.mainContext
+      let ledger = LocalMovementLedger(context: context)
+      let legacyUntouched = try !ledger.adoptFamilyGeneration(0)
+      let oldPending = try ledger.memberExpensesForSharing()
+      precondition(legacyUntouched && oldPending.count == 1)
+      let reset = try ledger.adoptFamilyGeneration(1)
+      let remainingMovements = try context.fetchCount(FetchDescriptor<LocalMovement>())
+      let remainingGoals = try context.fetchCount(FetchDescriptor<LocalSavingsGoal>())
+      precondition(reset && remainingMovements == 0 && remainingGoals == 0)
+      try ledger.record(
+        id: UUID(), bank: .personal, kind: .deposit, unsignedMinorUnits: 800,
+        concept: "Primer depósito", role: .administrator)
+    }
+
+    let reopened = try ModelContainer(for: schema, configurations: configuration)
+    let ledger = LocalMovementLedger(context: reopened.mainContext)
+    let repeatedReset = try ledger.adoptFamilyGeneration(1)
+    let history = try ledger.personalHistoryForSharing()
+    let unrelatedHistory = try LocalMovementLedger(context: otherFamily.mainContext)
+      .personalHistoryForSharing()
+    precondition(!repeatedReset && history.first?.minorUnits == 800)
+    precondition(unrelatedHistory.first?.minorUnits == 1_200)
+    do {
+      try ledger.adoptFamilyGeneration(0)
+      fatalError("Una generación anterior se debe rechazar.")
+    } catch LocalMovementLedger.Failure.conflict {
+      let afterStaleRequest = try ledger.personalHistoryForSharing()
+      precondition(afterStaleRequest == history)
+    }
   }
 
   @MainActor

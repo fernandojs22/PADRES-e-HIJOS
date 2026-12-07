@@ -16,7 +16,7 @@
     var body: some View {
       Form {
         Section("Estado de la alcancía personal") {
-          if sync.checkingManually || sync.linking {
+          if sync.checkingManually || sync.linking || sync.resetting {
             ProgressView("Comprobando con iCloud…")
           } else {
             LabeledContent("Estado", value: sync.phase.title)
@@ -42,7 +42,7 @@
             LabeledContent("Gastos solo en este iPhone", value: MovementWorkspace.amount(spending))
           }
           Button("Comprobar ahora") { Task { await refresh() } }
-            .disabled(sync.checkingManually || sync.linking)
+            .disabled(sync.checkingManually || sync.linking || sync.resetting)
         }
 
         if family.isOwner {
@@ -56,7 +56,8 @@
             } else {
               ForEach(members) { member in
                 Button(member.name, systemImage: "person.crop.circle") { selection = member }
-                  .disabled(sync.linking || sync.checkingManually)
+                  .disabled(
+                    sync.linking || sync.checkingManually || sync.resetting || sync.resetPending)
               }
             }
           } header: {

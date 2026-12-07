@@ -71,6 +71,8 @@
     private static let recordType = "FamilySharingTrial"
     private static let deferredExpenseField = "deferredExpenseParticipant"
     private static let ledgerRecipientField = "personalHistoryRecipient"
+    private static let ledgerGenerationField = "ledgerGeneration"
+    private static let ledgerResetField = "ledgerResetPending"
 
     @ObservationIgnored lazy var container = CKContainer(
       identifier: "iCloud.do.fernandojs.cofredesuenos.pruebas")
@@ -331,23 +333,107 @@
       _ = try await database.save(record)
     }
 
+    func ledgerState(for family: Membership) async throws -> FamilyLedgerSync.Generation {
+      let revision = accountRevision
+      let account = try await container.userRecordID()
+      let database = family.isOwner ? container.privateCloudDatabase : container.sharedCloudDatabase
+      let record = try await readPersonalSyncFamily(family, database: database)
+      guard try await container.userRecordID() == account, revision == accountRevision
+      else { throw Failure.accountChanged }
+      return try Self.ledgerState(from: record)
+    }
+
+    func resetLedger(
+      in family: Membership, resuming previousAttempt: Int?, isSelected: () -> Bool,
+      clearLocal: (Int) throws -> Void
+    ) async throws {
+      guard family.isOwner, memberships.contains(family), isSelected(), !ledgerAccessNeedsCheck
+      else { throw Failure.invalidShare }
+      let database = container.privateCloudDatabase
+      let revision = accountRevision
+      let account = try await container.userRecordID()
+
+      func checkSession() async throws {
+        guard try await container.userRecordID() == account,
+          revision == accountRevision, isSelected()
+        else { throw Failure.accountChanged }
+      }
+
+      let record = try await readOwnedFamily(family, in: database)
+      let state = try Self.ledgerState(from: record)
+      try await checkSession()
+      if let previousAttempt, state.number >= previousAttempt, !state.pending {
+        try clearLocal(state.number)
+        return
+      }
+      let generation: Int
+      if state.pending {
+        generation = state.number
+      } else {
+        guard state.number < Int.max else { throw Failure.invalidShare }
+        generation = state.number + 1
+        record[Self.ledgerGenerationField] = generation
+        record[Self.ledgerResetField] = 1
+        try await Self.saveLedgerState(record, in: database)
+      }
+
+      try await checkSession()
+      try clearLocal(generation)
+      for channel in ExpenseSharingTrial.allCases {
+        try await checkSession()
+        try await channel.removeLedgerData(
+          familyID: family.familyID, before: generation, in: database)
+      }
+
+      let latest = try await readOwnedFamily(family, in: database)
+      guard try Self.ledgerState(from: latest).number == generation else {
+        throw Failure.invalidShare
+      }
+      try await checkSession()
+      if try Self.ledgerState(from: latest).pending {
+        latest[Self.ledgerResetField] = 0
+        try await Self.saveLedgerState(latest, in: database)
+      }
+    }
+
+    private static func saveLedgerState(_ record: CKRecord, in database: CKDatabase) async throws {
+      let result = try await database.modifyRecords(
+        saving: [record], deleting: [], savePolicy: .ifServerRecordUnchanged)
+      guard let saved = result.saveResults[record.recordID] else { throw Failure.invalidShare }
+      _ = try saved.get()
+    }
+
+    private static func ledgerState(from record: CKRecord) throws -> FamilyLedgerSync.Generation {
+      let number = record[ledgerGenerationField] as? Int ?? 0
+      let pending = record[ledgerResetField] as? Int == 1
+      guard number >= 0, !pending || number > 0 else { throw Failure.invalidShare }
+      return FamilyLedgerSync.Generation(number: number, pending: pending)
+    }
+
+    private func readPersonalSyncFamily(
+      _ family: Membership, database: CKDatabase
+    ) async throws -> CKRecord {
+      if family.isOwner { return try await readOwnedFamily(family, in: database) }
+
+      let shareID = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: family.id)
+      guard try await readSharedMembership(shareID: shareID) == family else {
+        throw Failure.invitationUnavailable
+      }
+      let record = try await database.record(for: recordID(in: family.id))
+      guard try activeMembership(from: record, isOwner: false) == family else {
+        throw Failure.invitationUnavailable
+      }
+      return record
+    }
+
     func personalSyncScope(
-      for family: Membership, channel: ExpenseSharingTrial
+      for family: Membership, channel: ExpenseSharingTrial, generation: FamilyLedgerSync.Generation
     ) async throws -> FamilyLedgerSync.Scope? {
       let account = try await container.userRecordID()
       let database = family.isOwner ? container.privateCloudDatabase : container.sharedCloudDatabase
-      let record: CKRecord
-      if family.isOwner {
-        record = try await readOwnedFamily(family, in: database)
-      } else {
-        let shareID = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: family.id)
-        guard try await readSharedMembership(shareID: shareID) == family else {
-          throw Failure.invitationUnavailable
-        }
-        record = try await database.record(for: recordID(in: family.id))
-        guard try activeMembership(from: record, isOwner: false) == family else {
-          throw Failure.invitationUnavailable
-        }
+      let record = try await readPersonalSyncFamily(family, database: database)
+      guard try Self.ledgerState(from: record) == generation else {
+        throw FamilyLedgerSync.Failure.resetChanged
       }
       guard let key = record[Self.ledgerRecipientField] as? String else { return nil }
       let member: CKRecord.ID
@@ -373,7 +459,8 @@
       }
       guard try await container.userRecordID() == account else { throw Failure.accountChanged }
       return FamilyLedgerSync.Scope(
-        database: database, zone: zone, familyID: family.familyID, member: member)
+        database: database, zone: zone, familyID: family.familyID, member: member,
+        generation: generation)
     }
 
     func verifyExpenseTrialRecipient(

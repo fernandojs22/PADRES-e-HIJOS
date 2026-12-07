@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+- En Debug, el administrador puede borrar movimientos, metas y solicitudes
+  pendientes de su familia con una confirmación. Los iPhone vinculados
+  aplican el borrado al sincronizar y conservan sus membresías.
+
 - En Debug, un fallo de red de CloudKit permite revalidar la familia
   desde Sincronización y reintenta los gastos pendientes con su mismo ID.
 

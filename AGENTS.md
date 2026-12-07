@@ -358,6 +358,19 @@ en ambos historiales y preparar el aviso después de confirmarlo.
 
 [sync-goals]: README.md#sincronizar-las-metas-de-la-alcancía-vinculada
 
+### Borrado de datos de prueba
+
+Solo el administrador autenticado puede borrar los datos de la familia
+activa en Debug, desde **Mi perfil > Borrar datos de la familia** y con
+confirmación explícita. El borrado abarca movimientos, metas y solicitudes
+pendientes. El saldo vuelve a cero al quedar el historial vacío. Conservar
+las membresías, las invitaciones y el PIN, así como los datos de otras
+familias. Aplicar la generación nueva cuando cada dispositivo sincronice.
+Reanudar un borrado interrumpido y rechazar la publicación de datos de una
+generación anterior. Probar con todos los iPhone vinculados actualizados.
+La eliminación de integrantes y el cierre de la familia son acciones
+separadas.
+
 ### Cierre de una familia
 
 En Debug, **Mi perfil > Administrar familia > Cerrar familia de prueba**

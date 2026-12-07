@@ -7,11 +7,17 @@
   @MainActor
   @Observable
   final class FamilyLedgerSync {
+    struct Generation: Equatable {
+      let number: Int
+      let pending: Bool
+    }
+
     struct Scope {
       let database: CKDatabase
       let zone: CKRecordZone.ID
       let familyID: UUID
       let member: CKRecord.ID
+      let generation: Generation
     }
 
     enum Phase: Equatable {
@@ -38,6 +44,7 @@
       case invalidSubmission
       case invalidSubmissionAuthor
       case limitExceeded
+      case resetChanged
 
       var errorDescription: String? {
         switch self {
@@ -51,6 +58,8 @@
           return "iCloud no verificó el autor de la solicitud de metas de Xavier."
         case .limitExceeded:
           return "Los datos superan el tamaño admitido en esta prueba de sincronización."
+        case .resetChanged:
+          return "La familia cambió mientras se consultaban los datos. Vuelve a comprobar."
         }
       }
     }
@@ -89,8 +98,11 @@
     private(set) var phase: Phase = .waiting
     private(set) var detail: String?
     private(set) var linking = false
+    private(set) var resetting = false
+    private(set) var resetPending = false
     private(set) var checkingManually = false
     @ObservationIgnored private var activeCheck: Task<Void, Never>?
+    @ObservationIgnored private var unfinishedResetGeneration: Int?
     private(set) var synchronizedGoalCount: Int?
     private(set) var memberGoalCount: Int?
     private(set) var publishedBalance: Int?
@@ -102,14 +114,15 @@
       case download = "Leer los datos de iCloud"
       case publish = "Publicar los movimientos y metas"
       case apply = "Aplicar el historial y las metas"
-      case inbox = "Comprobar el buzón de metas"
+      case inbox = "Comprobar el buzón privado"
+      case reset = "Borrar los datos de la familia"
     }
 
     func link(
       _ member: FamilySharingStore.ConfirmedMember, family: FamilySharingStore.Membership,
       store: FamilySharingStore, canAccess: () -> Bool
     ) async -> Bool {
-      guard !linking, family.isOwner, canAccess() else { return false }
+      guard !linking, !resetting, !resetPending, family.isOwner, canAccess() else { return false }
       linking = true
       defer { linking = false }
       await activeCheck?.value
@@ -124,17 +137,56 @@
       }
     }
 
+    func reset(
+      family: FamilySharingStore.Membership, store: FamilySharingStore, context: ModelContext,
+      isSelected: () -> Bool
+    ) async -> String {
+      guard family.isOwner, !resetting, !linking, isSelected() else {
+        return "Vuelve a comprobar el acceso de administrador."
+      }
+      resetting = true
+      defer { resetting = false }
+      await activeCheck?.value
+
+      do {
+        try await store.resetLedger(
+          in: family, resuming: unfinishedResetGeneration, isSelected: isSelected
+        ) { generation in
+          unfinishedResetGeneration = generation
+          resetPending = true
+          try LocalMovementLedger(context: context).adoptFamilyGeneration(generation)
+          clearCounts()
+        }
+        unfinishedResetGeneration = nil
+        resetPending = false
+        phase = .waiting
+        detail = nil
+        return "Se borraron los datos de esta familia. Cada miembro los actualizará al sincronizar."
+      } catch {
+        phase = .pending
+        detail = Self.message(for: error, at: .reset)
+        return (detail ?? "") + " Vuelve a usar el botón para terminar el borrado."
+      }
+    }
+
+    private func clearCounts() {
+      synchronizedGoalCount = nil
+      memberGoalCount = nil
+      publishedBalance = nil
+      memberLocalSpending = nil
+    }
+
     func synchronize(
       family: FamilySharingStore.Membership, store: FamilySharingStore, context: ModelContext,
       manual: Bool, isSelected: @escaping () -> Bool
     ) async {
-      guard !linking, isSelected(), !Task.isCancelled else { return }
+      guard !linking, !resetting, isSelected(), !Task.isCancelled else { return }
       if manual { checkingManually = true }
       defer { if manual { checkingManually = false } }
 
       while let activeCheck {
         await activeCheck.value
-        guard !linking, isSelected(), !Task.isCancelled else { return }
+        guard !linking, !resetting, isSelected(), !Task.isCancelled else { return }
       }
 
       let check = Task {
@@ -163,20 +215,42 @@
         return store.ledgerAccessNeedsCheck
       }
 
-      return await exchange(family: family, store: store, context: context) {
-        isSelected() && !store.ledgerAccessNeedsCheck && store.memberships.contains(family)
+      do {
+        let generation = try await store.ledgerState(for: family)
+        guard isSelected(), !resetting else { return false }
+        resetPending = generation.pending
+        let cleared = try LocalMovementLedger(context: context)
+          .adoptFamilyGeneration(generation.number)
+        if cleared { clearCounts() }
+        if generation.pending {
+          phase = .pending
+          detail = family.isOwner
+            ? "Vuelve a usar «Borrar datos de la familia» para terminar."
+            : "Tu administrador está borrando los datos de esta familia."
+          return false
+        }
+        return await exchange(family: family, store: store, context: context, generation: generation) {
+          isSelected() && !resetting && !store.ledgerAccessNeedsCheck
+            && store.memberships.contains(family)
+        }
+      } catch {
+        guard isSelected(), !resetting else { return false }
+        phase = .pending
+        detail = Self.message(for: error, at: .access)
+        return Self.isConnectionError(error)
       }
     }
 
     private func exchange(
       family: FamilySharingStore.Membership, store: FamilySharingStore, context: ModelContext,
-      canAccess: () -> Bool
+      generation: Generation, canAccess: () -> Bool
     ) async -> Bool {
       var nextDetail: String?
       var retryInbox = false
       let inboxIssue: String?
       do {
-        guard let inbox = try await store.personalSyncScope(for: family, channel: .inbox)
+        guard let inbox = try await store.personalSyncScope(
+          for: family, channel: .inbox, generation: generation)
         else {
           phase = .unlinked
           detail = nil
@@ -231,13 +305,15 @@
       guard canAccess(), !Task.isCancelled else { return false }
       var step = Step.access
       do {
-        guard let scope = try await store.personalSyncScope(for: family, channel: .history) else {
+        guard let scope = try await store.personalSyncScope(
+          for: family, channel: .history, generation: generation)
+        else {
           phase = .unlinked
           detail = nil
           return false
         }
         step = .download
-        let record = try await Self.record(named: Self.recordName, in: scope)
+        let record = try await Self.record(named: Self.historyName(scope.generation), in: scope)
         guard canAccess(), !Task.isCancelled else { return false }
         let ledger = LocalMovementLedger(context: context)
         let goalCount: Int
@@ -289,6 +365,14 @@
       return retryInbox
     }
 
+    private static func historyName(_ generation: Generation) -> String {
+      generation.number == 0 ? recordName : "\(recordName)-\(generation.number)"
+    }
+
+    private static func requestPrefix(_ generation: Generation) -> String {
+      generation.number == 0 ? submissionPrefix : "MemberRequestV3-\(generation.number)-"
+    }
+
     private static func record(named name: String, in scope: Scope) async throws -> CKRecord? {
       let id = CKRecord.ID(recordName: name, zoneID: scope.zone)
       do {
@@ -301,11 +385,12 @@
     private static func readSubmissions(in scope: Scope) async throws -> [MemberSubmission] {
       var token: CKServerChangeToken?
       var requests: [MemberSubmission] = []
+      let prefix = Self.requestPrefix(scope.generation)
       repeat {
         let page = try await scope.database.recordZoneChanges(
           inZoneWith: scope.zone, since: token, desiredKeys: nil, resultsLimit: 100)
         for (id, result) in page.modificationResultsByID
-        where id.recordName.hasPrefix(submissionPrefix) {
+        where id.recordName.hasPrefix(prefix) {
           let record = try result.get().record
           guard record.recordType == submissionType, record["family"] as? String == scope.familyID
             .uuidString, let payload = record["payload"] as? Data, payload.count <= 16_384
@@ -315,7 +400,7 @@
             editor: record.lastModifiedUserRecordID?.recordName, required: true)
           else { throw Failure.invalidSubmissionAuthor }
           let request = try JSONDecoder().decode(MemberSubmission.self, from: payload)
-          guard submissionPrefix + request.name == id.recordName
+          guard prefix + request.name == id.recordName
           else { throw Failure.invalidSubmission }
           requests.append(request)
         }
@@ -329,7 +414,7 @@
     ) async throws {
       let encoder = JSONEncoder()
       for request in requests {
-        let name = submissionPrefix + request.name
+        let name = Self.requestPrefix(scope.generation) + request.name
         if try await record(named: name, in: scope) != nil { continue }
         guard canAccess(), !Task.isCancelled else { return }
         let payload = try encoder.encode(request)
@@ -372,15 +457,18 @@
       guard published.allSatisfy({ candidate[$0.key] == $0.value })
         && publishedGoals.allSatisfy({ candidateGoals[$0.key]?.preserves($0.value) == true })
       else { throw Failure.invalidHistory }
-      guard candidate != published || candidateGoals != publishedGoals else { return }
+      let needsEmptyHistory = previous == nil && scope.generation.number > 0
+      guard needsEmptyHistory || candidate != published || candidateGoals != publishedGoals
+      else { return }
 
       let encoder = JSONEncoder()
       let movements = try encoder.encode(snapshot.movements)
       let goals = try encoder.encode(snapshot.goals)
       guard movements.count + goals.count <= maximumBytes else { throw Failure.limitExceeded }
 
+      let name = Self.historyName(scope.generation)
       let record = previous ?? CKRecord(
-        recordType: recordType, recordID: CKRecord.ID(recordName: recordName, zoneID: scope.zone))
+        recordType: recordType, recordID: CKRecord.ID(recordName: name, zoneID: scope.zone))
       record["family"] = scope.familyID.uuidString
       record["movements"] = movements
       record["personalGoals"] = goals

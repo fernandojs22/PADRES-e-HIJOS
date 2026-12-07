@@ -42,6 +42,9 @@
     @State private var goalSnapshot = SavingsGoalWorkspace.Snapshot()
     @State private var sync = FamilyLedgerSync()
     @State private var remoteObserverID = UUID()
+    @State private var confirmingReset = false
+    @State private var resetMessage = ""
+    @State private var showingResetResult = false
     let role: AppRole
     let onExit: () -> Void
     let profile: (@escaping () -> AnyView) -> AnyView
@@ -124,24 +127,66 @@
         }
     }
 
+    private var canChangeLedger: Bool {
+      canAccess() && !sync.resetting && !sync.resetPending
+    }
+
     private func sessionSettings() -> AnyView {
-      AnyView(Section("Preferencias") {
-        FamilyNotificationPermissionButton {
-          Task {
-            await deliverNotifications()
-            if family.isOwner { await store.refresh() }
+      AnyView(Group {
+        Section("Preferencias") {
+          FamilyNotificationPermissionButton {
+            Task {
+              await deliverNotifications()
+              if family.isOwner { await store.refresh() }
+            }
+          }
+          NavigationLink {
+            FamilyLedgerSyncView(
+              sync: sync, family: family, store: store, refresh: { await synchronize(manual: true) },
+              link: { member in
+                if await sync.link(member, family: family, store: store, canAccess: canAccess) {
+                  await synchronize(manual: true)
+                }
+              })
+          } label: {
+            Label("Sincronización", systemImage: "icloud")
           }
         }
-        NavigationLink {
-          FamilyLedgerSyncView(
-            sync: sync, family: family, store: store, refresh: { await synchronize(manual: true) },
-            link: { member in
-              if await sync.link(member, family: family, store: store, canAccess: canAccess) {
-                await synchronize(manual: true)
+        if family.isOwner {
+          Section {
+            if sync.resetting {
+              ProgressView("Borrando datos de la familia…")
+            } else {
+              Button("Borrar datos de la familia", systemImage: "trash", role: .destructive) {
+                confirmingReset = true
               }
-            })
-        } label: {
-          Label("Sincronización", systemImage: "icloud")
+              .disabled(!canAccess() || store.closingFamilyID == family.familyID || sync.linking)
+            }
+          } footer: {
+            Text("Reinicia los saldos, los movimientos y las metas de esta familia.")
+          }
+          .alert("¿Borrar los datos de esta familia?", isPresented: $confirmingReset) {
+            Button("Cancelar", role: .cancel) {}
+            Button("Borrar datos", role: .destructive) {
+              Task {
+                resetMessage = await sync.reset(
+                  family: family, store: store, context: context, isSelected: isSelected)
+                reloadSnapshots()
+                showingResetResult = true
+              }
+            }
+          } message: {
+            Text(
+              "Se borrarán los movimientos y las metas, incluso los gastos pendientes. "
+                + "Los saldos volverán a cero cuando cada iPhone sincronice. "
+                + "La familia y los miembros seguirán vinculados. El borrado es permanente."
+            )
+          }
+          .alert("Borrado de datos", isPresented: $showingResetResult) {
+            Button("Entendido", role: .cancel) {}
+          } message: {
+            Text(resetMessage)
+          }
         }
       })
     }
@@ -153,6 +198,13 @@
       let previousSpending = sync.memberLocalSpending
       await sync.synchronize(
         family: family, store: store, context: context, manual: manual, isSelected: isSelected)
+      reloadSnapshots()
+      let notified = await deliverNotifications()
+      return notified || previousEntries != snapshot.entries || previousGoals != goalSnapshot.goals
+        || previousSpending != sync.memberLocalSpending
+    }
+
+    private func reloadSnapshots() {
       if canDisplay(),
         let storedGoals = try? context.fetch(
           FetchDescriptor<LocalSavingsGoal>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])),
@@ -163,9 +215,6 @@
         let updated = presentGoals(storedGoals, movements: storedMovements)
         if updated != goalSnapshot.goals { goalSnapshot.goals = updated }
       }
-      let notified = await deliverNotifications()
-      return notified || previousEntries != snapshot.entries || previousGoals != goalSnapshot.goals
-        || previousSpending != sync.memberLocalSpending
     }
 
     private func notifyLocalGoalEvents() {
@@ -173,7 +222,7 @@
     }
 
     private func authorizedGoals() throws -> LocalSavingsGoals {
-      guard canAccess() else { throw LocalSavingsGoals.Failure.notAllowed }
+      guard canChangeLedger else { throw LocalSavingsGoals.Failure.notAllowed }
       return LocalSavingsGoals(context: context, role: role)
     }
 
@@ -196,7 +245,7 @@
     private func save(
       id: UUID, name: String, kind: MovementWorkspace.Kind, amount: String, concept: String, date: Date
     ) throws {
-      guard canAccess() else { throw LocalMovementLedger.Failure.notAllowed }
+      guard canChangeLedger else { throw LocalMovementLedger.Failure.notAllowed }
       guard let bank = LocalPiggyBank(rawValue: name),
         let minorUnits = LocalMovementLedger.minorUnits(from: amount), kind != .correction
       else { throw LocalMovementLedger.Failure.invalidMovement }
@@ -211,7 +260,7 @@
     }
 
     private func correct(_ id: UUID) throws {
-      guard canAccess() else { throw LocalMovementLedger.Failure.notAllowed }
+      guard canChangeLedger else { throw LocalMovementLedger.Failure.notAllowed }
       guard let record = records.first(where: { $0.id == id })
       else { throw LocalMovementLedger.Failure.invalidMovement }
       try LocalMovementLedger(context: context).correct(record, role: role)
@@ -220,7 +269,8 @@
 
     @discardableResult
     private func deliverNotifications() async -> Bool {
-      guard canAccess(), await FamilySystemNotifications.shared.hasAlertPermission(), canAccess()
+      guard canChangeLedger, await FamilySystemNotifications.shared.hasAlertPermission(),
+        canChangeLedger
       else { return false }
       let movements = (try? context.fetch(
         FetchDescriptor<LocalMovement>(sortBy: [SortDescriptor(\.recordedAt)]))) ?? []
@@ -229,30 +279,34 @@
       var delivered = false
       let notifications = FamilySystemNotifications.shared
       for entry in movements {
-        guard canAccess() else { return delivered }
+        guard canChangeLedger else { return delivered }
         if role == .administrator && entry.kind == .expense && entry.fromMember {
           let posted = await notifications.schedule(
-            .memberExpense, id: entry.id.uuidString, reportExisting: false, canDeliver: canAccess)
+            .memberExpense, id: entry.id.uuidString, reportExisting: false,
+            canDeliver: { canChangeLedger })
           delivered = delivered || posted
         } else if role == .member && entry.kind == .deposit
           && (entry.bank == .personal || entry.bank == .shared)
         {
           let posted = await notifications.schedule(
-            .depositReceived, id: entry.id.uuidString, reportExisting: false, canDeliver: canAccess)
+            .depositReceived, id: entry.id.uuidString, reportExisting: false,
+            canDeliver: { canChangeLedger })
           delivered = delivered || posted
         }
       }
       if role == .member {
         for goal in goals where goal.bank == .personal {
-          guard canAccess() else { return delivered }
+          guard canChangeLedger else { return delivered }
           if goal.firstReachedAt != nil {
             let posted = await notifications.schedule(
-              .goalReached, id: goal.id.uuidString, reportExisting: false, canDeliver: canAccess)
+              .goalReached, id: goal.id.uuidString, reportExisting: false,
+              canDeliver: { canChangeLedger })
             delivered = delivered || posted
           }
-          if goal.completedByMember && canAccess() {
+          if goal.completedByMember && canChangeLedger {
             let posted = await notifications.schedule(
-              .goalCompleted, id: goal.id.uuidString, reportExisting: false, canDeliver: canAccess)
+              .goalCompleted, id: goal.id.uuidString, reportExisting: false,
+              canDeliver: { canChangeLedger })
             delivered = delivered || posted
           }
         }

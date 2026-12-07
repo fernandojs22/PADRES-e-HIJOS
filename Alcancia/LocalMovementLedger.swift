@@ -58,6 +58,15 @@
     }
   }
 
+  @Model
+  final class LocalLedgerGeneration {
+    var number: Int
+
+    init(number: Int) {
+      self.number = number
+    }
+  }
+
   struct LedgerReplicaMovement: Codable, Equatable, Sendable {
     let id: UUID
     let kind: LocalMovementKind
@@ -147,13 +156,44 @@
       Result { try openStore(named: "MovimientosFamilia-\(accountKey)-\(familyID.uuidString)") }
     }
 
+    static let familySchema = Schema([
+      LocalMovement.self, LocalSavingsGoal.self, LocalLedgerGeneration.self,
+    ])
+
     private static func openStore(named name: String) throws -> ModelContainer {
-      let schema = Schema([LocalMovement.self, LocalSavingsGoal.self])
+      let schema = familySchema
       let configuration = ModelConfiguration(name, schema: schema, cloudKitDatabase: .none)
       return try ModelContainer(for: schema, configurations: configuration)
     }
 
     let context: ModelContext
+
+    @discardableResult
+    func adoptFamilyGeneration(_ number: Int) throws -> Bool {
+      let previous = try context.fetch(FetchDescriptor<LocalLedgerGeneration>()).first
+      let current = previous?.number ?? 0
+      guard number >= current else { throw Failure.conflict }
+      guard number > current else { return false }
+
+      do {
+        for movement in try context.fetch(FetchDescriptor<LocalMovement>()) {
+          context.delete(movement)
+        }
+        for goal in try context.fetch(FetchDescriptor<LocalSavingsGoal>()) {
+          context.delete(goal)
+        }
+        if let previous {
+          previous.number = number
+        } else {
+          context.insert(LocalLedgerGeneration(number: number))
+        }
+        try context.save()
+        return true
+      } catch {
+        context.rollback()
+        throw error
+      }
+    }
 
     func personalHistoryForSharing() throws -> [LedgerReplicaMovement] {
       let entries = try context.fetch(

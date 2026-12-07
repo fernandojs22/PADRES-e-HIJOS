@@ -104,7 +104,7 @@
           checkingInitialAccess = true
           Task { await checkInitialAccess() }
         } else if selectedFamily != nil {
-          Task { await store.refresh() }
+          Task { await store.refresh(includingLedger: true) }
         }
       }
     }
@@ -113,23 +113,30 @@
       for family: FamilySharingStore.Membership, ledger: Result<ModelContainer, Error>
     ) -> some View {
       let role: AppRole = family.isOwner ? .administrator : .member
+      let account = store.accountLedgerKey
       return LocalMovementWorkspaceView(
         role: role, onExit: requestExit,
-        profile: {
+        profile: { settings in
           AnyView(
             ProfileExampleView(
               role: role,
               familyManagement: {
                 AnyView(FamilyProfileView(store: store, membership: family, onExit: requestExit))
               },
-              onExit: requestExit))
+              sessionSettings: settings, onExit: requestExit))
         },
         familyStore: ledger,
+        family: family, store: store,
         canAccess: {
-          !store.isBusy && selectedFamily == family && store.memberships.contains(family)
+          !store.isBusy && !store.ledgerAccessNeedsCheck && store.accountLedgerKey == account
+            && selectedFamily == family && store.memberships.contains(family)
         },
         canDisplay: {
-          selectedFamily == family && (store.isBusy || store.memberships.contains(family))
+          store.accountLedgerKey == account && selectedFamily == family
+            && store.memberships.contains(family)
+        },
+        isSelected: {
+          store.accountLedgerKey == account && selectedFamily == family
         })
     }
 
@@ -354,11 +361,6 @@
           Section("Verificación de permisos") {
             NavigationLink("Prueba de gastos") {
               ExpenseSharingTrialView(store: store, family: membership)
-            }
-            if membership.isOwner {
-              FamilyNotificationPermissionButton {
-                Task { await store.refresh() }
-              }
             }
           }
         }

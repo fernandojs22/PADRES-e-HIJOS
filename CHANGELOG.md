@@ -2,6 +2,23 @@
 
 ## Sin publicar
 
+- En Debug, un fallo de red de CloudKit permite revalidar la familia
+  desde Sincronización y reintenta los gastos pendientes con su mismo ID.
+
+- En Debug, Sincronización y el permiso de banners están en Mi perfil.
+- Las señales silenciosas de CloudKit pueden comprobar el historial de la
+  sesión cargada. Inicio conserva los datos durante las consultas rutinarias.
+
+- Meta y gasto manual del miembro usan solicitudes separadas en el
+  buzón. El gasto confirmado conserva el mismo ID en los dos iPhone.
+- Una meta completada por el miembro se confirma junto con su gasto en
+  el iPhone del administrador.
+- El administrador recibe por el buzón privado las metas nuevas creadas
+  por el miembro de la alcancía vinculada.
+- Las metas de la alcancía de Xavier creadas por el administrador se
+  replican al iPhone vinculado junto con los movimientos confirmados.
+- Concluido el módulo 5 para metas locales en Debug. Iniciada la prueba del
+  módulo 6 con réplica privada del historial de una alcancía personal.
 - Inicio de cada rol confirmado incluye un acceso a sus metas. Ver
   demostración vuelve a usar únicamente datos de ejemplo.
 - Completar una meta requiere saldo suficiente y guarda un gasto con su

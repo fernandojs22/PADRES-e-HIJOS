@@ -244,7 +244,11 @@ validar entre dos iPhone que el depósito se refleja en el saldo del miembro
 y que su gasto confirmado aparece en el historial del administrador.
 Ver el [resultado de aceptación](README.md#resultado-de-aceptación-del-módulo-4).
 
-### Módulo 5: metas locales en Debug
+### Módulo 5 concluido para pruebas locales en Debug
+
+El creador confirmó la aceptación del módulo 5 en las pantallas de los
+roles confirmados. La sincronización entre dos cuentas y sus avisos
+remotos quedan en el módulo 6.
 
 Las vistas aprobadas del Inicio de cada familia confirmada guardan metas
 en el mismo almacén local que el libro mayor. El administrador abre la
@@ -274,6 +278,85 @@ reducir su objetivo. Los avisos locales de saldo suficiente y de completar
 como miembro son independientes y se deduplican por meta y evento. La
 sincronización de metas entre cuentas y sus avisos remotos van al módulo 6.
 Consultar las [pruebas del módulo 5](README.md#prueba-local-de-metas).
+
+### Módulo 6 en curso
+
+La primera prueba usa la alcancía personal de Xavier y una cuenta de
+miembro confirmada. El administrador vincula explícitamente esa cuenta
+desde **Mi perfil > Sincronización**. Publicar únicamente los movimientos
+y las metas del administrador para esa alcancía en la zona privada de historial
+compartida en solo lectura con ese miembro. Verificar familia activa,
+cuenta, destinatario y permiso de la zona antes de cada intercambio.
+Las invitaciones conservan el recorrido de un solo enlace.
+Solo el administrador comprueba la lista completa de la zona. El miembro
+valida su permiso de solo lectura tras comprobar que su cuenta coincide
+con el destino vinculado. Recuperar su acceso con el enlace ya preparado.
+Mostrar por separado el permiso pendiente y el historial aún no publicado.
+El creador confirmó en el XS Max que, tras recuperar el acceso, se
+importó el depósito publicado desde el iPhone administrador y subió el
+saldo del miembro.
+
+El identificador del movimiento se conserva al importarlo y el saldo
+se calcula desde el historial local. Rechazar una copia que altere u
+omita movimientos ya confirmados o deje saldo negativo. Reintentar sin
+duplicar y mostrar el estado pendiente si CloudKit o el historial local
+requieren revisión. Esta prueba usa un solo iPhone administrador como
+origen. Las metas del administrador se sincronizan por identificador y
+versión en la misma operación que sus movimientos. Una finalización
+confirmada del administrador se importa junto con su gasto. Conservar
+las ediciones locales del miembro en metas activas sin reemplazarlas por
+otra edición remota. Al concluir la importación, actualizar la lista
+desde SwiftData y mostrar las cantidades publicadas y recibidas en cada
+rol. El creador confirmó que la meta existente de Xavier apareció en el
+XS Max.
+
+Enviar por el buzón privado las metas nuevas que el miembro creó en su
+alcancía personal, incluidas las guardadas antes de actualizar. Validar
+la familia, el creador y el último autor que devuelve CloudKit. Aceptar
+solo creaciones, conservando el identificador y su alcancía. La
+publicación del administrador confirma la meta al miembro sin crear una
+copia adicional. Procesar el buzón antes del historial y conservar las
+metas importadas si la publicación posterior queda pendiente.
+Mantener las ediciones posteriores del miembro en su dispositivo hasta
+integrar su reconciliación. Enviar los gastos manuales y la finalización
+de metas con su gasto asociado por el buzón. Confirmar la finalización
+y su gasto en una transacción cuando coincidan la meta, el importe y
+el saldo disponible. El administrador
+confirma los gastos cuyo saldo y autoría se validen. Cuando el miembro
+importa el historial confirmado, reconoce los gastos propios por UUID
+sin descontarlos de nuevo. Las demás alcancías siguen pendientes.
+El administrador exige la autoría de CloudKit para importar una
+solicitud. Usar registros separados por tipo y UUID en el buzón
+autorizado, conservando el historial de solo lectura. Rechazar una
+identidad que no corresponda. Mostrar saldo del historial en iCloud y
+gastos solo locales para explicar las diferencias entre dispositivos.
+En la prueba física del 7 de diciembre de 2026, el creador confirmó
+que ambos saldos coincidieron después de sincronizar la finalización
+de Too. En el 15 Pro Max se observaron $138 disponibles y el débito
+de $10.
+Mantener **Sincronización** como diagnóstico temporal en **Mi perfil**.
+Inicio conserva los datos visibles durante una comprobación rutinaria
+y aplica los cambios guardados. Mantener **Comprobar ahora** para la
+prueba y reservar el panel detallado para Debug.
+
+Una señal silenciosa de CloudKit validada consulta el buzón y el historial
+de la sesión confirmada si su espacio está cargado. Al abrir la app, volver
+a comprobarlos. Preparar los avisos si iOS permite ejecutar la consulta
+en segundo plano. Avisar al administrador después de confirmar un gasto
+del miembro. Avisar al miembro del depósito guardado, su primer saldo
+suficiente y la meta que completó. Deduplicar por identificador y evento.
+Mantener los títulos genéricos y gestionar el permiso en **Mi perfil**.
+Medir la latencia y los banners con dos iPhone. Consultar la
+[guía de metas sincronizadas del README][sync-goals].
+
+Si una consulta de acceso falla temporalmente por red, conservar la última
+lectura de la familia en esa sesión confirmada y volver a validar los
+permisos antes de escribir o sincronizar. Una revocación confirmada o un
+cambio de cuenta invalidan esa lectura. Guardar el gasto con el mismo
+identificador durante los reintentos, verificar que solo exista una vez
+en ambos historiales y preparar el aviso después de confirmarlo.
+
+[sync-goals]: README.md#sincronizar-las-metas-de-la-alcancía-vinculada
 
 ### Cierre de una familia
 

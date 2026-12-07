@@ -70,6 +70,7 @@
     private static let recordName = "Family"
     private static let recordType = "FamilySharingTrial"
     private static let deferredExpenseField = "deferredExpenseParticipant"
+    private static let ledgerRecipientField = "personalHistoryRecipient"
 
     @ObservationIgnored lazy var container = CKContainer(
       identifier: "iCloud.do.fernandojs.cofredesuenos.pruebas")
@@ -78,6 +79,7 @@
     private(set) var ownFamilyIsArchived = false
     private(set) var closingFamilyID: UUID?
     private(set) var isBusy = false
+    private(set) var ledgerAccessNeedsCheck = false
     private(set) var status = "Acceso sin comprobar."
     private(set) var share: CKShare?
     private var confirmedInvitation: ConfirmedInvitation?
@@ -92,7 +94,18 @@
     private var subscriptionsReady = false
     var invitation: Invitation?
 
+    @ObservationIgnored private var ledgerObserver: (id: UUID, refresh: () async -> Bool)?
+    private var remoteRefreshNeeded = false
+
     private init() {}
+
+    func observeLedgerChanges(id: UUID, refresh: @escaping () async -> Bool) {
+      ledgerObserver = (id, refresh)
+    }
+
+    func stopObservingLedgerChanges(id: UUID) {
+      if ledgerObserver?.id == id { ledgerObserver = nil }
+    }
 
     func receive(_ metadata: CKShare.Metadata) {
       guard invitation?.metadata.share.recordID != metadata.share.recordID else { return }
@@ -101,14 +114,16 @@
       invitation = Invitation(metadata: metadata)
     }
 
-    func refresh() async {
+    func refresh(includingLedger: Bool = false) async {
       guard !isBusy else {
         refreshNeeded = true
+        remoteRefreshNeeded = remoteRefreshNeeded || includingLedger
         return
       }
-      await perform {
+      let verified = await perform(keepingMembershipsWhileChecking: true) {
         try await self.loadMemberships()
       }
+      if verified && includingLedger { _ = await ledgerObserver?.refresh() }
     }
 
     func registerBackgroundUpdates() async {
@@ -128,13 +143,17 @@
     func refreshFromRemoteNotification(containerID: String) async -> UIBackgroundFetchResult {
       guard containerID == container.containerIdentifier else { return .noData }
       guard !isBusy else {
-        refreshNeeded = true
+        remoteRefreshNeeded = true
         return .noData
       }
       let previous = (memberships, invitationSummary, deferredExpensePending, memberExpensePending)
-      guard await perform({ try await self.loadMemberships() }) else { return .failed }
+      let verified = await perform(keepingMembershipsWhileChecking: true) {
+        try await self.loadMemberships()
+      }
+      guard verified else { return .failed }
+      let ledgerChanged = await ledgerObserver?.refresh() ?? false
       let current = (memberships, invitationSummary, deferredExpensePending, memberExpensePending)
-      return previous == current ? .noData : .newData
+      return previous != current || ledgerChanged ? .newData : .noData
     }
 
     func confirmedMembership(for invitation: Invitation) -> Membership? {
@@ -294,6 +313,67 @@
         if try await readSharedMembership(shareID: shareID)?.familyID == familyID { return }
       }
       throw ExpenseSharingTrial.Failure.memberUnavailable
+    }
+
+    func linkPersonalHistory(to member: ConfirmedMember, in family: Membership) async throws {
+      let database = container.privateCloudDatabase
+      let recipient = Self.expenseTrialRecipientKey(member.id, familyID: family.familyID)
+      let existing = try await readOwnedFamily(family, in: database)
+      if let linked = existing[Self.ledgerRecipientField] as? String, linked != recipient {
+        throw FamilyLedgerSync.Failure.alreadyLinked
+      }
+      try await ExpenseSharingTrial.prepareAccess(for: member.id, in: family, store: self)
+      let record = try await readOwnedFamily(family, in: database)
+      if let linked = record[Self.ledgerRecipientField] as? String, linked != recipient {
+        throw FamilyLedgerSync.Failure.alreadyLinked
+      }
+      record[Self.ledgerRecipientField] = recipient
+      _ = try await database.save(record)
+    }
+
+    func personalSyncScope(
+      for family: Membership, channel: ExpenseSharingTrial
+    ) async throws -> FamilyLedgerSync.Scope? {
+      let account = try await container.userRecordID()
+      let database = family.isOwner ? container.privateCloudDatabase : container.sharedCloudDatabase
+      let record: CKRecord
+      if family.isOwner {
+        record = try await readOwnedFamily(family, in: database)
+      } else {
+        let shareID = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: family.id)
+        guard try await readSharedMembership(shareID: shareID) == family else {
+          throw Failure.invitationUnavailable
+        }
+        record = try await database.record(for: recordID(in: family.id))
+        guard try activeMembership(from: record, isOwner: false) == family else {
+          throw Failure.invitationUnavailable
+        }
+      }
+      guard let key = record[Self.ledgerRecipientField] as? String else { return nil }
+      let member: CKRecord.ID
+      if family.isOwner {
+        let members = try await confirmedMembers(in: family)
+        guard let confirmed = members.first(where: {
+          Self.expenseTrialRecipientKey($0.id, familyID: family.familyID) == key
+        }) else { throw ExpenseSharingTrial.Failure.memberUnavailable }
+        member = confirmed.id
+      } else {
+        guard key == Self.expenseTrialRecipientKey(account, familyID: family.familyID)
+        else { return nil }
+        member = account
+      }
+      let zone: CKRecordZone.ID
+      do {
+        zone = try await channel.authorizedZone(
+          in: database, family: family, member: member)
+      } catch ExpenseSharingTrial.Failure.missingAccess where !family.isOwner {
+        try await channel.recoverAccess(for: family, in: self)
+        zone = try await channel.authorizedZone(
+          in: database, family: family, member: member)
+      }
+      guard try await container.userRecordID() == account else { throw Failure.accountChanged }
+      return FamilyLedgerSync.Scope(
+        database: database, zone: zone, familyID: family.familyID, member: member)
     }
 
     func verifyExpenseTrialRecipient(
@@ -543,6 +623,7 @@
         record["archived"] = true
         record["closing"] = false
         record["expenseTrialRecipient"] = nil
+        record[Self.ledgerRecipientField] = nil
         record[Self.deferredExpenseField] = nil
         for trial in ExpenseSharingTrial.allCases { record[trial.invitationField] = nil }
         let ids = share.map { [$0.recordID] } ?? []
@@ -642,6 +723,7 @@
 
     func invalidateAccount() {
       accountRevision += 1
+      ledgerAccessNeedsCheck = false
       accountLedgerKey = nil
       subscriptionsReady = false
       memberships = []
@@ -657,14 +739,20 @@
     }
 
     @discardableResult
-    private func perform(_ operation: () async throws -> Void) async -> Bool {
+    private func perform(
+      keepingMembershipsWhileChecking: Bool = false, _ operation: () async throws -> Void
+    ) async -> Bool {
       guard !isBusy else { return false }
       isBusy = true
       let revision = accountRevision
-      memberships = []
-      invitationSummary = nil
+      if !keepingMembershipsWhileChecking {
+        ledgerAccessNeedsCheck = false
+        memberships = []
+        invitationSummary = nil
+      }
       status = "Esperando confirmación de iCloud…"
       var succeeded = false
+      let previousMemberships = memberships
       do {
         diagnosticStep = "Comprobar disponibilidad"
         guard try await container.accountStatus() == .available else {
@@ -682,18 +770,30 @@
         }
         accountLedgerKey = SHA256.hash(data: Data(account.recordName.utf8))
           .map { String(format: "%02x", $0) }.joined()
+        ledgerAccessNeedsCheck = false
         succeeded = true
       } catch {
-        memberships = []
-        share = nil
-        invitationSummary = nil
-        confirmedInvitation = nil
+        let keepAccessForRetry = keepingMembershipsWhileChecking && revision == accountRevision
+          && accountLedgerKey != nil && FamilyLedgerSync.isConnectionError(error)
+        ledgerAccessNeedsCheck = keepAccessForRetry
+        if keepAccessForRetry {
+          memberships = previousMemberships
+        } else {
+          memberships = []
+          share = nil
+          invitationSummary = nil
+          confirmedInvitation = nil
+        }
         status = message(for: error)
       }
       isBusy = false
-      if refreshNeeded {
+      if remoteRefreshNeeded {
+        remoteRefreshNeeded = false
         refreshNeeded = false
-        await refresh()
+        Task { await refresh(includingLedger: true) }
+      } else if refreshNeeded {
+        refreshNeeded = false
+        Task { await refresh() }
       }
       return succeeded && revision == accountRevision
     }

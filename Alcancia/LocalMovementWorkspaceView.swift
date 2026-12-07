@@ -6,16 +6,20 @@
   struct LocalMovementWorkspaceView: View {
     let role: AppRole
     let onExit: () -> Void
-    let profile: () -> AnyView
+    let profile: (@escaping () -> AnyView) -> AnyView
     let familyStore: Result<ModelContainer, Error>
+    let family: FamilySharingStore.Membership
+    let store: FamilySharingStore
     let canAccess: () -> Bool
     let canDisplay: () -> Bool
+    let isSelected: () -> Bool
 
     var body: some View {
       switch familyStore {
       case .success(let container):
         LocalMovementWorkspaceContent(
-          role: role, onExit: onExit, profile: profile, canAccess: canAccess, canDisplay: canDisplay)
+          role: role, onExit: onExit, profile: profile, family: family, store: store,
+          canAccess: canAccess, canDisplay: canDisplay, isSelected: isSelected)
           .modelContainer(container)
       case .failure:
         ContentUnavailableView {
@@ -36,16 +40,19 @@
     @State private var snapshot = MovementWorkspace.Snapshot()
     @Query(sort: \LocalSavingsGoal.createdAt, order: .reverse) private var goals: [LocalSavingsGoal]
     @State private var goalSnapshot = SavingsGoalWorkspace.Snapshot()
+    @State private var sync = FamilyLedgerSync()
+    @State private var remoteObserverID = UUID()
     let role: AppRole
     let onExit: () -> Void
-    let profile: (() -> AnyView)?
+    let profile: (@escaping () -> AnyView) -> AnyView
+    let family: FamilySharingStore.Membership
+    let store: FamilySharingStore
     let canAccess: () -> Bool
     let canDisplay: () -> Bool
+    let isSelected: () -> Bool
 
     private var workspace: MovementWorkspace {
-      MovementWorkspace(snapshot: snapshot, save: save, correct: correct) {
-        Task { await deliverNotifications() }
-      }
+      MovementWorkspace(snapshot: snapshot, save: save, correct: correct)
     }
 
     private var goalWorkspace: SavingsGoalWorkspace {
@@ -56,77 +63,113 @@
             throw LocalSavingsGoals.Failure.notAllowed
           }
           try authorizedGoals().create(id: id, bank: bank, draft: draft)
-          updateGoals()
+          notifyLocalGoalEvents()
+          if bank == .personal { Task { await synchronize() } }
         },
         update: { id, draft in
           try authorizedGoals().update(id: id, draft: draft)
-          updateGoals()
+          notifyLocalGoalEvents()
+          Task { await synchronize() }
         },
         complete: { id in
           try authorizedGoals().complete(id: id)
-          updateGoals()
+          notifyLocalGoalEvents()
+          Task { await synchronize() }
         })
     }
 
-    private struct GoalNotice: Hashable {
-      let id: UUID
-      let event: FamilySystemNotifications.Event
-    }
-
-    private var goalNotices: [GoalNotice] {
-      guard role == .member else { return [] }
-      return goals.reversed().filter { $0.bank == .personal }.flatMap { goal in
-        var events: [GoalNotice] = []
-        if goal.firstReachedAt != nil {
-          events.append(GoalNotice(id: goal.id, event: .goalReached))
-        }
-        if goal.completedByMember { events.append(GoalNotice(id: goal.id, event: .goalCompleted)) }
-        return events
-      }
-    }
-
     private var visibleGoals: [SavingsGoal] {
+      presentGoals(goals, movements: records)
+    }
+
+    private func presentGoals(_ goals: [LocalSavingsGoal], movements: [LocalMovement])
+      -> [SavingsGoal]
+    {
       guard canDisplay() else { return [] }
       return goals.compactMap { goal in
         guard let bank = goal.bank, LocalSavingsGoals.canRead(bank, as: role) else { return nil }
-        let available = LocalMovementLedger.balance(records, in: bank)
+        let available = LocalMovementLedger.balance(movements, in: bank)
         return SavingsGoal(
           id: goal.id, bankName: goal.bankName, name: goal.name, available: available,
           target: goal.target, targetDate: goal.targetDate, completed: goal.completedAt != nil)
       }
     }
 
-    private var notificationIDs: [UUID] {
-      records.filter { entry in
-        if role == .administrator {
-          return entry.kind == .expense && entry.fromMember
-        }
-        return entry.kind == .deposit && (entry.bank == .personal || entry.bank == .shared)
-      }.map(\.id)
-    }
-
     var body: some View {
-      HomeView(role: role, onExit: onExit, profile: profile)
+      HomeView(role: role, onExit: onExit, profile: { profile(sessionSettings) })
         .environment(\.movementWorkspace, workspace)
         .environment(\.savingsGoalWorkspace, goalWorkspace)
         .onChange(of: visibleGoals, initial: true) { _, updated in
-          goalSnapshot.goals = updated
+          if updated != goalSnapshot.goals { goalSnapshot.goals = updated }
         }
-        .task(id: goalNotices) { await deliverGoalNotifications() }
         .onChange(of: records.map(\.id), initial: true) { _, _ in
-          updateSnapshot()
+          updateSnapshot(records)
         }
         .onChange(of: canDisplay()) { _, _ in
-          updateSnapshot()
+          updateSnapshot(records)
         }
-        .task(id: notificationIDs) { await deliverNotifications() }
-        .onChange(of: scenePhase) { _, phase in
-          if phase == .active { Task { await deliverNotifications() } }
+        .onAppear {
+          store.observeLedgerChanges(id: remoteObserverID) { await synchronize() }
+        }
+        .onDisappear {
+          store.stopObservingLedgerChanges(id: remoteObserverID)
+        }
+        .task(id: scenePhase) {
+          guard scenePhase == .active else { return }
+          await deliverNotifications()
+          while !Task.isCancelled {
+            await synchronize()
+            try? await Task.sleep(for: .seconds(30))
+          }
         }
     }
 
-    private func updateGoals() {
-      goalSnapshot.goals = visibleGoals
+    private func sessionSettings() -> AnyView {
+      AnyView(Section("Preferencias") {
+        FamilyNotificationPermissionButton {
+          Task {
+            await deliverNotifications()
+            if family.isOwner { await store.refresh() }
+          }
+        }
+        NavigationLink {
+          FamilyLedgerSyncView(
+            sync: sync, family: family, store: store, refresh: { await synchronize(manual: true) },
+            link: { member in
+              if await sync.link(member, family: family, store: store, canAccess: canAccess) {
+                await synchronize(manual: true)
+              }
+            })
+        } label: {
+          Label("Sincronización", systemImage: "icloud")
+        }
+      })
+    }
+
+    @discardableResult
+    private func synchronize(manual: Bool = false) async -> Bool {
+      let previousEntries = snapshot.entries
+      let previousGoals = goalSnapshot.goals
+      let previousSpending = sync.memberLocalSpending
+      await sync.synchronize(
+        family: family, store: store, context: context, manual: manual, isSelected: isSelected)
+      if canDisplay(),
+        let storedGoals = try? context.fetch(
+          FetchDescriptor<LocalSavingsGoal>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])),
+        let storedMovements = try? context.fetch(
+          FetchDescriptor<LocalMovement>(sortBy: [SortDescriptor(\.recordedAt, order: .reverse)]))
+      {
+        updateSnapshot(storedMovements)
+        let updated = presentGoals(storedGoals, movements: storedMovements)
+        if updated != goalSnapshot.goals { goalSnapshot.goals = updated }
+      }
+      let notified = await deliverNotifications()
+      return notified || previousEntries != snapshot.entries || previousGoals != goalSnapshot.goals
+        || previousSpending != sync.memberLocalSpending
+    }
+
+    private func notifyLocalGoalEvents() {
+      Task { await deliverNotifications() }
     }
 
     private func authorizedGoals() throws -> LocalSavingsGoals {
@@ -134,8 +177,9 @@
       return LocalSavingsGoals(context: context, role: role)
     }
 
-    private func updateSnapshot() {
-      snapshot.entries = canDisplay() ? records.compactMap(present) : []
+    private func updateSnapshot(_ movements: [LocalMovement]) {
+      let entries = canDisplay() ? movements.compactMap(present) : []
+      if entries != snapshot.entries { snapshot.entries = entries }
     }
 
     private func present(_ entry: LocalMovement) -> MovementWorkspace.Entry? {
@@ -159,6 +203,11 @@
       try LocalMovementLedger(context: context).record(
         id: id, bank: bank, kind: kind == .deposit ? .deposit : .expense,
         unsignedMinorUnits: minorUnits, concept: concept, role: role, date: date)
+      if bank == .personal {
+        Task { await synchronize() }
+      } else {
+        Task { await deliverNotifications() }
+      }
     }
 
     private func correct(_ id: UUID) throws {
@@ -166,26 +215,49 @@
       guard let record = records.first(where: { $0.id == id })
       else { throw LocalMovementLedger.Failure.invalidMovement }
       try LocalMovementLedger(context: context).correct(record, role: role)
+      if family.isOwner && record.bank == .personal { Task { await synchronize() } }
     }
 
-    private func deliverNotifications() async {
-      guard scenePhase == .active, canAccess() else { return }
-      let event: FamilySystemNotifications.Event =
-        role == .administrator ? .memberExpense : .depositReceived
-      for id in notificationIDs.reversed() {
-        guard await FamilySystemNotifications.shared.schedule(event, id: id.uuidString)
-        else { return }
+    @discardableResult
+    private func deliverNotifications() async -> Bool {
+      guard canAccess(), await FamilySystemNotifications.shared.hasAlertPermission(), canAccess()
+      else { return false }
+      let movements = (try? context.fetch(
+        FetchDescriptor<LocalMovement>(sortBy: [SortDescriptor(\.recordedAt)]))) ?? []
+      let goals = (try? context.fetch(
+        FetchDescriptor<LocalSavingsGoal>(sortBy: [SortDescriptor(\.createdAt)]))) ?? []
+      var delivered = false
+      let notifications = FamilySystemNotifications.shared
+      for entry in movements {
+        guard canAccess() else { return delivered }
+        if role == .administrator && entry.kind == .expense && entry.fromMember {
+          let posted = await notifications.schedule(
+            .memberExpense, id: entry.id.uuidString, reportExisting: false, canDeliver: canAccess)
+          delivered = delivered || posted
+        } else if role == .member && entry.kind == .deposit
+          && (entry.bank == .personal || entry.bank == .shared)
+        {
+          let posted = await notifications.schedule(
+            .depositReceived, id: entry.id.uuidString, reportExisting: false, canDeliver: canAccess)
+          delivered = delivered || posted
+        }
       }
-      await deliverGoalNotifications()
-    }
-
-    private func deliverGoalNotifications() async {
-      guard scenePhase == .active, canAccess() else { return }
-      for notice in goalNotices {
-        guard canAccess(), await FamilySystemNotifications.shared.schedule(
-          notice.event, id: notice.id.uuidString)
-        else { return }
+      if role == .member {
+        for goal in goals where goal.bank == .personal {
+          guard canAccess() else { return delivered }
+          if goal.firstReachedAt != nil {
+            let posted = await notifications.schedule(
+              .goalReached, id: goal.id.uuidString, reportExisting: false, canDeliver: canAccess)
+            delivered = delivered || posted
+          }
+          if goal.completedByMember && canAccess() {
+            let posted = await notifications.schedule(
+              .goalCompleted, id: goal.id.uuidString, reportExisting: false, canDeliver: canAccess)
+            delivered = delivered || posted
+          }
+        }
       }
+      return delivered
     }
   }
 #endif

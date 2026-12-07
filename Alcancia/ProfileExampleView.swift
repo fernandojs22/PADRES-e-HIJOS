@@ -3,17 +3,22 @@ import SwiftUI
 struct ProfileExampleView: View {
   let role: AppRole
   let onExit: () -> Void
-  var familyManagement: (() -> AnyView)?
+  let familyManagement: (() -> AnyView)?
+  let sessionSettings: (() -> AnyView)?
   @Environment(\.dismiss) private var dismiss
   @State private var name: String
   @State private var showingSaved = false
   @State private var showingExit = false
   @State private var showingPhotoOptions = false
 
-  init(role: AppRole, familyManagement: (() -> AnyView)? = nil, onExit: @escaping () -> Void) {
+  init(
+    role: AppRole, familyManagement: (() -> AnyView)? = nil,
+    sessionSettings: (() -> AnyView)? = nil, onExit: @escaping () -> Void
+  ) {
     self.role = role
     self.onExit = onExit
     self.familyManagement = familyManagement
+    self.sessionSettings = sessionSettings
     _name = State(initialValue: role == .administrator ? "Fernando" : "Xavier")
   }
 
@@ -50,6 +55,7 @@ struct ProfileExampleView: View {
           Text("Vuelve a comprobar el acceso para elegir una familia.")
         }
       }
+      if let sessionSettings { sessionSettings() }
       Section {
         TextField("Nombre visible", text: $name)
           .textInputAutocapitalization(.words)

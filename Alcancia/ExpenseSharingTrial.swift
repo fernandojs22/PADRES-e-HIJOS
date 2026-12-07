@@ -222,6 +222,46 @@
       return guest.userIdentity.userRecordID
     }
 
+    func authorizedZone(
+      in database: CKDatabase, family: FamilySharingStore.Membership, member: CKRecord.ID
+    ) async throws -> CKRecordZone.ID {
+      let zoneName = self.zoneName(for: family.familyID)
+      let zone = family.isOwner
+        ? CKRecordZone.ID(zoneName: zoneName)
+        : CKRecordZone.ID(zoneName: zoneName, ownerName: family.id.ownerName)
+      guard family.isOwner else {
+        guard try await hasAcceptedAccess(zone, in: database) else {
+          throw Failure.missingAccess
+        }
+        return zone
+      }
+      guard let share = try await existingShare(zone: zone, in: database),
+        share.currentUserParticipant?.role == .owner,
+        activeGuest(in: share) == member,
+        share.participants.allSatisfy({
+          $0.role == .owner || $0.acceptanceStatus == .removed
+            || ($0.role == .privateUser && $0.userIdentity.userRecordID == member)
+        })
+      else { throw Failure.memberUnavailable }
+      return zone
+    }
+
+    @MainActor
+    func recoverAccess(
+      for family: FamilySharingStore.Membership, in store: FamilySharingStore
+    ) async throws {
+      guard !family.isOwner, let url = try await store.expenseTrialLinks(in: family)[self]
+      else { throw Failure.missingAccess }
+      let container = store.container
+      let result = try await container.shareMetadatas(for: [url])
+      guard let metadata = try result[url]?.get(),
+        matches(metadata, in: container),
+        metadata.share.recordID.zoneID.zoneName == zoneName(for: family.familyID),
+        metadata.share.recordID.zoneID.ownerName == family.id.ownerName
+      else { throw Failure.invalidTrial }
+      try await accept(metadata, in: store)
+    }
+
     @MainActor
     func accept(_ metadata: CKShare.Metadata, in store: FamilySharingStore) async throws {
       let container = store.container

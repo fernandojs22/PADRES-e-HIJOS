@@ -344,10 +344,9 @@ y los movimientos recientes se leen de una base SQLite de prueba local,
 separada por cuenta de iCloud y familia. Cerrar sesión conserva esa base.
 En **Vacaciones**, el miembro solo puede consultar.
 
-Para probar sin iCloud, **Ver demostración** conserva una base independiente
-con los dos roles ficticios. Permite cambiar de rol en el mismo simulador
-y observar un depósito, un gasto y sus banners locales. Los movimientos de
-esa demostración y los de las familias confirmadas se mantienen separados.
+**Ver demostración** presenta pantallas y datos de ejemplo. Las operaciones
+persistentes y los avisos del sistema se prueban entrando a una familia
+confirmada y usando el **Inicio** del rol.
 
 El saldo se deriva del libro mayor. Los débitos y las correcciones se
 rechazan si dejarían saldo negativo. El administrador corrige mediante
@@ -358,9 +357,10 @@ Para repetir las comprobaciones de persistencia, saldo y avisos en la Mac,
 ejecuta desde la raíz del proyecto:
 
 ```sh
-swiftc -D DEBUG Alcancia/LocalMovementLedger.swift \
-  Alcancia/MemberAcceptanceNotices.swift Pruebas/LocalMovementLedgerChecks.swift \
-  -o /tmp/cofre-movements-check && /tmp/cofre-movements-check
+swiftc -D DEBUG Alcancia/LocalMovementLedger.swift Alcancia/LocalSavingsGoals.swift \
+  Alcancia/SavingsGoal.swift Alcancia/MemberAcceptanceNotices.swift \
+  Pruebas/LocalMovementLedgerChecks.swift -o /tmp/cofre-movements-check \
+  && /tmp/cofre-movements-check
 ```
 
 ### PIN para cerrar la sesión de un miembro
@@ -417,6 +417,49 @@ en el saldo y el historial del miembro autorizado, que este puede registrar
 un gasto con ese saldo y que el movimiento se refleja en el historial del
 administrador una vez confirmado, sin duplicados.
 
+### Prueba local de metas
+
+1. En la app Debug inicia con una familia confirmada. Desde **Bienvenida**,
+   usa **Recuperar acceso > Comprobar mi acceso** si aún no entraste. En el
+   **Inicio** del administrador, toca **Ver metas de ahorro**. Desde el
+   **Inicio** del miembro, toca **Ver mis metas** o abre una tarjeta en
+   **Mi meta**. Los accesos de lista abren la misma pestaña **Metas**.
+   Crea una meta con importe y fecha.
+2. Abre **Ver cuánto ahorrar** y revisa el plan. Edita el importe o la fecha
+   y confirma que se actualice. Quita la fecha y comprueba que la pantalla
+   pida elegir una para calcular el plan.
+3. En el iPhone del administrador, elige una alcancía sin saldo. Crea una
+   meta de **$20** y comprueba que el botón de completarla esté desactivado.
+   Deposita **$30** en esa alcancía. Al confirmar la meta, verifica que
+   quede **$10**, que aparezca en **Completadas** y que el historial muestre
+   un solo gasto de **$20** con el concepto **Meta completada: [nombre]**.
+4. En el iPhone del miembro, mira su propia alcancía. Si aún no tiene saldo
+   local suficiente, el botón debe quedar desactivado. En una alcancía
+   compartida puede consultar las metas que ya estén disponibles en su
+   almacenamiento local. Los depósitos y las metas del otro iPhone se
+   reflejarán cuando se implemente la sincronización del módulo 6.
+
+Para comprobar los eventos de metas sin cuentas de iCloud, ejecuta las
+pruebas locales indicadas en la sección de movimientos. La demostración
+visual permanece disponible para recorrer las vistas con datos de ejemplo.
+
+El almacenamiento local agrega `LocalSavingsGoal` al esquema SwiftData.
+El saldo sigue derivándose de `LocalMovement`. El primer alcance se guarda
+en la misma transacción que el movimiento que lo hace posible. La app usa
+el identificador de la meta y el tipo de evento para deduplicar los banners.
+Completar usa el identificador de la meta también para el gasto y guarda
+ambos cambios en una sola transacción. Si el saldo ya no alcanza, se
+rechaza la operación. Las metas completadas antes de esta regla conservan
+su estado y el historial existente.
+Las metas funcionales se guardan por cuenta y familia confirmada.
+En el módulo 6 se sincronizarán metas y saldos entre
+iPhone y se verificará la entrega remota de avisos.
+
+La verificación local conservó un movimiento creado con el esquema anterior
+y recuperó la meta al reabrir la base. Con las alertas autorizadas, iOS
+entregó los dos avisos del simulador. Al repetir la programación con los
+mismos identificadores, quedaron dos notificaciones en total.
+
 ### Banners del sistema y sincronización
 
 - En el inicio del rol de demostración o **Mi familia**, usa **Activar
@@ -425,12 +468,12 @@ administrador una vez confirmado, sin duplicados.
 - **Miembro incorporado.** Una consulta de CloudKit que detecta una aceptación
   nueva programa una notificación local en el dispositivo del administrador.
   La primera consulta establece la referencia local.
-- **Gasto y depósito.** En la prueba del módulo 4, cambia al rol destinatario
-  en el simulador para que la app programe el banner correspondiente. El
-  administrador recibe los gastos del miembro y el miembro recibe los
+- **Gasto y depósito.** En las pruebas locales con datos preparados, el
+  administrador recibe el aviso por gastos del miembro y el miembro por
   depósitos. La entrega entre dispositivos depende del módulo 6.
-- **Metas.** En el módulo 5 se incorporarán avisos al alcanzar el importe
-  objetivo y al marcar una meta como completada.
+- **Metas.** En Debug se programan avisos locales separados cuando el saldo
+  de la alcancía propia alcanza por primera vez una meta y cuando el miembro
+  la completa. Los banners usan textos genéricos sin nombre ni importe.
 - **Entrega remota.** Debug ya registra suscripciones de base privada y
   compartida para despertar la app ante cambios en CloudKit. El módulo 6
   sincronizará los movimientos del libro mayor y verificará los avisos entre

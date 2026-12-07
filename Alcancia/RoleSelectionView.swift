@@ -49,7 +49,7 @@ struct RoleSelectionView: View {
             )
           }
 
-          Text("Vista de demostración: todavía no hay cuentas ni datos compartidos.")
+          Text("Vista de demostración con datos de ejemplo.")
             .font(.footnote)
             .foregroundStyle(.secondary)
         }
@@ -57,10 +57,10 @@ struct RoleSelectionView: View {
         .frame(maxWidth: 600, alignment: .leading)
       }
       .navigationDestination(isPresented: $showingAdministrator) {
-        home(role: .administrator) { showingAdministrator = false }
+        HomeView(role: .administrator, onExit: { showingAdministrator = false })
       }
       .navigationDestination(isPresented: $showingMember) {
-        home(role: .member) { showingMember = false }
+        HomeView(role: .member, onExit: { showingMember = false })
       }
       .navigationDestination(isPresented: $showingWelcome) {
         WelcomePreviewView(onRecoveryFinished: { showingWelcome = false })
@@ -69,14 +69,6 @@ struct RoleSelectionView: View {
       .navigationBarTitleDisplayMode(.inline)
     }
     .tint(.indigo)
-  }
-
-  private func home(role: AppRole, onExit: @escaping () -> Void) -> some View {
-    #if DEBUG
-      LocalMovementWorkspaceView(role: role, onExit: onExit)
-    #else
-      HomeView(role: role, onExit: onExit)
-    #endif
   }
 }
 

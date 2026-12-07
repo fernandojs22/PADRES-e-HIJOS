@@ -1,76 +1,33 @@
 import SwiftUI
 
 struct GoalDetailExampleView: View {
-  @State private var name: String
-  @State private var target: Int
-  @State private var date = Calendar.current.date(
-    from: DateComponents(year: 2027, month: 2, day: 8))!
+  @Environment(\.dismiss) private var dismiss
+  @Environment(\.savingsGoalWorkspace) private var workspace
+  @State private var example: SavingsGoal
   @State private var showingEdit = false
   @State private var showingConfirmation = false
-  @Environment(\.dismiss) private var dismiss
-  private let available: Int
-  private let shared: Bool
+  @State private var showingCompleted = false
+  @State private var completedExpense = ""
+  @State private var error: String?
 
-  init(goal: SavingsGoalExample = .skates) {
-    _name = State(initialValue: goal.name)
-    _target = State(initialValue: goal.target)
-    available = goal.available
-    shared = goal.shared
+  let editable: Bool
+
+  init(goal: SavingsGoal = .skates, editable: Bool = true) {
+    _example = State(initialValue: goal)
+    self.editable = editable
+  }
+
+  private var currentGoal: SavingsGoal? {
+    if let workspace { return workspace.goal(example.id) }
+    return example
   }
 
   var body: some View {
-    Form {
-      Section {
-        Label {
-          VStack(alignment: .leading, spacing: 5) {
-            HStack {
-              Text(name).font(.title2.bold())
-              if shared { SharedPiggyBankBadge() }
-            }
-            Text("Meta de ejemplo").foregroundStyle(.secondary)
-          }
-        } icon: {
-          Image(systemName: "star.fill")
-            .foregroundStyle(.orange)
-            .padding(12)
-            .background(Color.yellow.opacity(0.16), in: Circle())
-        }
-      }
-      Section("Tu progreso") {
-        LabeledContent("Objetivo", value: "$ \(target)")
-        LabeledContent("Disponible", value: "$ \(available)")
-        LabeledContent("Te falta", value: "$ \(max(0, target - available))")
-        ProgressView(value: min(Double(available) / Double(target), 1))
-          .tint(.green)
-          .accessibilityLabel("Progreso de la meta")
-        LabeledContent("Fecha deseada") {
-          Text(date, format: .dateTime.day().month(.wide).year())
-        }
-      }
-      Section {
-        Button {
-          showingEdit = true
-        } label: {
-          Label("Editar meta", systemImage: "pencil")
-            .font(.headline)
-            .frame(maxWidth: .infinity)
-        }
-        Button {
-          showingConfirmation = true
-        } label: {
-          Label("¡Logré mi meta!", systemImage: "checkmark.seal.fill")
-            .font(.headline)
-            .frame(maxWidth: .infinity)
-        }
-        .disabled(available < target)
-        if available < target {
-          Text("Podrás completar esta meta cuando el disponible alcance el objetivo.")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-        }
-        Text("Los cambios son temporales. Esta meta no reserva dinero ni modifica tu saldo.")
-          .font(.footnote)
-          .foregroundStyle(.secondary)
+    Group {
+      if let goal = currentGoal {
+        goalForm(goal)
+      } else {
+        ContentUnavailableView("Meta no disponible", systemImage: "star.slash")
       }
     }
     .scrollContentBackground(.hidden)
@@ -78,77 +35,128 @@ struct GoalDetailExampleView: View {
     .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
     .navigationTitle("Mi meta")
     .navigationBarTitleDisplayMode(.inline)
-    .alert("¡Alcanzaste tu meta!", isPresented: $showingConfirmation) {
+    .alert("¿Completaste tu meta?", isPresented: $showingConfirmation) {
       Button("Cancelar", role: .cancel) {}
-      Button("¡Logré mi meta!") { dismiss() }
+      Button("¡Logré mi meta!") { complete() }
+        .disabled(currentGoal?.canComplete != true)
     } message: {
-      Text("¡Felicidades! Completarla no descontará dinero. Es un ejemplo y no se guardará.")
+      if workspace == nil {
+        Text("Esta es una confirmación de ejemplo.")
+      } else if let goal = currentGoal {
+        let amount = MovementWorkspace.amount(goal.target)
+        Text("Se registrará un gasto de \(amount) por «\(goal.name)».")
+      }
+    }
+    .alert("¡Lograste tu meta!", isPresented: $showingCompleted) {
+      Button("Entendido") { dismiss() }
+    } message: {
+      Text(workspace == nil ? "Completaste el ejemplo." : completedExpense)
+    }
+    .alert(
+      "No pudimos completar la meta",
+      isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })
+    ) {
+      Button("Entendido", role: .cancel) {}
+    } message: {
+      Text(error ?? "")
     }
     .sheet(isPresented: $showingEdit) {
-      NavigationStack {
-        EditGoalExampleView(name: $name, target: $target, date: $date)
+      if let goal = currentGoal {
+        NavigationStack {
+          CreateGoalExampleView(editing: goal) { draft in
+            example = SavingsGoal(
+              id: goal.id, bankName: goal.bankName, name: draft.name, available: goal.available,
+              target: draft.target, targetDate: draft.targetDate)
+          }
+          .environment(\.savingsGoalWorkspace, workspace)
+        }
       }
     }
   }
-}
 
-private struct EditGoalExampleView: View {
-  @Binding var name: String
-  @Binding var target: Int
-  @Binding var date: Date
-  @Environment(\.dismiss) private var dismiss
-  @State private var draftName = ""
-  @State private var draftTarget = ""
-  @State private var draftDate = Date()
-  @State private var showingNotice = false
-
-  private var validTarget: Int? {
-    guard let value = Int(draftTarget), value > 0, value <= 100_000_000 else { return nil }
-    return value
-  }
-
-  var body: some View {
+  private func goalForm(_ goal: SavingsGoal) -> some View {
     Form {
-      Section("Datos de la meta") {
-        TextField("Nombre de la meta", text: $draftName)
-        TextField("¿Cuánto cuesta?", text: $draftTarget)
-          .keyboardType(.numberPad)
-          .onChange(of: draftTarget) { _, value in
-            draftTarget = String(value.filter { ("0"..."9").contains($0) }.prefix(9))
+      Section {
+        Label {
+          VStack(alignment: .leading, spacing: 5) {
+            HStack {
+              Text(goal.name).font(.title2.bold())
+              if goal.shared { SharedPiggyBankBadge() }
+            }
+            Text(goal.completed ? "Meta completada" : "En camino").foregroundStyle(.secondary)
           }
-        DatePicker("Fecha deseada", selection: $draftDate, displayedComponents: .date)
+        } icon: {
+          Image(systemName: goal.completed ? "checkmark.seal.fill" : "star.fill")
+            .foregroundStyle(goal.completed ? .green : .orange)
+            .padding(12)
+            .background(Color.yellow.opacity(0.16), in: Circle())
+        }
+      }
+      Section("Tu progreso") {
+        LabeledContent("Objetivo", value: MovementWorkspace.amount(goal.target))
+        LabeledContent("Disponible", value: MovementWorkspace.amount(goal.available))
+        if !goal.completed {
+          LabeledContent("Te falta", value: MovementWorkspace.amount(goal.remaining))
+        }
+        ProgressView(value: goal.progress)
+          .tint(.green)
+          .accessibilityLabel("Progreso de la meta")
+        LabeledContent("Fecha deseada") {
+          if let date = goal.targetDate {
+            Text(date, format: .dateTime.day().month(.wide).year())
+          } else {
+            Text("Sin fecha")
+          }
+        }
+        if !goal.completed {
+          NavigationLink {
+            WeeklySavingsExampleView(goal: goal)
+          } label: {
+            Label("Ver cuánto ahorrar", systemImage: "calendar")
+          }
+        }
+      }
+      if editable && !goal.completed {
+        Section {
+          Button { showingEdit = true } label: {
+            Label("Editar meta", systemImage: "pencil")
+              .font(.headline)
+              .frame(maxWidth: .infinity)
+          }
+          Button { showingConfirmation = true } label: {
+            Label("¡Logré mi meta!", systemImage: "checkmark.seal.fill")
+              .font(.headline)
+              .frame(maxWidth: .infinity)
+          }
+          .disabled(!goal.canComplete)
+          .opacity(goal.canComplete ? 1 : 0.45)
+        } footer: {
+          if !goal.canComplete {
+            Text("Podrás completar esta meta cuando tengas suficiente dinero disponible.")
+          }
+        }
       }
       Section {
-        Button("Aplicar ejemplo") { showingNotice = true }
-          .disabled(
-            validTarget == nil || draftName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        Text("Los cambios solo se mostrarán mientras visites el detalle; no se guardan.")
+        Text(workspace == nil ? "Datos de ejemplo."
+          : "Completar la meta registra un gasto en tu alcancía.")
           .font(.footnote)
           .foregroundStyle(.secondary)
       }
     }
-    .navigationTitle("Editar meta")
-    .navigationBarTitleDisplayMode(.inline)
-    .toolbar {
-      ToolbarItem(placement: .cancellationAction) {
-        Button("Cancelar") { dismiss() }
+  }
+
+  private func complete() {
+    guard editable, let goal = currentGoal, goal.canComplete else { return }
+    do {
+      if let workspace {
+        try workspace.complete(goal.id)
+      } else {
+        example.completed = true
       }
-    }
-    .onAppear {
-      draftName = name
-      draftTarget = String(target)
-      draftDate = date
-    }
-    .alert("Cambios de ejemplo", isPresented: $showingNotice) {
-      Button("Entendido") {
-        guard let value = validTarget else { return }
-        name = draftName.trimmingCharacters(in: .whitespacesAndNewlines)
-        target = value
-        date = draftDate
-        dismiss()
-      }
-    } message: {
-      Text("Los cambios se mostrarán temporalmente en el detalle. No se guardarán.")
+      completedExpense = "Guardamos el gasto de \(MovementWorkspace.amount(goal.target))."
+      showingCompleted = true
+    } catch {
+      self.error = (error as? LocalizedError)?.errorDescription ?? "Vuelve a intentar."
     }
   }
 }

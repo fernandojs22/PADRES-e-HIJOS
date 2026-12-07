@@ -70,37 +70,7 @@ struct SharedPiggyBankExampleView: View {
           SharedPiggyBankBadge()
         }
       }
-      Section(workspace == nil ? "Meta de ahorro" : "Meta de ahorro de ejemplo") {
-        Label("Viaje familiar", systemImage: "star.circle.fill")
-          .font(.headline)
-        Text("$ 900 de $ 3,000")
-          .font(.subheadline)
-          .foregroundStyle(.secondary)
-        ProgressView(value: 0.30)
-          .tint(.green)
-          .accessibilityLabel("Progreso de la meta")
-          .accessibilityValue("30 por ciento")
-        if administrator {
-          NavigationLink {
-            GoalDetailExampleView(goal: .familyTrip)
-          } label: {
-            Label("Ver la meta", systemImage: "info.circle")
-          }
-          NavigationLink {
-            WeeklySavingsExampleView(goal: .familyTrip)
-          } label: {
-            Label("Ver cuánto ahorrar", systemImage: "calendar")
-          }
-          NavigationLink {
-            CreateGoalExampleView(piggyBankName: "Vacaciones")
-          } label: {
-            Label("Crear una meta", systemImage: "plus.circle")
-          }
-        }
-        Text("Las metas son informativas y no reservan dinero.")
-          .font(.footnote)
-          .foregroundStyle(.secondary)
-      }
+      PiggyBankGoalsSection(bank: "Vacaciones", editable: administrator, example: .familyTrip)
       if administrator {
         Section("Integrantes con acceso") {
           Label("Xavier", systemImage: "person.circle")

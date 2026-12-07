@@ -45,6 +45,7 @@ struct RegisterExpenseView: View {
           LabeledContent("Tu alcancía", value: member.name)
         } else {
           Picker("Alcancía", selection: $selectedMember) {
+            if workspace != nil { Text("Fernando").tag("Fernando") }
             Text("Xavier").tag("Xavier")
             Text("Josefina").tag("Josefina")
             Label("Vacaciones", systemImage: "person.2.fill").tag("Vacaciones")

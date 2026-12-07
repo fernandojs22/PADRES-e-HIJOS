@@ -3,6 +3,7 @@
   import SwiftData
 
   enum LocalPiggyBank: String, CaseIterable, Identifiable {
+    case administrator = "Fernando"
     case personal = "Xavier"
     case secondary = "Josefina"
     case shared = "Vacaciones"
@@ -73,18 +74,14 @@
       }
     }
 
-    static let container = Result {
-      try openStore(named: "MovimientosLocalesDebug")
-    }
-
     static func familyContainer(accountKey: String, familyID: UUID) -> Result<ModelContainer, Error> {
       Result { try openStore(named: "MovimientosFamilia-\(accountKey)-\(familyID.uuidString)") }
     }
 
     private static func openStore(named name: String) throws -> ModelContainer {
-      let configuration = ModelConfiguration(
-        name, schema: Schema([LocalMovement.self]), cloudKitDatabase: .none)
-      return try ModelContainer(for: LocalMovement.self, configurations: configuration)
+      let schema = Schema([LocalMovement.self, LocalSavingsGoal.self])
+      let configuration = ModelConfiguration(name, schema: schema, cloudKitDatabase: .none)
+      return try ModelContainer(for: schema, configurations: configuration)
     }
 
     let context: ModelContext
@@ -125,10 +122,26 @@
           concept: "Corrección de \(movement.concept)", fromMember: false, reverses: movement.id))
     }
 
-    private func append(_ movement: LocalMovement) throws {
+    func recordGoalExpense(
+      _ goal: LocalSavingsGoal, in bank: LocalPiggyBank, role: AppRole,
+      complete: @escaping (Int) -> Void
+    ) throws {
+      guard goal.bank == bank, (1...SavingsGoalDraft.maximumTarget).contains(goal.target)
+      else { throw Failure.invalidMovement }
+      guard role == .administrator || bank == .personal else { throw Failure.notAllowed }
+      try append(
+        LocalMovement(
+          id: goal.id, bank: bank, kind: .expense, minorUnits: -goal.target,
+          concept: "Meta completada: \(goal.name)", fromMember: role == .member),
+        completingGoal: complete)
+    }
+
+    private func append(
+      _ movement: LocalMovement, completingGoal: ((Int) -> Void)? = nil
+    ) throws {
       let entries = try context.fetch(FetchDescriptor<LocalMovement>())
       if let original = entries.first(where: { $0.id == movement.id }) {
-        guard original.bank == movement.bank, original.kind == movement.kind,
+        guard completingGoal == nil, original.bank == movement.bank, original.kind == movement.kind,
           original.minorUnits == movement.minorUnits, original.concept == movement.concept,
           original.fromMember == movement.fromMember,
           original.movementDate == movement.movementDate
@@ -140,11 +153,14 @@
           !entries.contains(where: { $0.reverses == target })
         else { throw Failure.conflict }
       }
-      guard let bank = movement.bank,
-        Self.balance(entries, in: bank) + movement.minorUnits >= 0
-      else { throw Failure.insufficientFunds }
+      guard let bank = movement.bank else { throw Failure.invalidMovement }
+      let available = Self.balance(entries, in: bank)
+      let balance = available + movement.minorUnits
+      guard balance >= 0 else { throw Failure.insufficientFunds }
       context.insert(movement)
       do {
+        completingGoal?(available)
+        try LocalSavingsGoals.markEligible(in: context, bank: bank, balance: balance, at: .now)
         try context.save()
       } catch {
         context.rollback()

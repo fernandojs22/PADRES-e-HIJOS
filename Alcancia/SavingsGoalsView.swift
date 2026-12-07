@@ -1,18 +1,14 @@
 import SwiftUI
 
 struct SavingsGoalsView: View {
+  @Environment(\.savingsGoalWorkspace) private var workspace
   var administrator = false
   @State private var selectedBank = "Xavier"
   private let ink = Color(red: 0.13, green: 0.10, blue: 0.31)
 
-  private var exampleGoal: SavingsGoalExample? {
-    guard administrator else { return .skates }
-    switch selectedBank {
-    case "Xavier": return .skates
-    case "Josefina": return .trip
-    case "Vacaciones": return .familyTrip
-    default: return nil
-    }
+  private var goals: [SavingsGoal] {
+    if let workspace { return workspace.goals(for: selectedBank) }
+    return [SavingsGoal.skates, .trip, .familyTrip, .book].filter { $0.bankName == selectedBank }
   }
 
   var body: some View {
@@ -35,8 +31,7 @@ struct SavingsGoalsView: View {
               Label("Vacaciones", systemImage: "person.2.fill").tag("Vacaciones")
             }
             .accessibilityValue(
-              selectedBank == "Vacaciones" ? "Vacaciones, compartida" : selectedBank
-            )
+              selectedBank == "Vacaciones" ? "Vacaciones, compartida" : selectedBank)
             .fixedSize(horizontal: true, vertical: false)
           }
           .padding(16)
@@ -54,93 +49,11 @@ struct SavingsGoalsView: View {
             .background(ink, in: RoundedRectangle(cornerRadius: 18))
         }
 
-        if let goal = exampleGoal {
-          Text("En camino")
-            .font(.title2.bold())
-            .accessibilityAddTraits(.isHeader)
-          VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 14) {
-              if goal.name == "Patines" {
-                Image("Skate")
-                  .resizable()
-                  .scaledToFit()
-                  .frame(width: 68, height: 68)
-                  .background(Color.yellow.opacity(0.15), in: RoundedRectangle(cornerRadius: 16))
-                  .accessibilityHidden(true)
-              } else {
-                Image(systemName: "star.fill")
-                  .font(.title)
-                  .foregroundStyle(.orange)
-                  .frame(width: 68, height: 68)
-                  .background(Color.yellow.opacity(0.15), in: RoundedRectangle(cornerRadius: 16))
-                  .accessibilityHidden(true)
-              }
-              VStack(alignment: .leading, spacing: 5) {
-                HStack {
-                  Text(goal.name).font(.headline)
-                  if goal.shared { SharedPiggyBankBadge() }
-                }
-                Text("$ \(goal.available) de $ \(goal.target)")
-                  .font(.subheadline)
-                  .foregroundStyle(.secondary)
-              }
-            }
-            ProgressView(value: goal.progress)
-              .tint(Color(red: 0.04, green: 0.55, blue: 0.30))
-              .accessibilityLabel("Progreso de \(goal.name)")
-            Text("Te faltan $ \(goal.remaining)")
-              .font(.subheadline)
-              .foregroundStyle(.secondary)
-            NavigationLink {
-              GoalDetailExampleView(goal: goal)
-            } label: {
-              Label(administrator ? "Ver la meta" : "Ver mi meta", systemImage: "info.circle")
-                .font(.headline)
-                .padding(.top, 4)
-            }
-            NavigationLink {
-              WeeklySavingsExampleView(goal: goal)
-            } label: {
-              Label("Ver cuánto ahorrar", systemImage: "calendar")
-                .font(.headline)
-                .padding(.top, 4)
-            }
-          }
-          .padding(18)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .background(.white, in: RoundedRectangle(cornerRadius: 20))
-        } else {
-          Label("Esta alcancía no tiene metas de ejemplo.", systemImage: "star")
-            .foregroundStyle(.secondary)
-            .padding(18)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.white, in: RoundedRectangle(cornerRadius: 20))
-        }
+        goalSection("En camino", goals: goals.filter { !$0.completed })
+        goalSection("Completadas", goals: goals.filter(\.completed))
 
-        if !administrator || selectedBank == "Xavier" {
-          Text("Completadas")
-            .font(.title2.bold())
-            .accessibilityAddTraits(.isHeader)
-          HStack(spacing: 14) {
-            Image(systemName: "checkmark.seal.fill")
-              .font(.title)
-              .foregroundStyle(.green)
-              .frame(width: 54, height: 54)
-              .background(Color.green.opacity(0.12), in: Circle())
-              .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 5) {
-              Text("Libro de aventuras").font(.headline)
-              Text("Meta completada · $ 300")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            }
-          }
-          .padding(18)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .background(.white, in: RoundedRectangle(cornerRadius: 20))
-        }
-
-        Text("Metas de ejemplo. Las metas no reservan dinero ni modifican tu saldo.")
+        Text(workspace == nil ? "Metas de ejemplo."
+          : "Al completar una meta, verás su gasto en el historial.")
           .font(.footnote)
           .foregroundStyle(.secondary)
       }
@@ -152,10 +65,89 @@ struct SavingsGoalsView: View {
     .navigationTitle("Metas")
     .navigationBarTitleDisplayMode(.inline)
   }
+
+  @ViewBuilder
+  private func goalSection(_ title: String, goals: [SavingsGoal]) -> some View {
+    Text(title)
+      .font(.title2.bold())
+      .accessibilityAddTraits(.isHeader)
+    if goals.isEmpty {
+      let empty = title == "En camino"
+        ? "Todavía no hay metas en camino." : "Todavía no hay metas completadas."
+      Text(empty)
+        .foregroundStyle(.secondary)
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.white, in: RoundedRectangle(cornerRadius: 20))
+    }
+    ForEach(goals) { goal in
+      VStack(alignment: .leading, spacing: 12) {
+        SavingsGoalSummary(goal: goal)
+        NavigationLink {
+          GoalDetailExampleView(goal: goal)
+        } label: {
+          Label(administrator ? "Ver la meta" : "Ver mi meta", systemImage: "info.circle")
+            .font(.headline)
+        }
+        if !goal.completed {
+          NavigationLink {
+            WeeklySavingsExampleView(goal: goal)
+          } label: {
+            Label("Ver cuánto ahorrar", systemImage: "calendar")
+              .font(.headline)
+          }
+        }
+      }
+      .padding(18)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(.white, in: RoundedRectangle(cornerRadius: 20))
+    }
+  }
 }
 
-struct SavingsGoalsView_Previews: PreviewProvider {
-  static var previews: some View {
-    NavigationStack { SavingsGoalsView() }
+struct SavingsGoalSummary: View {
+  let goal: SavingsGoal
+
+  var body: some View {
+    HStack(spacing: 14) {
+      Group {
+        if goal.name == "Patines" && !goal.completed {
+          Image("Skate")
+            .resizable()
+            .scaledToFit()
+        } else {
+          Image(systemName: goal.completed ? "checkmark.seal.fill" : "star.fill")
+            .font(.title)
+            .foregroundStyle(goal.completed ? .green : .orange)
+        }
+      }
+      .frame(width: 68, height: 68)
+      .background(Color.yellow.opacity(0.15), in: RoundedRectangle(cornerRadius: 16))
+      .accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: 5) {
+        HStack {
+          Text(goal.name).font(.headline)
+          if goal.shared { SharedPiggyBankBadge() }
+        }
+        if goal.completed {
+          Text("Meta completada · \(MovementWorkspace.amount(goal.target))")
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+        } else {
+          let available = MovementWorkspace.amount(goal.available)
+          let target = MovementWorkspace.amount(goal.target)
+          Text("\(available) de \(target)")
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+          ProgressView(value: goal.progress)
+            .tint(Color(red: 0.04, green: 0.55, blue: 0.30))
+            .accessibilityLabel("Progreso de \(goal.name)")
+        }
+      }
+    }
   }
+}
+
+#Preview {
+  NavigationStack { SavingsGoalsView() }
 }

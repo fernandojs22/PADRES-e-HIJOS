@@ -81,7 +81,8 @@ se considera terminado cuando cumple sus criterios y sus pruebas aplicables.
 5. **Metas de ahorro:** crear, consultar, editar y completar metas propias con
    nombre, objetivo y fecha opcional. Resultado: el progreso refleja el saldo
    disponible y queda claro que ninguna meta reserva fondos; varias metas pueden
-   mostrar progreso basado en el mismo saldo.
+   mostrar progreso basado en el mismo saldo. Completar exige saldo
+   suficiente y registra un gasto por el importe y nombre de la meta.
    El administrador podrá administrar las metas de las alcancías autorizadas,
    tanto propias como de miembros o compartidas. Los permisos de miembros en
    alcancías compartidas siguen siendo exclusivamente de consulta.
@@ -145,8 +146,10 @@ Reutilizar las pantallas aprobadas de la demostración al conectar datos
 funcionales en Debug. Los depósitos, gastos, saldos e historiales deben
 usar los formularios y la navegación ya aprobados. Evitar pantallas
 paralelas para esas operaciones. Los movimientos ficticios que se prueben
-en una sesión confirmada se guardan localmente por cuenta y familia. La
-demostración usa su propia base y las dos pruebas permanecen aisladas.
+en una sesión confirmada se guardan localmente por cuenta y familia.
+Conectar las implementaciones funcionales desde el **Inicio** del rol
+confirmado. **Ver demostración** queda como recorrido visual con datos
+de ejemplo, sin almacenamiento funcional ni notificaciones del sistema.
 
 Después de verificar una membresía en iCloud, abrir el **Inicio** aprobado
 del rol. Desde el avatar superior derecho, **Mi perfil > Administrar
@@ -177,7 +180,8 @@ verifica los tiempos de entrega con dos iPhone.
 En el módulo 5, avisar al miembro cuando su saldo alcance por primera vez
 el importe objetivo de una meta activa y cuando marque esa meta como
 completada. Son eventos distintos. Evitar avisos duplicados al recargar o
-reintentar y mantener la meta informativa, sin reservar ni descontar saldo.
+reintentar. La meta activa no reserva saldo. Al completarla, la app
+registra el gasto de su importe.
 Integrar la entrega remota donde corresponda en el módulo 6.
 
 ### Estado del módulo 2
@@ -239,6 +243,37 @@ El módulo 6 deberá vincular las alcancías con los miembros confirmados y
 validar entre dos iPhone que el depósito se refleja en el saldo del miembro
 y que su gasto confirmado aparece en el historial del administrador.
 Ver el [resultado de aceptación](README.md#resultado-de-aceptación-del-módulo-4).
+
+### Módulo 5: metas locales en Debug
+
+Las vistas aprobadas del Inicio de cada familia confirmada guardan metas
+en el mismo almacén local que el libro mayor. El administrador abre la
+pestaña **Metas** desde **Ver metas de ahorro** y el miembro desde
+**Ver mis metas**. La tarjeta **Mi meta** lleva al detalle. En esta prueba
+se usan las alcancías existentes de
+Debug. El administrador administra sus metas y las de las alcancías de
+miembros o compartidas. El miembro escribe metas propias y consulta las
+compartidas autorizadas. Revalidar la sesión y el rol al escribir.
+
+El importe se guarda en centavos. El formulario acepta unidades enteras.
+Cada meta activa usa todo el saldo disponible de su alcancía para calcular
+lo que falta. Si tiene fecha vigente, dividir lo que falta entre las semanas
+restantes, contar una semana parcial como completa y redondear el aporte al
+centavo superior. Si la fecha es hoy, usar un solo aporte. Si venció o falta,
+mostrar cómo elegir otra fecha. Habilitar **¡Logré mi meta!** solo cuando
+el saldo iguale o supere el objetivo. Volver a comprobar el saldo al
+guardar. Crear un gasto **Meta completada: [nombre]** por el importe de la
+meta en la misma transacción que registra su finalización. Reintentar
+conserva un solo gasto. La corrección compensatoria del gasto ajusta
+el historial y conserva el estado de la meta. No generar cargos
+retroactivos para metas completadas con una compilación anterior.
+
+El primer saldo suficiente queda registrado incluso si más tarde baja.
+También se puede alcanzar la meta al crearla con saldo suficiente o al
+reducir su objetivo. Los avisos locales de saldo suficiente y de completar
+como miembro son independientes y se deduplican por meta y evento. La
+sincronización de metas entre cuentas y sus avisos remotos van al módulo 6.
+Consultar las [pruebas del módulo 5](README.md#prueba-local-de-metas).
 
 ### Cierre de una familia
 
@@ -499,7 +534,8 @@ crédito. No implementar estas funciones durante la Fase 1.
   unidades menores, descripción, fecha de creación y autor. Nunca se edita ni
   se elimina para corregir un movimiento: se crea un movimiento compensatorio.
 - `SavingsGoal` contiene nombre, importe objetivo, fecha objetivo opcional y
-  estado. No reserva fondos ni altera el saldo disponible.
+  estado. La meta activa no reserva fondos. Al completarla se registra
+  un gasto en su alcancía.
 - El futuro registro de gastos desde un correo del padre no pertenece a esta
   fase. Si se diseña después, debe entrar por una integración autenticada en el
   servidor, nunca por lectura directa y sin validar del correo en la app.

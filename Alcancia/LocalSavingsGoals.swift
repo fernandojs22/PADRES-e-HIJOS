@@ -13,22 +13,28 @@
     private(set) var firstReachedAt: Date?
     private(set) var completedAt: Date?
     private(set) var completedByMember = false
+    private(set) var modifiedAt: Date?
+    private(set) var lastSharedVersion: Data?
+    private(set) var authoredByMember: Bool?
 
     var bank: LocalPiggyBank? { LocalPiggyBank(rawValue: bankName) }
 
-    fileprivate init(id: UUID, bank: LocalPiggyBank, draft: SavingsGoalDraft) {
+    fileprivate init(
+      id: UUID, bank: LocalPiggyBank, draft: SavingsGoalDraft, createdAt: Date = .now
+    ) {
       self.id = id
       bankName = bank.rawValue
       name = draft.name
       target = draft.target
       targetDate = draft.targetDate
-      createdAt = .now
+      self.createdAt = createdAt
     }
 
     fileprivate func apply(_ draft: SavingsGoalDraft) {
       name = draft.name
       target = draft.target
       targetDate = draft.targetDate
+      advanceRevision(at: .now)
     }
 
     fileprivate func reach(with balance: Int, at date: Date) {
@@ -40,7 +46,103 @@
     fileprivate func complete(at date: Date, by role: AppRole) {
       completedAt = date
       completedByMember = role == .member
+      advanceRevision(at: date)
     }
+
+    fileprivate func applyShared(_ goal: SharedSavingsGoal) throws {
+      let version = try JSONEncoder().encode(goal)
+      name = goal.name
+      target = goal.target
+      targetDate = goal.targetDate
+      completedByMember = completedByMember && completedAt == goal.completedAt
+      completedAt = goal.completedAt
+      modifiedAt = goal.modifiedAt
+      authoredByMember = goal.authoredByMember
+      lastSharedVersion = version
+    }
+
+    fileprivate func acknowledgeMemberGoal(_ goal: SharedSavingsGoal) throws {
+      lastSharedVersion = try JSONEncoder().encode(goal)
+      authoredByMember = true
+    }
+
+    fileprivate func applyMemberCreation(_ goal: SharedSavingsGoal) {
+      modifiedAt = goal.modifiedAt
+      authoredByMember = true
+    }
+
+    fileprivate func confirmMemberCompletion(
+      at completed: Date, revision: Date, available: Int
+    ) {
+      reach(with: available, at: completed)
+      complete(at: completed, by: .member)
+      modifiedAt = max(modifiedAt ?? createdAt, revision)
+    }
+
+    private func advanceRevision(at date: Date) {
+      let previous = modifiedAt ?? createdAt
+      modifiedAt = max(date, previous.addingTimeInterval(0.001))
+    }
+  }
+
+  struct SharedSavingsGoal: Codable, Equatable, Sendable {
+    let id: UUID
+    let name: String
+    let target: Int
+    let targetDate: Date?
+    let createdAt: Date
+    let modifiedAt: Date
+    let completedAt: Date?
+    let authoredByMember: Bool?
+
+    init(_ goal: LocalSavingsGoal, asMemberCreation: Bool = false) {
+      id = goal.id
+      name = goal.name
+      target = goal.target
+      targetDate = goal.targetDate
+      createdAt = goal.createdAt
+      modifiedAt = goal.modifiedAt ?? goal.createdAt
+      completedAt = asMemberCreation ? nil : goal.completedAt
+      authoredByMember = asMemberCreation ? true : goal.authoredByMember
+    }
+
+    var draft: SavingsGoalDraft {
+      SavingsGoalDraft(name: name, target: target, targetDate: targetDate)
+    }
+
+    static func validated(_ goals: [Self]) throws -> [UUID: Self] {
+      var result: [UUID: Self] = [:]
+      for goal in goals {
+        guard !goal.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+          goal.name.count <= SavingsGoalDraft.maximumNameLength,
+          (1...SavingsGoalDraft.maximumTarget).contains(goal.target),
+          goal.modifiedAt >= goal.createdAt,
+          result.updateValue(goal, forKey: goal.id) == nil
+        else { throw LocalSavingsGoals.Failure.invalidGoal }
+      }
+      return result
+    }
+
+    func preserves(_ previous: Self) -> Bool {
+      self == previous || (
+        id == previous.id && createdAt == previous.createdAt && modifiedAt > previous.modifiedAt
+          && authoredByMember == previous.authoredByMember
+          && previous.completedAt == nil)
+    }
+  }
+
+  enum MemberGoalAuthor {
+    static func matches(
+      member: String, creator: String?, editor: String?, required: Bool
+    ) -> Bool {
+      if required { return creator == member && editor == member }
+      return (creator ?? member) == member && (editor ?? member) == member
+    }
+  }
+
+  struct MemberGoalCompletion: Codable {
+    let goal: SharedSavingsGoal
+    let expense: LedgerReplicaMovement
   }
 
   @MainActor
@@ -70,6 +172,115 @@
 
     static func canRead(_ bank: LocalPiggyBank, as role: AppRole) -> Bool {
       role == .administrator || bank == .personal || bank == .shared
+    }
+
+    static func personalGoalsForSharing(in context: ModelContext) throws -> [SharedSavingsGoal] {
+      let bank = LocalPiggyBank.personal.rawValue
+      let query = FetchDescriptor<LocalSavingsGoal>(predicate: #Predicate { $0.bankName == bank })
+      return try context.fetch(query).map { SharedSavingsGoal($0) }
+    }
+
+    static func memberCreations(in context: ModelContext) throws -> [SharedSavingsGoal] {
+      let bank = LocalPiggyBank.personal.rawValue
+      let query = FetchDescriptor<LocalSavingsGoal>(
+        predicate: #Predicate { $0.bankName == bank && $0.lastSharedVersion == nil })
+      return try context.fetch(query).map { SharedSavingsGoal($0, asMemberCreation: true) }
+    }
+
+    static func memberCompletions(in context: ModelContext) throws -> [MemberGoalCompletion] {
+      let goals = try context.fetch(FetchDescriptor<LocalSavingsGoal>())
+      let byID = Dictionary(uniqueKeysWithValues: goals.map { ($0.id, $0) })
+      return try LocalMovementLedger(context: context).memberGoalDebits().compactMap { expense in
+        guard let goal = byID[expense.id], goal.completedByMember, goal.completedAt != nil
+        else { return nil }
+        return MemberGoalCompletion(goal: SharedSavingsGoal(goal), expense: expense)
+      }
+    }
+
+    func confirmMemberCompletion(_ request: MemberGoalCompletion) throws {
+      guard role == .administrator else { throw Failure.notAllowed }
+      let received = request.goal
+      let expense = request.expense
+      guard let completed = received.completedAt, expense.id == received.id,
+        let goal = try find(received.id), goal.bank == .personal,
+        goal.name == received.name, goal.createdAt == received.createdAt,
+        (1...SavingsGoalDraft.maximumTarget).contains(goal.target),
+        received.target == goal.target, expense.minorUnits == -goal.target,
+        expense.concept == "Meta completada: \(goal.name)",
+        goal.completedAt == nil || (goal.completedAt == completed && goal.completedByMember)
+      else { throw Failure.conflict }
+      try LocalMovementLedger(context: context).confirmMemberExpense(expense) { available in
+        goal.confirmMemberCompletion(
+          at: completed, revision: received.modifiedAt, available: available)
+      }
+    }
+
+    func importMemberCreations(_ submitted: [SharedSavingsGoal]) throws {
+      guard role == .administrator else { throw Failure.notAllowed }
+      _ = try SharedSavingsGoal.validated(submitted)
+      let own = try context.fetch(FetchDescriptor<LocalSavingsGoal>())
+      let byID = Dictionary(uniqueKeysWithValues: own.map { ($0.id, $0) })
+      let new = try submitted.filter { value in
+        guard value.authoredByMember == true, value.completedAt == nil
+        else { throw Failure.invalidGoal }
+        guard let existing = byID[value.id] else { return true }
+        guard existing.bank == .personal, existing.authoredByMember == true,
+          existing.createdAt == value.createdAt
+        else { throw Failure.conflict }
+        return false
+      }
+      guard !new.isEmpty else { return }
+      let available = try balance(in: .personal)
+      for value in new {
+        let goal = LocalSavingsGoal(
+          id: value.id, bank: .personal, draft: value.draft, createdAt: value.createdAt)
+        goal.applyMemberCreation(value)
+        goal.reach(with: available, at: .now)
+        context.insert(goal)
+      }
+      try commit()
+    }
+
+    static func stageSharedPersonalGoals(
+      _ shared: [SharedSavingsGoal], in context: ModelContext
+    ) throws -> Int {
+      _ = try SharedSavingsGoal.validated(shared)
+      let local = try context.fetch(FetchDescriptor<LocalSavingsGoal>())
+      let byID = Dictionary(uniqueKeysWithValues: local.map { ($0.id, $0) })
+      var pending = 0
+      for received in shared {
+        if let existing = byID[received.id] {
+          guard existing.bank == .personal else { throw Failure.conflict }
+          guard let data = existing.lastSharedVersion else {
+            guard received.authoredByMember == true, existing.createdAt == received.createdAt
+            else { throw Failure.conflict }
+            if SharedSavingsGoal(existing, asMemberCreation: true) == received,
+              existing.completedAt == nil
+            {
+              try existing.applyShared(received)
+            } else {
+              try existing.acknowledgeMemberGoal(received)
+              pending += 1
+            }
+            continue
+          }
+          let previous = try JSONDecoder().decode(SharedSavingsGoal.self, from: data)
+          guard received.preserves(previous) else { throw Failure.conflict }
+          let confirmsCompletion = received.completedAt != nil
+            && (existing.completedAt == nil || existing.completedAt == received.completedAt)
+          guard SharedSavingsGoal(existing) == previous || confirmsCompletion else {
+            pending += 1
+            continue
+          }
+          if received != previous { try existing.applyShared(received) }
+        } else {
+          let goal = LocalSavingsGoal(
+            id: received.id, bank: .personal, draft: received.draft, createdAt: received.createdAt)
+          try goal.applyShared(received)
+          context.insert(goal)
+        }
+      }
+      return pending
     }
 
     func create(id: UUID, bank: LocalPiggyBank, draft: SavingsGoalDraft) throws {

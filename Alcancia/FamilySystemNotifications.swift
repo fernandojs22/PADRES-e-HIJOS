@@ -41,14 +41,17 @@
       return settings.authorizationStatus == .authorized && settings.alertSetting == .enabled
     }
 
-    func schedule(_ event: Event, id: String) async -> Bool {
+    func schedule(
+      _ event: Event, id: String, reportExisting: Bool = true,
+      canDeliver: () -> Bool = { true }
+    ) async -> Bool {
       let identifier = "\(event.rawValue).\(id)"
       let receiptKey = "scheduledFamilyNotification.\(identifier)"
-      if UserDefaults.standard.bool(forKey: receiptKey) { return true }
+      if UserDefaults.standard.bool(forKey: receiptKey) { return reportExisting }
       guard inFlight.insert(identifier).inserted else { return false }
       defer { inFlight.remove(identifier) }
 
-      guard await hasAlertPermission(), !Task.isCancelled else { return false }
+      guard await hasAlertPermission(), canDeliver(), !Task.isCancelled else { return false }
 
       let content = UNMutableNotificationContent()
       content.title = event.title
@@ -72,35 +75,44 @@
 
   struct FamilyNotificationPermissionButton: View {
     @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
     var onAllowed: () -> Void = {}
     @State private var alertsEnabled = false
     @State private var showingSettings = false
 
     var body: some View {
-      Group {
-        if !alertsEnabled {
-          Button("Activar notificaciones", systemImage: "bell") {
-            Task {
-              _ = try? await FamilySystemNotifications.shared.requestPermission()
-              alertsEnabled = await FamilySystemNotifications.shared.hasAlertPermission()
-              if alertsEnabled {
-                onAllowed()
-              } else {
-                showingSettings = true
-              }
+      Button(
+        alertsEnabled ? "Configurar notificaciones" : "Activar notificaciones",
+        systemImage: "bell"
+      ) {
+        Task {
+          if alertsEnabled {
+            openSettings()
+          } else {
+            _ = try? await FamilySystemNotifications.shared.requestPermission()
+            alertsEnabled = await FamilySystemNotifications.shared.hasAlertPermission()
+            if alertsEnabled {
+              onAllowed()
+            } else {
+              showingSettings = true
             }
           }
         }
       }
-      .task { alertsEnabled = await FamilySystemNotifications.shared.hasAlertPermission() }
+      .task(id: scenePhase) {
+        guard scenePhase == .active else { return }
+        alertsEnabled = await FamilySystemNotifications.shared.hasAlertPermission()
+      }
       .alert("Notificaciones", isPresented: $showingSettings) {
-        Button("Abrir Configuración") {
-          if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
-        }
+        Button("Abrir Configuración", action: openSettings)
         Button("Volver", role: .cancel) {}
       } message: {
         Text("Para ver los banners, habilita las notificaciones de Cofre de Sueños en Configuración.")
       }
+    }
+
+    private func openSettings() {
+      if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
     }
   }
 #endif

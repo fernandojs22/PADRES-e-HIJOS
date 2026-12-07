@@ -462,23 +462,208 @@ mismos identificadores, quedaron dos notificaciones en total.
 
 ### Banners del sistema y sincronización
 
-- En el inicio del rol de demostración o **Mi familia**, usa **Activar
-  notificaciones** y permite las alertas en iOS. La configuración del
-  sistema decide si se muestra el banner y si se reproduce el sonido.
-- **Miembro incorporado.** Una consulta de CloudKit que detecta una aceptación
-  nueva programa una notificación local en el dispositivo del administrador.
-  La primera consulta establece la referencia local.
-- **Gasto y depósito.** En las pruebas locales con datos preparados, el
-  administrador recibe el aviso por gastos del miembro y el miembro por
-  depósitos. La entrega entre dispositivos depende del módulo 6.
-- **Metas.** En Debug se programan avisos locales separados cuando el saldo
-  de la alcancía propia alcanza por primera vez una meta y cuando el miembro
-  la completa. Los banners usan textos genéricos sin nombre ni importe.
-- **Entrega remota.** Debug ya registra suscripciones de base privada y
-  compartida para despertar la app ante cambios en CloudKit. El módulo 6
-  sincronizará los movimientos del libro mayor y verificará los avisos entre
-  dos dispositivos. Consulta
-  [las suscripciones y cambios remotos de CloudKit][cloudkit-remote-records].
+En ambos iPhone, abre el avatar del Inicio y entra en **Mi perfil >
+Activar notificaciones**. Si el permiso ya está concedido, abre
+**Configurar notificaciones**. En los ajustes de iOS de Cofre de Sueños,
+activa **Permitir notificaciones** y **Tiras**. Comprueba la configuración
+de Concentración y del resumen programado si el aviso no aparece arriba.
+La demostración sigue usando datos de ejemplo.
+
+| Evento | Destinatario | Cuándo se prepara el banner |
+| --- | --- | --- |
+| Un miembro se une | Administrador | CloudKit confirma una nueva aceptación. |
+| Un miembro registra un gasto | Administrador | Se valida el envío y se guarda el gasto en el historial. |
+| El administrador hace un depósito | Miembro vinculado | El historial autorizado se guarda en el iPhone del miembro. |
+| Se alcanza el importe de una meta | Miembro | Se guarda el primer saldo suficiente para esa meta. |
+| El miembro completa una meta | Miembro | Se guardan la finalización y su gasto. |
+
+Los banners de iOS usan títulos genéricos, sin nombres ni importes.
+El identificador de cada evento evita avisos duplicados en el mismo iPhone.
+Si el permiso faltaba, la app vuelve a revisar los eventos disponibles de
+la sesión después de activarlo.
+
+Para medir el módulo 6, usa un **depósito nuevo**, un **gasto manual nuevo**
+y una **meta nueva** cuyo objetivo supere el saldo antes del depósito. En
+cada caso, anota cuánto tarda en verse el movimiento y cuánto tarda el
+banner en el iPhone destinatario. Haz una ronda con las apps abiertas
+y otra con la app destinataria en segundo plano. Espera primero la
+actualización automática. Si necesitas forzar una consulta, ve a
+**Mi perfil > Sincronización > Comprobar ahora** y anota que fue manual.
+El acceso de diagnóstico se conserva en el perfil durante las pruebas.
+
+Con una copia de simulador y datos ficticios se observaron los banners
+nativos de depósito en el miembro y de gasto en el administrador.
+La verificación de entrega por CloudKit queda para los iPhone físicos.
+
+### Primera prueba del módulo 6 entre dos iPhone
+
+1. Actualiza Debug en ambos iPhone y entra a la misma familia confirmada.
+   Usa cuentas de iCloud distintas y movimientos ficticios.
+2. En el iPhone administrador, abre **Mi perfil > Sincronización**. En
+   **Vincular la alcancía de Xavier**, selecciona a la cuenta confirmada
+   que debe recibir el historial. Confirma **Vincular**. Si el historial
+   todavía espera autorización, abre la app del miembro para que confirme
+   los permisos preparados con la invitación familiar.
+3. En **Inicio > Poner dinero**, registra un depósito ficticio en **Xavier**.
+   En el miembro, abre **Mi perfil > Sincronización > Comprobar ahora**.
+   Verifica que el depósito se vea una sola vez en su historial y que el
+   disponible aumente por el importe recibido. Repite la comprobación y
+   comprueba que no se duplique.
+
+El administrador publica un registro `PersonalLedgerPilot` en la zona
+privada de historial que quedó compartida con ese único miembro en solo
+lectura. La zona familiar común contiene la referencia al destinatario,
+sin el historial personal. El registro del historial se actualiza solo
+si conserva los movimientos publicados. En el miembro, SwiftData aplica
+los movimientos nuevos en una sola transacción y valida el saldo. Una
+corrección que contradiga movimientos locales queda pendiente de revisión.
+Consulta [la compartición de zonas de CloudKit][cloudkit-sharing].
+
+La app comprueba cambios en primer plano, al volver a abrir y al solicitar
+una comprobación manual. El primer tramo verificó el historial de la
+alcancía personal escrito por el administrador. La prueba automatizada
+usa dos almacenes locales separados.
+
+Si el XS Max muestra **Actualización pendiente**, lee el mensaje debajo
+del estado. La app del miembro verifica su propio acceso aceptado en
+solo lectura y, si falta, vuelve a comprobar el enlace privado que ya
+preparó el administrador. La app del administrador sigue verificando
+que solo el miembro vinculado tenga acceso a la zona. Si el XS Max
+muestra **Esperando historial**, toca **Comprobar ahora** en el iPhone
+administrador y después en el XS Max. Reutiliza el depósito de prueba.
+
+Resultado en los dos iPhone: tras instalar la corrección del permiso y
+comprobar en ambos equipos, el creador confirmó que el depósito anterior
+apareció en el historial de Xavier y aumentó su saldo en el XS Max.
+
+### Sincronizar las metas de la alcancía vinculada
+
+1. Instala la compilación **Debug** actualizada en ambos iPhone con el
+   mismo identificador, equipo, contenedor y entorno **Development** que
+   usaste para comprobar el depósito. Cada iPhone conserva su propia
+   cuenta de iCloud y la vinculación existente.
+2. En el iPhone administrador, abre **Inicio > Ver metas de ahorro**
+   y selecciona **Xavier**. Guarda una meta o usa una que ya exista.
+   En **Mi perfil > Sincronización**, toca **Comprobar ahora**.
+3. En el XS Max, toca **Mi perfil > Sincronización > Comprobar ahora** y
+   abre **Ver mis metas**. Verifica nombre, importe y fecha. Repite
+   después de editar la meta desde el administrador. Comprueba que
+   siga apareciendo una sola vez.
+
+Si la meta no aparece, compara **Metas publicadas de Xavier** en el
+administrador con **Metas recibidas** en el miembro. Esos contadores
+informan del último intercambio confirmado. Al terminar la importación,
+la app vuelve a leer las metas de la base local para actualizar la lista.
+El creador confirmó que la meta que ya estaba guardada en el 15 Pro Max
+apareció en el XS Max después de instalar esta actualización.
+
+El mismo registro `PersonalLedgerPilot` agrega el campo opcional
+`personalGoals` de tipo `Data`, con una lista JSON de metas. Los registros
+anteriores siguen siendo legibles con el historial existente. En
+**CloudKit Console > CloudKit Database**, selecciona el contenedor
+`iCloud.do.fernandojs.cofredesuenos.pruebas` y el entorno **Development**.
+Después de publicar una meta, puedes comprobar que el tipo de registro
+incluya `personalGoals`. En desarrollo, CloudKit agrega los campos al
+guardarlos. Para una distribución futura en producción, el campo se
+despliega como un cambio aditivo de esquema. [Documentación de Apple sobre
+registros y campos][cloudkit-records-schema].
+
+El historial y las metas viajan en la zona de solo lectura ya compartida
+con el miembro vinculado. SwiftData conserva sus identificadores y
+aplica movimientos y metas juntos. Una finalización del administrador
+llega con su gasto. Una edición local del miembro se conserva al recibir
+otra edición de una meta activa.
+
+[cloudkit-records-schema]: https://developer.apple.com/documentation/cloudkit/ckrecord
+
+#### Recibir en el administrador las metas creadas por Xavier
+
+1. Actualiza ambos iPhone con Debug y conserva la familia y la alcancía
+   vinculadas. En el XS Max, abre **Inicio > Ver mis metas** y guarda
+   una meta de prueba o usa una que Xavier ya haya creado en su iPhone.
+2. En el XS Max, toca **Mi perfil > Sincronización > Comprobar ahora** y
+   comprueba **Metas enviadas**. En el 15 Pro Max toca **Comprobar ahora**
+   y verifica **Metas recibidas de Xavier**.
+3. En el 15 Pro Max, abre **Ver metas de ahorro > Xavier** y comprueba
+   el nombre, el importe y la fecha. Repite la comprobación para verificar
+   que la meta aparece una sola vez.
+
+Este envío reutiliza el buzón privado con permiso de escritura para el
+miembro vinculado. Mantén el entorno **Development** del contenedor ya
+configurado. El envío actual guarda un registro `MemberRequestPilot`
+por solicitud con los campos `family` (`String`) y `payload` (`Data`
+con JSON). El nombre del registro distingue una meta de un gasto e
+incluye el UUID local. No requiere otra
+invitación ni cambios de equipo o firma. El administrador comprueba
+la familia, el creador y el último autor que registra CloudKit antes de
+importar. El historial permanece en su zona de solo lectura.
+
+Las altas se importan por identificador antes de publicar el historial
+del administrador. Si la publicación queda pendiente, la meta recibida
+ya se puede consultar en su lista. La pantalla de sincronización indica
+por separado las metas recibidas y el paso que necesita revisión. Las
+ediciones que el miembro haga después del primer envío y otras alcancías
+quedan pendientes. Ver [CloudKit en segundo plano](#cloudkit-en-segundo-plano)
+para el alcance actual de la entrega.
+
+En la comprobación física del 7 de diciembre de 2026, el 15 Pro Max
+mostró una meta recibida de Xavier, cinco metas publicadas y un saldo
+del historial de $148. La captura del XS Max anterior a la corrección
+mostraba $10 de gastos locales.
+
+Si la comprobación anterior fallaba al leer la autoría del registro
+conjunto, actualizar ambos iPhone. El XS Max vuelve a presentar las
+metas que siguen pendientes y guarda una solicitud separada para cada
+meta o gasto. La publicación de una solicitud usa su UUID y no depende
+de modificar el registro conjunto anterior. La app del administrador
+exige que el creador y el último editor del registro correspondan a
+la cuenta vinculada. Consultar [los metadatos de registros de Apple][cloudkit-records-schema].
+
+**Saldo del historial en iCloud** muestra el saldo de los movimientos
+publicados por el administrador. **Gastos solo en este iPhone** muestra
+los débitos locales del miembro que aún no aparecen en el historial
+confirmado. Para probar, comprueba primero en el XS Max, luego en el
+administrador y por último en el XS Max. El administrador acepta
+automáticamente los gastos manuales válidos si el saldo alcanza.
+Un gasto ya registrado se confirma por UUID y no se vuelve a descontar
+en el XS Max. Para **Meta completada**, el buzón envía la meta y su gasto
+juntos. El administrador confirma ambos en una sola transacción si
+coinciden la meta, el importe y el saldo disponible. Verifica que
+**Too** aparezca en **Completadas**, que su gasto de $10 aparezca una
+sola vez y que ambos saldos queden en $138 si no hubo otros cambios.
+Tras instalar la corrección, el creador confirmó que ambos saldos
+coincidieron. En el 15 Pro Max se vio $138 disponibles y un gasto de
+$10 en la actividad reciente de Xavier.
+
+### Recuperar un gasto pendiente tras el código 4
+
+`CKError.networkFailure` (código 4) indica que el dispositivo tenía red, pero
+CloudKit no era accesible. Puede fallar la comprobación de membresía, el
+buzón o el historial. En una sesión ya confirmada, la app conserva la
+última lectura disponible si falla la red y vuelve a verificar el acceso
+antes de intercambiar datos. Una cuenta cambiada o un acceso revocado
+invalida esa lectura.
+
+**Mi perfil > Sincronización > Comprobar ahora** puede volver a validar
+la familia. Ante un error de red de CloudKit, se intenta una segunda vez
+después de dos segundos. Las consultas automáticas posteriores pueden
+retomar el intercambio. Primero se procesa el buzón y después el historial.
+
+Si el XS Max muestra un gasto pendiente, conserva el movimiento que ya
+registró. Usa la comprobación con el miembro, después con el administrador
+y finalmente con el miembro, si hace falta. El buzón y el historial usan
+el mismo identificador para conservar un solo débito. Una vez confirmado,
+el administrador puede recibir el aviso de iOS si tiene las alertas activas.
+Consultar [el error de red de CloudKit][cloudkit-network-failure].
+
+En la prueba del 7 de diciembre de 2026, el gasto original de $25 quedó
+confirmado con el mismo identificador en el 15 Pro Max y el XS Max.
+Ambos saldos quedaron en $113. El registro de la app confirmó que iOS
+aceptó programar el aviso en el iPhone administrador. El creador informó
+«Datos comprobados». El acuse final se verificó en el XS Max al reabrir
+la app. Queda por medir la entrega automática con la app en segundo plano.
+
+[cloudkit-network-failure]: https://developer.apple.com/documentation/cloudkit/ckerror/code/networkfailure
 
 ### CloudKit en segundo plano
 
@@ -491,22 +676,28 @@ mismos identificadores, quedaron dos notificaciones en total.
    la compartida. Ambas usan `shouldSendContentAvailable`. El delegado
    valida el contenedor, el ámbito y la suscripción antes de volver a
    consultar las familias y permisos.
-3. Una aceptación confirmada puede generar un banner local en el iPhone
-   administrador con permiso de notificaciones. La app vuelve a consultar
-   al pasar a primer plano y reintenta la configuración si falla. La réplica
-   CloudKit de depósitos y gastos se integra en el módulo 6.
-4. Para verificar en equipos reales, abre Debug con una cuenta por iPhone,
-   autoriza los banners y lleva la app del administrador a segundo plano.
-   Acepta una invitación en el otro iPhone. Comprueba el banner y, si no
-   llegó, abre la app y comprueba el estado confirmado. Repite en primer
-   plano y después de forzar el cierre. Esos casos siguen pendientes de
-   verificación física.
+3. Tras verificar cuenta y familia, una señal silenciosa consulta el buzón
+   y el historial de la sesión confirmada si su espacio está cargado.
+   Antes solo volvía a consultar las familias. La lista de Inicio mantiene
+   los datos visibles durante una comprobación rutinaria y aplica los
+   cambios guardados. Las comprobaciones de ambos canales siguen el orden
+   del intercambio. El administrador procesa el buzón antes de publicar.
+4. La app prepara el aviso local después de guardar el cambio confirmado,
+   incluso si iOS le permitió hacer esa consulta en segundo plano. Al
+   volver a primer plano comprueba de nuevo. Mientras el Inicio permanece
+   activo, la consulta periódica de respaldo sigue siendo cada 30 segundos
+   después de terminar la comprobación anterior. El acceso manual indica
+   el progreso en el perfil.
+5. Si la app arranca sin una sesión cargada, la réplica se comprueba al
+   recuperar el acceso. Una recepción silenciosa con la app suspendida,
+   un arranque desde cero y un cierre forzado son escenarios distintos.
+   La latencia y los banners de extremo a extremo quedan por medir en los
+   dos iPhone con la compilación actualizada.
 
-iOS controla cuándo ejecuta la app en segundo plano. Puede retrasar o
-agrupar avisos silenciosos, y no se debe contar con que despierte la app
-después de un cierre forzado. La notificación silenciosa indica que hay
-datos por consultar. Consulta
-[las actualizaciones de Apple en segundo plano][apple-background-push].
+iOS puede retrasar o agrupar las señales silenciosas, sobre todo si
+la app está suspendida, y puede descartarlas tras un cierre forzado.
+Consulta [las actualizaciones de Apple en segundo plano][apple-background-push].
+
 
 [icloud-xcode]: https://developer.apple.com/documentation/xcode/configuring-icloud-services
 [app-id]: https://developer.apple.com/help/account/identifiers/enable-app-capabilities/

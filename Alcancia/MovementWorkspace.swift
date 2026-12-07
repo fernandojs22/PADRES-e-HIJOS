@@ -9,7 +9,7 @@ struct MovementWorkspace {
     case correction = "Corrección"
   }
 
-  struct Entry: Identifiable {
+  struct Entry: Equatable, Identifiable {
     let id: UUID
     let bank: ExamplePiggyBank
     let kind: Kind
@@ -32,7 +32,6 @@ struct MovementWorkspace {
   let snapshot: Snapshot
   let save: @MainActor (UUID, String, Kind, String, String, Date) throws -> Void
   let correct: @MainActor (UUID) throws -> Void
-  let retryNotifications: @MainActor () -> Void
 
   var entries: [Entry] { snapshot.entries }
 

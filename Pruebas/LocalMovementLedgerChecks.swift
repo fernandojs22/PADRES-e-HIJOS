@@ -72,6 +72,11 @@ struct LocalLedgerVerification {
     precondition(LocalMovementLedger.balance(datedEntries, in: .secondary) == 300)
 
     try checkGoals(in: context)
+    try checkPersonalReplica()
+    try checkPersonalGoalReplica()
+    try checkMemberGoalCreations()
+    try checkMemberExpenseRoundTrip()
+    try checkMemberCompletionRoundTrip()
 
     let familyID = UUID()
     var notices = MemberAcceptanceNotices.load(for: familyID)
@@ -89,7 +94,289 @@ struct LocalLedgerVerification {
     notices.observe(["replacement"])
     precondition(notices.count == 1)
     MemberAcceptanceNotices.remove(for: familyID)
-    print("Libro mayor, permisos, reintentos y avisos verificados.")
+    print("Libro mayor, metas, avisos y réplica personal verificados.")
+  }
+
+  @MainActor
+  private static func checkMemberCompletionRoundTrip() throws {
+    let schema = Schema([LocalMovement.self, LocalSavingsGoal.self])
+    let config = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+    let ownerStore = try ModelContainer(for: schema, configurations: config)
+    let memberStore = try ModelContainer(for: schema, configurations: config)
+    let ownerContext = ownerStore.mainContext
+    let memberContext = memberStore.mainContext
+    let ownerLedger = LocalMovementLedger(context: ownerContext)
+    let memberLedger = LocalMovementLedger(context: memberContext)
+    let owner = LocalSavingsGoals(context: ownerContext, role: .administrator)
+    let member = LocalSavingsGoals(context: memberContext, role: .member)
+    try ownerLedger.record(
+      id: UUID(), bank: .personal, kind: .deposit, unsignedMinorUnits: 14_800,
+      concept: "Aporte de prueba", role: .administrator)
+    try memberLedger.applySharedPersonalHistory(ownerLedger.personalHistoryForSharing())
+
+    let id = UUID()
+    try member.create(
+      id: id, bank: .personal,
+      draft: SavingsGoalDraft(name: "Too", target: 1_000, targetDate: nil))
+    try member.complete(id: id)
+    let memberGoals = try LocalSavingsGoals.memberCreations(in: memberContext)
+    try owner.importMemberCreations(memberGoals)
+    let requests = try LocalSavingsGoals.memberCompletions(in: memberContext)
+    precondition(requests.count == 1 && requests[0].goal.id == id)
+    try owner.confirmMemberCompletion(requests[0])
+    try owner.confirmMemberCompletion(requests[0])
+    let publicGoals = try LocalSavingsGoals.personalGoalsForSharing(in: ownerContext)
+    let history = try ownerLedger.personalHistoryForSharing()
+    precondition(publicGoals.count == 1 && publicGoals[0].completedAt != nil)
+    precondition(
+      history.filter { $0.id == id && $0.concept == "Meta completada: Too" }.count == 1)
+    try memberLedger.applySharedPersonalHistory(history, goals: publicGoals)
+    try memberLedger.applySharedPersonalHistory(history, goals: publicGoals)
+    let spending = try memberLedger.localMemberSpending()
+    precondition(spending == 0 && history.reduce(0) { $0 + $1.minorUnits } == 13_800)
+    let outstanding = try LocalSavingsGoals.memberCompletions(in: memberContext)
+    precondition(outstanding.isEmpty)
+  }
+
+  @MainActor
+  private static func checkMemberExpenseRoundTrip() throws {
+    let schema = Schema([LocalMovement.self, LocalSavingsGoal.self])
+    let config = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+    let ownerStore = try ModelContainer(for: schema, configurations: config)
+    let memberStore = try ModelContainer(for: schema, configurations: config)
+    let ownerContext = ownerStore.mainContext
+    let memberContext = memberStore.mainContext
+    let owner = LocalMovementLedger(context: ownerContext)
+    let member = LocalMovementLedger(context: memberContext)
+    try owner.record(
+      id: UUID(), bank: .personal, kind: .deposit, unsignedMinorUnits: 14_800,
+      concept: "Saldo publicado", role: .administrator)
+    let previousPublication = try owner.personalHistoryForSharing()
+    try member.applySharedPersonalHistory(previousPublication)
+    let expenseID = UUID()
+    try member.record(
+      id: expenseID, bank: .personal, kind: .expense, unsignedMinorUnits: 2_500,
+      concept: "Gasto pendiente", role: .member)
+    let outgoing = try member.memberExpensesForSharing()
+    precondition(outgoing.count == 1 && outgoing[0].id == expenseID)
+    let encoded = try JSONEncoder().encode(outgoing[0])
+    let expense = try JSONDecoder().decode(LedgerReplicaMovement.self, from: encoded)
+    try owner.confirmMemberExpense(expense)
+
+    // A failed publication leaves the member on the previous confirmed history.
+    try member.applySharedPersonalHistory(previousPublication)
+    let retry = try member.memberExpensesForSharing()
+    precondition(retry == [expense])
+    try owner.confirmMemberExpense(retry[0])
+    let published = try owner.personalHistoryForSharing()
+    try member.applySharedPersonalHistory(published)
+    try member.applySharedPersonalHistory(published)
+    let ownerEntries = try ownerContext.fetch(FetchDescriptor<LocalMovement>())
+    let memberEntries = try memberContext.fetch(FetchDescriptor<LocalMovement>())
+    precondition(ownerEntries.count == 2 && memberEntries.count == 2)
+    precondition(LocalMovementLedger.balance(ownerEntries, in: .personal) == 12_300)
+    precondition(LocalMovementLedger.balance(memberEntries, in: .personal) == 12_300)
+    let remaining = try member.memberExpensesForSharing()
+    let spending = try member.localMemberSpending()
+    precondition(remaining.isEmpty && spending == 0)
+  }
+
+  @MainActor
+  private static func checkMemberGoalCreations() throws {
+    precondition(MemberGoalAuthor.matches(
+      member: "xavier", creator: "xavier", editor: "xavier", required: true))
+    precondition(!MemberGoalAuthor.matches(
+      member: "xavier", creator: "xavier", editor: nil, required: true))
+    precondition(MemberGoalAuthor.matches(
+      member: "xavier", creator: nil, editor: nil, required: false))
+    precondition(!MemberGoalAuthor.matches(
+      member: "xavier", creator: nil, editor: "someone-else", required: false))
+    let schema = Schema([LocalMovement.self, LocalSavingsGoal.self])
+    let config = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+    let ownerStore = try ModelContainer(for: schema, configurations: config)
+    let memberStore = try ModelContainer(for: schema, configurations: config)
+    let ownerContext = ownerStore.mainContext
+    let memberContext = memberStore.mainContext
+    let owner = LocalSavingsGoals(context: ownerContext, role: .administrator)
+    let member = LocalSavingsGoals(context: memberContext, role: .member)
+    let draft = SavingsGoalDraft(name: "Bicicleta", target: 1_000, targetDate: nil)
+    let fromOwner = UUID()
+    let fromMember = UUID()
+    try owner.create(id: fromOwner, bank: .personal, draft: draft)
+    try LocalMovementLedger(context: memberContext).applySharedPersonalHistory(
+      [], goals: LocalSavingsGoals.personalGoalsForSharing(in: ownerContext))
+    try member.create(id: fromMember, bank: .personal, draft: draft)
+
+    let outgoing = try LocalSavingsGoals.memberCreations(in: memberContext)
+    let encoded = try JSONEncoder().encode(outgoing)
+    let submitted = try JSONDecoder().decode([SharedSavingsGoal].self, from: encoded)
+    precondition(submitted.count == 1 && submitted[0].id == fromMember)
+    precondition(submitted[0].authoredByMember == true && submitted[0].completedAt == nil)
+    try owner.importMemberCreations(submitted)
+    try owner.importMemberCreations(submitted)
+    let received = try ownerContext.fetch(FetchDescriptor<LocalSavingsGoal>())
+    precondition(received.count == 2)
+    guard let created = received.first(where: { $0.id == fromMember }) else {
+      fatalError("No llegó la meta creada por el miembro.")
+    }
+    precondition(created.bank == .personal && created.name == draft.name
+      && created.authoredByMember == true && created.completedAt == nil)
+    do {
+      try member.importMemberCreations(submitted)
+      fatalError("Un miembro no debe aceptar sus propias solicitudes.")
+    } catch LocalSavingsGoals.Failure.notAllowed {}
+
+    let changed = SavingsGoalDraft(name: "Bicicleta azul", target: 1_200, targetDate: nil)
+    try member.update(id: fromMember, draft: changed)
+    let ownerHistory = try LocalSavingsGoals.personalGoalsForSharing(in: ownerContext)
+    let pending = try LocalMovementLedger(context: memberContext)
+      .applySharedPersonalHistory([], goals: ownerHistory)
+    let local = try memberContext.fetch(FetchDescriptor<LocalSavingsGoal>())
+    precondition(local.count == 2 && local.first(where: { $0.id == fromMember })?.name == changed.name)
+    let remaining = try LocalSavingsGoals.memberCreations(in: memberContext)
+    let ownerMovements = try ownerContext.fetch(FetchDescriptor<LocalMovement>())
+    precondition(pending == 1 && remaining.isEmpty && ownerMovements.isEmpty)
+  }
+
+  @MainActor
+  private static func checkPersonalGoalReplica() throws {
+    let schema = Schema([LocalMovement.self, LocalSavingsGoal.self])
+    let config = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+    let ownerStore = try ModelContainer(for: schema, configurations: config)
+    let memberStore = try ModelContainer(for: schema, configurations: config)
+    let ownerContext = ownerStore.mainContext
+    let memberContext = memberStore.mainContext
+    let owner = LocalSavingsGoals(context: ownerContext, role: .administrator)
+    let member = LocalSavingsGoals(context: memberContext, role: .member)
+    let ownerLedger = LocalMovementLedger(context: ownerContext)
+    let memberLedger = LocalMovementLedger(context: memberContext)
+
+    func replicatedGoals() throws -> [SharedSavingsGoal] {
+      let source = try LocalSavingsGoals.personalGoalsForSharing(in: ownerContext)
+      return try JSONDecoder().decode([SharedSavingsGoal].self, from: JSONEncoder().encode(source))
+    }
+
+    let personalID = UUID()
+    let localID = UUID()
+    let draft = SavingsGoalDraft(name: "Patines", target: 2_000, targetDate: nil)
+    try owner.create(id: personalID, bank: .personal, draft: draft)
+    try owner.create(id: UUID(), bank: .secondary, draft: draft)
+    try owner.create(id: UUID(), bank: .shared, draft: draft)
+    try member.create(id: localID, bank: .personal, draft: draft)
+    try ownerLedger.record(
+      id: UUID(), bank: .personal, kind: .deposit, unsignedMinorUnits: 3_000,
+      concept: "Aporte de prueba", role: .administrator)
+    let history = try ownerLedger.personalHistoryForSharing()
+    let initial = try replicatedGoals()
+    precondition(initial.count == 1 && initial[0].id == personalID)
+    try memberLedger.applySharedPersonalHistory(history, goals: initial)
+    try memberLedger.applySharedPersonalHistory(history, goals: initial)
+
+    let localGoals = try memberContext.fetch(FetchDescriptor<LocalSavingsGoal>())
+    precondition(localGoals.count == 2 && localGoals.contains(where: { $0.id == localID }))
+    guard let imported = localGoals.first(where: { $0.id == personalID })
+    else { fatalError("No se recibió la meta de la alcancía vinculada.") }
+    precondition(imported.firstReachedAt != nil)
+
+    let deadline = Calendar.current.date(byAdding: .day, value: 10, to: .now)!
+    let edited = SavingsGoalDraft(name: "Patines azules", target: 2_500, targetDate: deadline)
+    try owner.update(id: personalID, draft: edited)
+    let updated = try replicatedGoals()
+    precondition(updated[0].preserves(initial[0]) && !initial[0].preserves(updated[0]))
+    try memberLedger.applySharedPersonalHistory(history, goals: updated)
+    precondition(imported.name == edited.name && imported.target == edited.target)
+    precondition(imported.targetDate == Calendar.current.startOfDay(for: deadline))
+
+    let anotherID = UUID()
+    try owner.create(id: anotherID, bank: .personal, draft: draft)
+    try memberLedger.applySharedPersonalHistory(history, goals: replicatedGoals())
+    try member.update(id: anotherID, draft: edited)
+    try owner.complete(id: anotherID)
+    try memberLedger.applySharedPersonalHistory(
+      ownerLedger.personalHistoryForSharing(), goals: replicatedGoals())
+    let afterCompletion = try memberContext.fetch(FetchDescriptor<LocalSavingsGoal>())
+    let completed = afterCompletion.first { $0.id == anotherID }
+    precondition(completed?.completedAt != nil && completed?.completedByMember == false)
+    precondition(completed?.name == draft.name && completed?.target == draft.target)
+    let movements = try memberContext.fetch(FetchDescriptor<LocalMovement>())
+    precondition(movements.count == 2 && movements.contains { $0.id == anotherID })
+    precondition(LocalMovementLedger.balance(movements, in: .personal) == 1_000)
+
+    let localEdit = SavingsGoalDraft(name: "Mi elección", target: 2_200, targetDate: nil)
+    try member.update(id: personalID, draft: localEdit)
+    try owner.update(id: personalID, draft: draft)
+    let pending = try memberLedger.applySharedPersonalHistory(
+      ownerLedger.personalHistoryForSharing(), goals: replicatedGoals())
+    precondition(pending == 1 && imported.name == localEdit.name)
+  }
+
+  @MainActor
+  private static func checkPersonalReplica() throws {
+    let schema = Schema([LocalMovement.self, LocalSavingsGoal.self])
+    let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+    let ownerStore = try ModelContainer(for: schema, configurations: configuration)
+    let memberStore = try ModelContainer(for: schema, configurations: configuration)
+    let owner = LocalMovementLedger(context: ownerStore.mainContext)
+    let member = LocalMovementLedger(context: memberStore.mainContext)
+    func balance(_ container: ModelContainer) throws -> Int {
+      let entries = try container.mainContext.fetch(FetchDescriptor<LocalMovement>())
+      return LocalMovementLedger.balance(entries, in: .personal)
+    }
+
+    let deposit = UUID()
+    try owner.record(
+      id: deposit, bank: .personal, kind: .deposit, unsignedMinorUnits: 3_000,
+      concept: "Mesada", role: .administrator)
+    try owner.record(
+      id: UUID(), bank: .secondary, kind: .deposit, unsignedMinorUnits: 8_000,
+      concept: "Otro miembro", role: .administrator)
+    let goal = UUID()
+    let draft = SavingsGoalDraft(name: "Libro", target: 3_000, targetDate: nil)
+    try LocalSavingsGoals(context: memberStore.mainContext, role: .member)
+      .create(id: goal, bank: .personal, draft: draft)
+    let encoded = try JSONEncoder().encode(owner.personalHistoryForSharing())
+    let snapshot = try JSONDecoder().decode([LedgerReplicaMovement].self, from: encoded)
+    precondition(snapshot.count == 1 && snapshot.first?.id == deposit)
+    try member.applySharedPersonalHistory(snapshot)
+    try member.applySharedPersonalHistory(snapshot)
+    let received = try memberStore.mainContext.fetch(FetchDescriptor<LocalMovement>())
+    let currentGoals = try memberStore.mainContext.fetch(FetchDescriptor<LocalSavingsGoal>())
+    precondition(received.count == 1 && received[0].minorUnits == 3_000)
+    precondition(currentGoals.first?.id == goal && currentGoals.first?.firstReachedAt != nil)
+    let sharedBalance = try balance(memberStore)
+    precondition(sharedBalance == 3_000)
+
+    try member.record(
+      id: UUID(), bank: .personal, kind: .expense, unsignedMinorUnits: 1_000,
+      concept: "Gasto local", role: .member)
+    let localSpending = try member.localMemberSpending()
+    precondition(localSpending == 1_000)
+    let memberExport = try member.personalHistoryForSharing()
+    precondition(memberExport == snapshot)
+    do {
+      try member.applySharedPersonalHistory([])
+      fatalError("Se permitió quitar un depósito ya importado.")
+    } catch LocalMovementLedger.Failure.conflict {}
+
+    let ownerEntries = try ownerStore.mainContext.fetch(FetchDescriptor<LocalMovement>())
+    guard let initial = ownerEntries.first(where: { $0.id == deposit })
+    else { fatalError("Falta el depósito del administrador.") }
+    try owner.correct(initial, role: .administrator)
+    let corrected = try owner.personalHistoryForSharing()
+    do {
+      try member.applySharedPersonalHistory(corrected)
+      fatalError("Se permitió importar una corrección que dejó saldo negativo.")
+    } catch LocalMovementLedger.Failure.insufficientFunds {}
+    let remaining = try balance(memberStore)
+    let memberEntries = try memberStore.mainContext.fetch(FetchDescriptor<LocalMovement>())
+    precondition(remaining == 2_000 && memberEntries.count == 2)
+
+    try owner.record(
+      id: UUID(), bank: .personal, kind: .deposit, unsignedMinorUnits: 2_500,
+      concept: "Reposición", role: .administrator)
+    try member.applySharedPersonalHistory(owner.personalHistoryForSharing())
+    let reconciled = try balance(memberStore)
+    precondition(reconciled == 1_500)
   }
 
   @MainActor

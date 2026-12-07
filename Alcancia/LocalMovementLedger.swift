@@ -11,7 +11,7 @@
     var id: Self { self }
   }
 
-  enum LocalMovementKind: String {
+  enum LocalMovementKind: String, Codable, Sendable {
     case deposit
     case expense
     case correction
@@ -36,23 +36,92 @@
     private(set) var movementDate: Date?
     private(set) var fromMember: Bool
     private(set) var reverses: UUID?
+    fileprivate var confirmedByHistory: Bool?
 
     var bank: LocalPiggyBank? { LocalPiggyBank(rawValue: bankName) }
     var kind: LocalMovementKind? { LocalMovementKind(rawValue: kindName) }
 
     fileprivate init(
       id: UUID, bank: LocalPiggyBank, kind: LocalMovementKind, minorUnits: Int,
-      concept: String, fromMember: Bool, reverses: UUID? = nil, movementDate: Date? = nil
+      concept: String, fromMember: Bool, reverses: UUID? = nil, movementDate: Date? = nil,
+      recordedAt: Date = .now
     ) {
       self.id = id
       bankName = bank.rawValue
       kindName = kind.rawValue
       self.minorUnits = minorUnits
       self.concept = concept
-      recordedAt = Date()
+      self.recordedAt = recordedAt
       self.movementDate = movementDate
       self.fromMember = fromMember
       self.reverses = reverses
+    }
+  }
+
+  struct LedgerReplicaMovement: Codable, Equatable, Sendable {
+    let id: UUID
+    let kind: LocalMovementKind
+    let minorUnits: Int
+    let concept: String
+    let recordedAt: Date
+    let movementDate: Date?
+    let reverses: UUID?
+    let memberExpense: Bool?
+
+    init?(_ movement: LocalMovement) {
+      guard movement.bank == .personal, let kind = movement.kind
+      else { return nil }
+      id = movement.id
+      self.kind = kind
+      minorUnits = movement.minorUnits
+      concept = movement.concept
+      recordedAt = movement.recordedAt
+      movementDate = movement.movementDate
+      reverses = movement.reverses
+      memberExpense = movement.fromMember ? true : nil
+    }
+
+    var validMemberDebit: Bool {
+      memberExpense == true && kind == .expense && reverses == nil
+        && (-SavingsGoalDraft.maximumTarget ... -1).contains(minorUnits)
+        && !concept.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && concept.count <= 150
+    }
+
+    static func validated(_ movements: [Self]) throws -> [UUID: Self] {
+      var byID: [UUID: Self] = [:]
+      var reversed = Set<UUID>()
+      var total = 0
+      for movement in movements {
+        guard movement.minorUnits != 0,
+          (-SavingsGoalDraft.maximumTarget...SavingsGoalDraft.maximumTarget)
+            .contains(movement.minorUnits),
+          !movement.concept.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+          movement.concept.utf8.count <= 2048,
+          movement.memberExpense != true || movement.validMemberDebit,
+          byID.updateValue(movement, forKey: movement.id) == nil
+        else { throw LocalMovementLedger.Failure.conflict }
+        let (next, overflow) = total.addingReportingOverflow(movement.minorUnits)
+        guard !overflow else { throw LocalMovementLedger.Failure.conflict }
+        total = next
+        switch movement.kind {
+        case .deposit:
+          guard movement.minorUnits > 0, movement.reverses == nil
+          else { throw LocalMovementLedger.Failure.conflict }
+        case .expense:
+          guard movement.minorUnits < 0, movement.reverses == nil
+          else { throw LocalMovementLedger.Failure.conflict }
+        case .correction:
+          guard let id = movement.reverses, reversed.insert(id).inserted
+          else { throw LocalMovementLedger.Failure.conflict }
+        }
+      }
+      for movement in movements where movement.kind == .correction {
+        guard let id = movement.reverses, let original = byID[id], original.kind != .correction,
+          movement.minorUnits == -original.minorUnits
+        else { throw LocalMovementLedger.Failure.conflict }
+      }
+      guard total >= 0 else { throw LocalMovementLedger.Failure.insufficientFunds }
+      return byID
     }
   }
 
@@ -85,6 +154,101 @@
     }
 
     let context: ModelContext
+
+    func personalHistoryForSharing() throws -> [LedgerReplicaMovement] {
+      let entries = try context.fetch(
+        FetchDescriptor<LocalMovement>(sortBy: [SortDescriptor(\.recordedAt)]))
+      return entries.filter { !$0.fromMember || $0.confirmedByHistory == true }
+        .compactMap(LedgerReplicaMovement.init)
+    }
+
+    func memberExpensesForSharing() throws -> [LedgerReplicaMovement] {
+      let goalIDs = Set(try context.fetch(FetchDescriptor<LocalSavingsGoal>()).map(\.id))
+      return try unconfirmedMemberExpenses().filter { !goalIDs.contains($0.id) }
+        .compactMap(LedgerReplicaMovement.init)
+    }
+
+    func memberGoalDebits() throws -> [LedgerReplicaMovement] {
+      let goalIDs = Set(try context.fetch(FetchDescriptor<LocalSavingsGoal>()).map(\.id))
+      return try unconfirmedMemberExpenses().filter { goalIDs.contains($0.id) }
+        .compactMap(LedgerReplicaMovement.init)
+    }
+
+    func confirmMemberExpense(
+      _ value: LedgerReplicaMovement, completingGoal: ((Int) -> Void)? = nil
+    ) throws {
+      guard value.validMemberDebit,
+        completingGoal != nil || ((-100_000_000 ... -1).contains(value.minorUnits)
+          && value.concept.count <= 120)
+      else { throw Failure.invalidMovement }
+      let id = value.id
+      let query = FetchDescriptor<LocalMovement>(predicate: #Predicate { $0.id == id })
+      if let existing = try context.fetch(query).first {
+        guard existing.confirmedByHistory == true, LedgerReplicaMovement(existing) == value
+        else { throw Failure.conflict }
+        return
+      }
+      try append(localCopy(of: value), completingGoal: completingGoal)
+    }
+
+    private func unconfirmedMemberExpenses() throws -> [LocalMovement] {
+      let bank = LocalPiggyBank.personal.rawValue
+      let filter = #Predicate<LocalMovement> { $0.bankName == bank && $0.fromMember }
+      return try context.fetch(FetchDescriptor(predicate: filter))
+        .filter { $0.confirmedByHistory != true }
+    }
+
+    func localMemberSpending() throws -> Int {
+      try unconfirmedMemberExpenses().reduce(0) { $0 - $1.minorUnits }
+    }
+
+    @discardableResult
+    func applySharedPersonalHistory(
+      _ shared: [LedgerReplicaMovement], goals: [SharedSavingsGoal] = []
+    ) throws -> Int {
+      let remote = try LedgerReplicaMovement.validated(shared)
+      let entries = try context.fetch(FetchDescriptor<LocalMovement>())
+      let existing = Dictionary(uniqueKeysWithValues: entries.map { ($0.id, $0) })
+      for entry in entries
+      where entry.bank == .personal && (!entry.fromMember || entry.confirmedByHistory == true) {
+        guard remote[entry.id] == LedgerReplicaMovement(entry), remote[entry.id] != nil
+        else { throw Failure.conflict }
+      }
+      let newEntries = try shared.compactMap { movement -> LedgerReplicaMovement? in
+        guard let local = existing[movement.id] else { return movement }
+        guard LedgerReplicaMovement(local) == movement else { throw Failure.conflict }
+        return nil
+      }
+      let acknowledgments = entries.filter {
+        $0.fromMember && $0.confirmedByHistory != true && remote[$0.id] != nil
+      }
+      guard !newEntries.isEmpty || !goals.isEmpty || !acknowledgments.isEmpty else { return 0 }
+      let balance = Self.balance(entries, in: .personal)
+        + newEntries.reduce(0) { $0 + $1.minorUnits }
+      guard balance >= 0 else { throw Failure.insufficientFunds }
+      do {
+        let pending = try LocalSavingsGoals.stageSharedPersonalGoals(goals, in: context)
+        for movement in acknowledgments { movement.confirmedByHistory = true }
+        for movement in newEntries {
+          context.insert(localCopy(of: movement))
+        }
+        try LocalSavingsGoals.markEligible(in: context, bank: .personal, balance: balance, at: .now)
+        if context.hasChanges { try context.save() }
+        return pending
+      } catch {
+        context.rollback()
+        throw error
+      }
+    }
+
+    private func localCopy(of value: LedgerReplicaMovement) -> LocalMovement {
+      let movement = LocalMovement(
+        id: value.id, bank: .personal, kind: value.kind, minorUnits: value.minorUnits,
+        concept: value.concept, fromMember: value.memberExpense == true, reverses: value.reverses,
+        movementDate: value.movementDate, recordedAt: value.recordedAt)
+      movement.confirmedByHistory = true
+      return movement
+    }
 
     static func balance(_ entries: [LocalMovement], in bank: LocalPiggyBank) -> Int {
       entries.filter { $0.bank == bank }.reduce(0) { $0 + $1.minorUnits }

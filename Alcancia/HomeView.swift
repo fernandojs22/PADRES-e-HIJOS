@@ -26,7 +26,8 @@ struct HomeView: View {
     TabView(selection: $selectedTab) {
       NavigationStack {
         DashboardView(
-          role: role, onExit: onExit, profile: profile, onShowGoals: { selectedTab = .goals })
+          role: role, onExit: onExit, profile: profile,
+          onShowGoals: { selectedTab = .goals })
       }
       .tabItem { Label("Inicio", systemImage: "house") }
       .tag(Destination.home)
@@ -168,11 +169,6 @@ private struct DashboardView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 24) {
-        #if DEBUG
-          if let workspace {
-            FamilyNotificationPermissionButton(onAllowed: workspace.retryNotifications)
-          }
-        #endif
         if workspace == nil {
           NavigationLink {
             SyncStatusExampleView()

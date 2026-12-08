@@ -33,10 +33,16 @@ struct FamilyBankProfileChecks {
     let secondFamily = FamilyBankCache(
       accountKey: "member", familyID: UUID(), isOwner: false, directory: directory)
 
-    administrator.save([personal, shared])
-    member.save([personal, shared])
+    let samplePhoto = Data([1, 2, 3])
+    let photos = [personal.id: samplePhoto, shared.id: samplePhoto]
+    administrator.save([personal, shared], memberPhotos: photos, ownerBankID: "owner")
+    member.save([personal, shared], memberPhotos: photos, ownerBankID: "owner")
     precondition(administrator.load() == [personal, shared])
+    precondition(administrator.contents()?.memberPhotos == [personal.id: samplePhoto])
+    precondition(administrator.contents()?.ownerBankID == "owner")
     precondition(member.load() == [personal])
+    precondition(member.contents()?.memberPhotos.isEmpty == true)
+    precondition(member.contents()?.ownerBankID == nil)
     precondition(other.load() == nil && secondFamily.load() == nil)
     member.clear()
     precondition(member.load() == nil && administrator.load() == [personal, shared])

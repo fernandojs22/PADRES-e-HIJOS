@@ -8,6 +8,8 @@
     struct Snapshot {
       var banks: [FamilyBank] = []
       var members: [FamilySharingStore.ConfirmedMember] = []
+      var memberPhotos: [String: Data]? = nil
+      var ownerBankID: String? = nil
     }
 
     typealias Failure = FamilyBank.Failure
@@ -28,9 +30,13 @@
       return SHA256.hash(data: Data(value.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
-    func load(showReadable: (Snapshot) -> Void) async throws -> Snapshot {
+    func load(
+      showReadable: (Snapshot) -> Void, showPersonal: (FamilyBank) -> Void
+    ) async throws -> Snapshot {
       let account = try await store.verifyBankSession(family)
-      guard family.isOwner else { return try await loadMemberBanks(account: account) }
+      guard family.isOwner else {
+        return try await loadMemberBanks(account: account, showPersonal: showPersonal)
+      }
 
       async let familyMembers = store.confirmedMembers(in: family)
       async let currentZones = zones()
@@ -39,11 +45,18 @@
       let ownerKey = Self.memberKey(account, familyID: family.familyID)
       let activeKeys = Set(members.map { Self.memberKey($0.id, familyID: family.familyID) })
         .union([ownerKey])
+      async let portraits = try? readMemberPortraits(members, in: Set(knownZones))
       let currentBanks = try await readBanks(in: knownZones)
       let readable = currentBanks.values.filter { bank in
         bank.personalOwner.map { activeKeys.contains($0) } ?? true
       }
-      showReadable(.init(banks: sorted(readable), members: members))
+      let visibleBanks = sorted(readable)
+      showReadable(.init(banks: visibleBanks, members: members, ownerBankID: ownerKey))
+      let memberPhotos = await portraits
+      if let memberPhotos {
+        showReadable(.init(
+          banks: visibleBanks, members: members, memberPhotos: memberPhotos, ownerBankID: ownerKey))
+      }
 
       if currentBanks[ownerKey] == nil { try await prepareOwnerBank(key: ownerKey) }
       let legacyMember = try await legacy
@@ -92,33 +105,98 @@
           continue
         }
       }
-      return Snapshot(banks: sorted(banks), members: members)
+      return Snapshot(
+        banks: sorted(banks), members: members, memberPhotos: memberPhotos, ownerBankID: ownerKey)
     }
 
-    private func loadMemberBanks(account: CKRecord.ID) async throws -> Snapshot {
+    func submitMemberPortrait(
+      _ thumbnail: Data, for bankID: String, selectedAt: Date?
+    ) async throws {
+      guard !family.isOwner, FamilyBankPortrait.accepts(thumbnail) else {
+        throw Failure.invalidAccess
+      }
+      let account = try await store.verifyBankSession(family)
       let key = Self.memberKey(account, familyID: family.familyID)
-      let links = try await accessRecords(for: key).compactMap { record -> (CKRecordZone.ID, URL)? in
-        guard let bankID = record["bankID"] as? String, !bankID.hasSuffix(inboxSuffix),
-          let link = record["shareLink"] as? String, let url = URL(string: link),
-          url.scheme == "https", url.host == "www.icloud.com" || url.host == "icloud.com"
-        else { return nil }
-        return (zoneID(bankID), url)
+      guard key == bankID else { throw Failure.invalidAccess }
+
+      let zone = try await openMemberInbox(key: key, account: account)
+      let recordID = portraitID(in: zone)
+      let record: CKRecord
+      if let existing = try await optionalRecord(recordID) {
+        guard existing.recordType == "FamilyBankProfilePhoto",
+          existing.creatorUserRecordID == account, existing.lastModifiedUserRecordID == account
+        else { throw Failure.invalidAccess }
+        let previousDate = existing["selectedAt"] as? Date ?? existing.modificationDate
+        guard FamilyBankPortrait.shouldPublish(selectedAt: selectedAt, over: previousDate)
+        else { return }
+        record = existing
+      } else {
+        record = CKRecord(recordType: "FamilyBankProfilePhoto", recordID: recordID)
+      }
+      record["thumbnail"] = thumbnail
+      record["selectedAt"] = selectedAt
+      _ = try await save(record)
+    }
+
+    private func readMemberPortraits(
+      _ members: [FamilySharingStore.ConfirmedMember], in zones: Set<CKRecordZone.ID>
+    ) async throws -> [String: Data] {
+      let sources = members.compactMap { member -> (CKRecord.ID, String, CKRecord.ID)? in
+        let key = Self.memberKey(member.id, familyID: family.familyID)
+        let zone = zoneID(key + inboxSuffix)
+        return zones.contains(zone) ? (member.id, key, portraitID(in: zone)) : nil
+      }
+      let records = try await fetchRecords(sources.map { $0.2 })
+      var photos: [String: Data] = [:]
+      for (member, bankID, id) in sources {
+        do {
+          guard let record = try records[id]?.get(), record.recordType == "FamilyBankProfilePhoto",
+            record.creatorUserRecordID == member, record.lastModifiedUserRecordID == member,
+            let data = record["thumbnail"] as? Data, FamilyBankPortrait.accepts(data)
+          else { continue }
+          photos[bankID] = data
+        } catch let error as CKError where error.code == .unknownItem || error.code == .zoneNotFound {
+          continue
+        }
+      }
+      return photos
+    }
+
+    private func portraitID(in zone: CKRecordZone.ID) -> CKRecord.ID {
+      CKRecord.ID(recordName: "ProfilePhoto", zoneID: zone)
+    }
+
+    private func loadMemberBanks(
+      account: CKRecord.ID, showPersonal: (FamilyBank) -> Void
+    ) async throws -> Snapshot {
+      let key = Self.memberKey(account, familyID: family.familyID)
+      let personalZone = zoneID(key)
+      async let linkedZones = memberBankLinks(for: key)
+
+      let personal = try? await confirmedBank(in: personalZone)
+      var banks: [FamilyBank] = []
+      if let personal, personal.personalOwner == key {
+        banks.append(personal)
+        showPersonal(personal)
+      }
+
+      let confirmedIDs = Set(banks.map(\.id))
+      let links = try await linkedZones.filter { (zone, _) in
+        !confirmedIDs.contains(String(zone.zoneName.dropFirst(zonePrefix.count)))
       }
       let results = try await fetchRecords(links.flatMap { [bankRecordID($0.0), shareID($0.0)] })
-      var banks: [FamilyBank] = []
       for (zone, url) in links {
         do {
-          let existingShare = try? results[shareID(zone)]?.get() as? CKShare
-          let existingRecord = try? results[bankRecordID(zone)]?.get()
           let bank: FamilyBank?
-          if let existingShare, allowsRead(existingShare), let existingRecord {
-            bank = try decodeBank(existingRecord, in: zone)
+          if let confirmed = try confirmedBank(in: zone, records: results) {
+            bank = confirmed
           } else {
             try await acceptIfNeeded(url, zone: zone, account: account)
             bank = try await readBank(in: zone)
           }
           if let bank, bank.personalOwner == nil || bank.personalOwner == key {
             banks.append(bank)
+            if bank.personalOwner == key { showPersonal(bank) }
           }
         } catch let error as CKError where
           error.code == .permissionFailure || error.code == .unknownItem || error.code == .zoneNotFound
@@ -130,6 +208,30 @@
       return Snapshot(banks: sorted(banks))
     }
 
+    private func memberBankLinks(for key: String) async throws -> [(CKRecordZone.ID, URL)] {
+      try await accessRecords(for: key).compactMap { record in
+        guard let bankID = record["bankID"] as? String, !bankID.hasSuffix(inboxSuffix),
+          let link = record["shareLink"] as? String, let url = URL(string: link),
+          url.scheme == "https", url.host == "www.icloud.com" || url.host == "icloud.com"
+        else { return nil }
+        return (zoneID(bankID), url)
+      }
+    }
+
+    private func confirmedBank(in zone: CKRecordZone.ID) async throws -> FamilyBank? {
+      let records = try await fetchRecords([bankRecordID(zone), shareID(zone)])
+      return try confirmedBank(in: zone, records: records)
+    }
+
+    private func confirmedBank(
+      in zone: CKRecordZone.ID, records: [CKRecord.ID: Result<CKRecord, any Error>]
+    ) throws -> FamilyBank? {
+      guard let share = try? records[shareID(zone)]?.get() as? CKShare, allowsRead(share),
+        let record = try? records[bankRecordID(zone)]?.get()
+      else { return nil }
+      return try decodeBank(record, in: zone)
+    }
+
     private func sorted(_ banks: [FamilyBank]) -> [FamilyBank] {
       banks.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
     }
@@ -137,19 +239,20 @@
     func createShared(
       id: UUID, name: String, currency: String, symbol: String,
       amount: Int, recipients: Set<CKRecord.ID>
-    ) async throws {
-      _ = try await store.verifyBankSession(family)
+    ) async throws -> FamilyBank {
       guard family.isOwner, !name.isEmpty, name.count <= 60, ["DOP", "USD"].contains(currency),
         FamilyBank.symbols.contains(symbol),
         (0...100_000_000).contains(amount), !recipients.isEmpty
       else { throw Failure.invalidBank }
+      async let session = store.verifyBankSession(family)
       let active = Set(try await store.confirmedMembers(in: family).map(\.id))
+      _ = try await session
       guard recipients.isSubset(of: active) else { throw Failure.invalidAccess }
       let movement = FamilyBank.Movement(id: id, amount: amount, concept: "Saldo inicial")
       let bank = FamilyBank(
         id: id.uuidString, name: name, currency: currency, personalOwner: nil,
         movements: amount == 0 ? [] : [movement], symbol: symbol)
-      try await prepare(bank, recipients: Array(recipients))
+      return try await prepare(bank, recipients: Array(recipients))
     }
 
     func rename(
@@ -473,16 +576,20 @@
       }
     }
 
-    private func prepare(_ bank: FamilyBank, recipients: [CKRecord.ID]) async throws {
+    @discardableResult
+    private func prepare(_ bank: FamilyBank, recipients: [CKRecord.ID]) async throws
+      -> FamilyBank
+    {
       let zone = zoneID(bank.id)
-      let existing = try await readBank(in: zone)
+      async let savedBank = readBank(in: zone)
+      async let savedShare = share(in: zone)
+      let (existing, currentShare) = try await (savedBank, savedShare)
       if let existing {
         guard existing.personalOwner == bank.personalOwner, existing.name == bank.name
           || bank.personalOwner != nil else { throw Failure.invalidBank }
       } else {
         _ = try await database.save(CKRecordZone(zoneID: zone))
       }
-      let currentShare = try await share(in: zone)
       let share = currentShare ?? CKShare(recordZoneID: zone)
       if currentShare == nil { share.publicPermission = .none }
       let existingRecipients = Set(share.participants.compactMap {
@@ -495,13 +602,20 @@
         records.append(record)
       }
       let newRecipients = Set(recipients).subtracting(existingRecipients)
-      for user in newRecipients {
-        try await store.verifyExpenseTrialRecipient(user, in: family, allowPending: false)
-        let participant = try await store.container.shareParticipant(forUserRecordID: user)
-        guard participant.userIdentity.userRecordID == user else { throw Failure.invalidAccess }
-        participant.role = .privateUser
-        participant.permission = .readOnly
-        share.addParticipant(participant)
+      if !newRecipients.isEmpty {
+        async let lookup = store.container.shareParticipants(
+          forUserRecordIDs: Array(newRecipients))
+        let eligible = Set(try await store.confirmedMembers(in: family).map(\.id))
+        guard newRecipients.isSubset(of: eligible) else { throw Failure.invalidAccess }
+        let participants = try await lookup
+        for user in newRecipients {
+          guard let participant = try participants[user]?.get(),
+            participant.userIdentity.userRecordID == user
+          else { throw Failure.invalidAccess }
+          participant.role = .privateUser
+          participant.permission = .readOnly
+          share.addParticipant(participant)
+        }
       }
       if currentShare == nil || !newRecipients.isEmpty { records.append(share) }
       if !records.isEmpty { _ = try await store.verifyBankSession(family) }
@@ -520,22 +634,37 @@
         saved = resultShare
       }
       try await publishAccess(bankID: bank.id, share: saved, recipients: recipients)
+      return existing ?? bank
     }
 
     private func publishAccess(
       bankID: String, share: CKShare, recipients: [CKRecord.ID]
     ) async throws {
       guard share.publicPermission == .none, let url = share.url else { throw Failure.invalidAccess }
-      for recipient in recipients {
-        let key = Self.memberKey(recipient, familyID: family.familyID)
+      let keys = recipients.map { Self.memberKey($0, familyID: family.familyID) }
+      let existing = try await fetchRecords(keys.map { accessID(bankID: bankID, key: $0) })
+      var changes: [CKRecord] = []
+      for key in keys {
         let id = accessID(bankID: bankID, key: key)
-        let existing = try await optionalRecord(id)
-        if existing?["shareLink"] as? String == url.absoluteString { continue }
-        let access = existing ?? CKRecord(recordType: "FamilyBankAccess", recordID: id)
+        let current: CKRecord?
+        do {
+          current = try existing[id]?.get()
+        } catch let error as CKError where error.code == .unknownItem {
+          current = nil
+        }
+        if current?["shareLink"] as? String == url.absoluteString { continue }
+        let access = current ?? CKRecord(recordType: "FamilyBankAccess", recordID: id)
         access["bankID"] = bankID
         access["memberKey"] = key
         access["shareLink"] = url.absoluteString
-        _ = try await save(access)
+        changes.append(access)
+      }
+      guard !changes.isEmpty else { return }
+      let result = try await database.modifyRecords(
+        saving: changes, deleting: [], savePolicy: .ifServerRecordUnchanged, atomically: true)
+      for change in changes {
+        guard let saved = result.saveResults[change.recordID] else { throw Failure.invalidAccess }
+        _ = try saved.get()
       }
     }
 

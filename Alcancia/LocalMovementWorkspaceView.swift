@@ -36,12 +36,15 @@
   private struct LocalMovementWorkspaceContent: View {
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.profilePhotoStorageKey) private var profilePhotoStorageKey
     @Query(sort: \LocalMovement.recordedAt, order: .reverse) private var records: [LocalMovement]
     @State private var snapshot = MovementWorkspace.Snapshot()
     @Query(sort: \LocalSavingsGoal.createdAt, order: .reverse) private var goals: [LocalSavingsGoal]
     @State private var goalSnapshot = SavingsGoalWorkspace.Snapshot()
     @State private var sync = FamilyLedgerSync()
     @State private var bankCatalogState = FamilyBankCatalogState()
+    @State private var portraitUploadInProgress = false
+    @State private var lastPortraitUpload: (selectedAt: Double, photo: Data, uploadedAt: Date)?
     @State private var remoteObserverID = UUID()
     @State private var confirmingReset = false
     @State private var resetMessage = ""
@@ -69,7 +72,7 @@
         snapshot: goalSnapshot, create: createGoal, update: updateGoal, complete: completeGoal,
         catalogGoals: catalogGoals, availableBanks: goalBanks,
         personalBankID: personal?.id ?? linkedID,
-        personalName: personal?.name, personalBankAlias: personal?.alias)
+        personalName: personal?.displayName)
     }
 
     private func goalBanks() -> [MovementWorkspace.BankOption] {
@@ -187,6 +190,13 @@
           AnyView(FamilyBankRecentActivity(
             state: bankCatalogState, administrator: role == .administrator, canDisplay: canDisplay))
         })
+        .background {
+          if !family.isOwner, let profilePhotoStorageKey {
+            ObservedProfilePhoto(storageKey: profilePhotoStorageKey) {
+              Task { await publishMemberPortrait() }
+            }
+          }
+        }
         .environment(\.movementWorkspace, workspace)
         .environment(\.savingsGoalWorkspace, goalWorkspace)
         .onChange(of: visibleGoals, initial: true) { _, updated in
@@ -309,6 +319,7 @@
       let previousSpending = sync.memberLocalSpending
       let previousBanks = bankCatalogState.snapshot.banks
       await bankCatalogState.refresh(bankCatalog, isActive: canDisplay)
+      if !family.isOwner { Task { await publishMemberPortrait() } }
       let catalogNotified = canChangeLedger ? await deliverCatalogNotifications() : false
       await sync.synchronize(
         family: family, store: store, context: context, manual: manual, isSelected: isSelected)
@@ -318,6 +329,30 @@
         || previousGoals != goalSnapshot.goals
         || previousSpending != sync.memberLocalSpending
         || previousBanks != bankCatalogState.snapshot.banks
+    }
+
+    private func publishMemberPortrait() async {
+      guard !family.isOwner, canChangeLedger, !bankCatalogState.showingCachedBanks,
+        !portraitUploadInProgress, let profilePhotoStorageKey,
+        let photo = UserDefaults.standard.data(forKey: profilePhotoStorageKey),
+        let bank = bankCatalogState.snapshot.banks.first(where: { $0.personalOwner != nil })
+      else { return }
+      let stamp = UserDefaults.standard.double(forKey: profilePhotoStorageKey + ".updatedAt")
+      if let lastPortraitUpload, lastPortraitUpload.photo == photo,
+        lastPortraitUpload.selectedAt == stamp, Date.now.timeIntervalSince(lastPortraitUpload.uploadedAt) < 120
+      { return }
+      guard let thumbnail = FamilyBankPortrait.thumbnail(from: photo) else { return }
+
+      portraitUploadInProgress = true
+      defer { portraitUploadInProgress = false }
+      do {
+        try await bankCatalog.submitMemberPortrait(
+          thumbnail, for: bank.id,
+          selectedAt: stamp > 0 ? Date(timeIntervalSince1970: stamp) : nil)
+        lastPortraitUpload = (stamp, photo, .now)
+      } catch {
+        // The next catalog check can retry a photo that was not uploaded.
+      }
     }
 
     private func reloadSnapshots() {

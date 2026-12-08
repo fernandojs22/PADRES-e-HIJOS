@@ -17,7 +17,6 @@ struct SavingsGoalWorkspace {
   let availableBanks: @MainActor () -> [MovementWorkspace.BankOption]
   let personalBankID: String?
   let personalName: String?
-  let personalBankAlias: String?
 
   @MainActor
   func goals(for bank: String) -> [SavingsGoal] {

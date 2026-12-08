@@ -70,7 +70,9 @@ struct ProfileExampleView: View {
         } header: {
           Text("Foto de perfil")
         } footer: {
-          Text("La foto se guarda en este iPhone al seleccionarla.")
+          Text(role == .member
+            ? "La foto se guarda en este iPhone y tu administrador ve una versión pequeña."
+            : "La foto se guarda en este iPhone al seleccionarla.")
         }
       }
       if let sessionSettings { sessionSettings() }

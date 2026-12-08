@@ -398,11 +398,26 @@ fototeca**. iOS entrega la imagen elegida. Una copia reducida queda en ese
 iPhone, por cuenta, familia y rol. Inicio y Mi perfil muestran la nueva
 foto. Si cancelas o falla la carga, conservas la foto anterior.
 
+Las tarjetas del administrador muestran la foto elegida en su propia
+alcancía y las miniaturas publicadas por sus miembros. La app prepara en
+el dispositivo del miembro un JPEG de hasta 176 píxeles y lo actualiza
+en su buzón privado, mediante el registro `FamilyBankProfilePhoto`.
+El administrador verifica tanto al creador como al último editor del
+registro. Cuando no hay una foto disponible, la tarjeta personal muestra
+un icono de perfil. Se conserva el símbolo propio de las compartidas.
+
+La app intenta publicar la foto que el miembro ya tiene guardada cuando
+abre su sesión confirmada. Al cambiarla, vuelve a enviar la miniatura.
+La fecha de selección protege una elección nueva frente a una copia
+anterior. Prueba el recorrido con una imagen de muestra en el XS Max
+y comprueba la tarjeta correspondiente en el iPhone administrador.
+
 Desde **Mi perfil > Nombres de alcancías**, el administrador selecciona
 una alcancía y guarda su nombre. El miembro abre **Mi perfil > Cambiar
 nombre de mi alcancía**. El nombre admite hasta 40 caracteres y se muestra
-en ambos roles al confirmarse en iCloud. El cambio conserva el integrante,
-el saldo y los movimientos. Para datos de demostración se mantiene
+en ambos roles al confirmarse en iCloud. El saludo del miembro usa
+ese mismo nombre. El cambio conserva el integrante, el saldo y los
+movimientos. Para datos de demostración se mantiene
 **Tu perfil de ejemplo**.
 
 Cuando el miembro cambia el nombre, la app envía un registro
@@ -588,9 +603,18 @@ hasta confirmar datos nuevos.
 
 CloudKit consulta en lote las alcancías existentes. El administrador puede
 verlas mientras se comprueban las invitaciones a cada alcancía, se preparan
-las nuevas y se procesan los buzones. El miembro comprueba su permiso de
-lectura por alcancía. La primera carga, sin una copia previa, depende de
-la conexión y de iCloud. [Lectura de múltiples registros en CloudKit][bank-batch-read].
+las nuevas y se procesan los buzones. El miembro consulta primero su
+alcancía personal, en paralelo con la búsqueda de compartidas. Comprueba
+el permiso de lectura de cada una antes de mostrarla. La verificación de
+la familia activa comparte la lectura del registro y su permiso.
+
+Cuando CloudKit confirma una alcancía nueva, la tarjeta se incorpora
+directamente a Inicio y Alcancías. La creación consulta los participantes
+y publica sus enlaces en lote. Las actualizaciones que ya estaban en curso
+conservan el cambio en pantalla. La primera carga, sin copia previa,
+depende de la conexión y de iCloud.
+[Lectura de múltiples registros en CloudKit][bank-batch-read].
+[Consulta en lote de participantes de CloudKit][bank-participants].
 
 Para repetir las pruebas locales del nombre y la copia por cuenta y familia:
 
@@ -602,6 +626,7 @@ swiftc -D DEBUG Alcancia/FamilyBank.swift Alcancia/FamilyBankCache.swift \
 ```
 
 [bank-batch-read]: https://developer.apple.com/documentation/cloudkit/ckdatabase
+[bank-participants]: https://developer.apple.com/documentation/cloudkit/ckcontainer
 
 ### Consultar y corregir movimientos de la familia
 

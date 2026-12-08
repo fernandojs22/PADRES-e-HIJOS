@@ -399,7 +399,10 @@ identidad de iCloud y su historial conservan sus datos. El miembro
 envía la solicitud por el buzón y el administrador confirma al
 verificar la autoría. Ambos roles pueden elegir una foto de perfil
 desde la fototeca. La foto se conserva en el iPhone por cuenta,
-familia y rol.
+familia y rol. El saludo del miembro usa el nombre de su alcancía.
+Compartir una miniatura de la foto del miembro con el administrador
+mediante su buzón privado. Validar el autor y limitar el retrato a
+la cuenta y familia correspondientes.
 
 Con una sesión confirmada, mostrar en Inicio la última copia de las
 alcancías mientras iCloud las comprueba. Aislar la copia por cuenta,
@@ -407,7 +410,10 @@ familia y rol. En el dispositivo del miembro conservar solo la propia,
 y consultar los permisos de las compartidas en iCloud antes de mostrarlas.
 Identificar la copia como guardada y esperar confirmación para editar
 o emitir avisos. Separar la lectura temprana de tarjetas del trabajo
-posterior de mantenimiento de CloudKit.
+posterior de mantenimiento de CloudKit. Cargar primero la alcancía
+propia del miembro y buscar a la vez compartidas autorizadas. Incorporar
+la tarjeta de una alcancía nueva cuando CloudKit confirme la creación,
+sin esperar otra actualización completa del catálogo.
 
 El vínculo **Ver todos los movimientos** abre el historial familiar
 aprobado. Usar sus filtros de alcancía, tipo y período con datos de
@@ -827,11 +833,11 @@ cuando se retome el diseño para representar también miembros adultos.
 El avatar identifica al perfil de la persona; el símbolo identifica su alcancía
 y puede mostrarse en la esquina superior derecha de su tarjeta. Más adelante,
 la configuración del miembro permitirá elegir o cambiar su imagen de perfil.
-En la sesión confirmada del miembro, permitir elegir la foto con el selector
-nativo de iOS. Mostrarla en Inicio y Mi perfil. Guardarla localmente por
-cuenta y familia, conservar la foto anterior si se cancela o falla la
-selección y evitar solicitar acceso completo a la fototeca. La
-sincronización de fotos entre dispositivos queda pendiente.
+En la sesión confirmada de ambos roles, permitir elegir la foto con el
+selector nativo de iOS. Mostrarla en Inicio y Mi perfil. Conservar
+la foto anterior si se cancela o falla la selección. El administrador
+ve el retrato autenticado de cada miembro en la tarjeta de su alcancía
+personal. Conservar el símbolo de las alcancías compartidas.
 
 Usar símbolos de SF cuando un icono del sistema sea suficiente. Todo recurso
 raster nuevo debe guardarse como archivo individual dentro de `design/assets/`

@@ -2,6 +2,7 @@
   import CloudKit
   import Observation
   import SwiftUI
+  import UIKit
 
   @MainActor
   @Observable
@@ -16,9 +17,21 @@
     func restoreCache(_ cache: FamilyBankCache) {
       guard self.cache == nil else { return }
       self.cache = cache
-      guard snapshot.banks.isEmpty, let banks = cache.load(), !banks.isEmpty else { return }
-      snapshot.banks = banks
+      guard snapshot.banks.isEmpty, let saved = cache.contents(), !saved.banks.isEmpty
+      else { return }
+      snapshot = .init(
+        banks: saved.banks, memberPhotos: saved.memberPhotos, ownerBankID: saved.ownerBankID)
       showingCachedBanks = true
+    }
+
+    func addConfirmed(_ bank: FamilyBank) {
+      guard !snapshot.banks.contains(where: { $0.id == bank.id }) else { return }
+      generation += 1
+      let banks = snapshot.banks + [bank]
+      let sorted = banks.sorted {
+        $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending
+      }
+      showConfirmed(.init(banks: sorted, members: snapshot.members))
     }
 
     func clearCache() {
@@ -47,7 +60,7 @@
       snapshot.banks.sort {
         $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending
       }
-      if !showingCachedBanks { cache?.save(snapshot.banks) }
+      if !showingCachedBanks { storeCurrentCache() }
     }
 
     func remove(
@@ -76,6 +89,9 @@
         let updated = try await catalog.load { readable in
           guard isActive(), generation == startedGeneration else { return }
           showConfirmed(readable)
+        } showPersonal: { bank in
+          guard isActive(), generation == startedGeneration else { return }
+          showConfirmed(.init(banks: [bank] + snapshot.banks.filter { $0.personalOwner == nil }))
         }
         guard isActive(), generation == startedGeneration else { return }
         showConfirmed(updated)
@@ -87,7 +103,8 @@
           || cloudCode == .requestRateLimited || cloudCode == .zoneBusy
         {
           let available = cache?.banksForOfflineDisplay(snapshot.banks) ?? []
-          snapshot = .init(banks: available)
+          snapshot = .init(
+            banks: available, memberPhotos: snapshot.memberPhotos, ownerBankID: snapshot.ownerBankID)
           showingCachedBanks = !available.isEmpty
         } else if !catalog.family.isOwner {
           clearCache()
@@ -97,13 +114,26 @@
     }
 
     private func showConfirmed(_ value: FamilyBankCatalog.Snapshot) {
-      let banksChanged = snapshot.banks != value.banks
-      if banksChanged || snapshot.members != value.members {
-        snapshot = value
+      var updated = value
+      let personalIDs = Set(value.banks.filter { $0.personalOwner != nil }.map(\.id))
+      updated.memberPhotos = (value.memberPhotos ?? snapshot.memberPhotos ?? [:])
+        .filter { personalIDs.contains($0.key) }
+      updated.ownerBankID = value.ownerBankID ?? snapshot.ownerBankID
+      let changed = snapshot.banks != updated.banks || snapshot.memberPhotos != updated.memberPhotos
+        || snapshot.ownerBankID != updated.ownerBankID
+      if changed || snapshot.members != updated.members {
+        snapshot = updated
       }
-      if banksChanged || showingCachedBanks { cache?.save(value.banks) }
+      if changed || showingCachedBanks { storeCurrentCache() }
       showingCachedBanks = false
     }
+
+    private func storeCurrentCache() {
+      cache?.save(
+        snapshot.banks, memberPhotos: snapshot.memberPhotos ?? [:],
+        ownerBankID: snapshot.ownerBankID)
+    }
+
   }
 
   struct FamilyBankCatalogView: View {
@@ -131,7 +161,9 @@
                   bankID: bank.id, catalog: catalog, state: state, isActive: isActive,
                   refresh: refresh)
               } label: {
-                FamilyBankVisualCard(bank: bank)
+                FamilyBankVisualCard(
+                  bank: bank, photo: state.snapshot.memberPhotos?[bank.id],
+                  isOwnerBank: state.snapshot.ownerBankID == bank.id)
               }
             }
             if state.snapshot.banks.isEmpty, legacyDestination == nil, !state.busy {
@@ -140,7 +172,7 @@
             if catalog.family.isOwner {
               AddPiggyBankMenu(
                 createTitle: "Crear alcancía compartida",
-                canCreate: !state.snapshot.members.isEmpty && !state.busy,
+                canCreate: !state.snapshot.members.isEmpty && !state.showingCachedBanks,
                 create: { creating = true }, invite: { inviting = true })
               Section("Miembros confirmados") {
                 ForEach(state.snapshot.members) { member in
@@ -174,7 +206,9 @@
       .refreshable { await refresh() }
       .sheet(isPresented: $creating) {
         NavigationStack {
-          FamilyBankCreation(catalog: catalog, members: state.snapshot.members, refresh: refresh)
+          FamilyBankCreation(catalog: catalog, members: state.snapshot.members) { bank in
+            if isActive() { state.addConfirmed(bank) }
+          }
         }
       }
       .sheet(isPresented: $inviting) {
@@ -369,14 +403,19 @@
           await state.refresh(catalog, isActive: isActive)
         }
       } label: {
-        FamilyBankVisualCard(bank: bank)
+        FamilyBankVisualCard(
+          bank: bank, photo: state.snapshot.memberPhotos?[bank.id],
+          isOwnerBank: state.snapshot.ownerBankID == bank.id)
       }
       .buttonStyle(.plain)
     }
   }
 
   private struct FamilyBankVisualCard: View {
+    @Environment(\.profilePhotoStorageKey) private var profilePhotoStorageKey
     let bank: FamilyBank
+    let photo: Data?
+    let isOwnerBank: Bool
 
     var body: some View {
       if bank.personalOwner == nil {
@@ -385,18 +424,30 @@
           symbol: bank.symbol ?? "sun.max.fill")
       } else {
         PiggyBankCard(
-          name: bank.displayName, imageName: "Mascot",
+          name: bank.displayName, imageName: "Avatar",
           balance: MovementWorkspace.amount(bank.balance, currency: bank.currency),
-          symbol: "star.fill")
+          symbol: "star.fill", customAvatar: AnyView(portrait))
       }
     }
+    @ViewBuilder
+    private var portrait: some View {
+      if isOwnerBank, let profilePhotoStorageKey {
+        ProfileAvatar(storageKey: profilePhotoStorageKey, defaultAsset: "Avatar")
+      } else if let photo, let image = UIImage(data: photo) {
+        Image(uiImage: image).resizable().scaledToFill()
+      } else {
+        Image(systemName: "person.crop.circle.fill")
+          .resizable().scaledToFit().padding(10).foregroundStyle(Palette.ink)
+      }
+    }
+
   }
 
   private struct FamilyBankCreation: View {
     @Environment(\.dismiss) private var dismiss
     let catalog: FamilyBankCatalog
     let members: [FamilySharingStore.ConfirmedMember]
-    let refresh: () async -> Void
+    let onCreated: (FamilyBank) -> Void
 
     var body: some View {
       let options = members.map {
@@ -405,10 +456,10 @@
       let creation = CreatePiggyBankView.SharedCreation(members: options) {
         id, name, currency, symbol, amount, selected in
         let recipients = Set(members.map(\.id).filter { selected.contains($0.recordName) })
-        try await catalog.createShared(
+        let bank = try await catalog.createShared(
           id: id, name: name, currency: currency, symbol: symbol, amount: amount,
           recipients: recipients)
-        await refresh()
+        onCreated(bank)
       }
       CreatePiggyBankView(sharedCreation: creation, onFinish: { dismiss() })
         .toolbar { Button("Cerrar") { dismiss() } }

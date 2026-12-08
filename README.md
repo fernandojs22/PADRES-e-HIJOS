@@ -335,6 +335,33 @@ gastos, saldo derivado, historial, correcciones y reintentos. Volver a usar
 dos iPhone con cuentas distintas para validar la sincronización por
 CloudKit y la entrega de avisos entre dispositivos.
 
+### Conservar el acceso al volver a la app
+
+La app guarda el identificador de la última familia, su rol y una huella
+de la cuenta de iCloud. Al recibir `CKAccountChanged`, comprueba el estado
+de iCloud, la identidad y la membresía. Un fallo temporal mantiene la
+selección guardada y muestra **Reintentar** mientras espera la confirmación.
+Una cuenta distinta, una salida de iCloud confirmada, una membresía
+revocada o **Cerrar sesión** devuelven a Bienvenida. La app sigue aceptando
+una selección guardada por la versión anterior y le añade la huella
+después de comprobar que la familia y el rol siguen autorizados.
+[Notificación de estado de la cuenta en CloudKit][apple-account-changed].
+
+Si una versión anterior ya dejó vacía la selección, vuelve a seleccionar
+tu familia una vez desde **Recuperar acceso > Comprobar mi acceso**.
+Para probar la persistencia, vuelve a Inicio, deja la app en segundo
+plano y luego ábrela. Debe conservar el rol. Comprueba también que
+**Cerrar sesión** vuelve a Bienvenida y que no abre la familia al relanzar.
+La prueba local del formato guardado se ejecuta desde la raíz:
+
+```sh
+swiftc -D DEBUG Alcancia/FamilySessionSelection.swift \
+  Pruebas/FamilySessionSelectionChecks.swift -o /tmp/cofre-session-check
+/tmp/cofre-session-check
+```
+
+[apple-account-changed]: https://developer.apple.com/documentation/foundation/nsnotification/name-swift.struct/ckaccountchanged
+
 ### Prueba local de movimientos y avisos
 
 En Debug, usa **Recuperar acceso > Comprobar mi acceso** y entra a una
@@ -357,11 +384,33 @@ Para repetir las comprobaciones de persistencia, saldo y avisos en la Mac,
 ejecuta desde la raíz del proyecto:
 
 ```sh
-swiftc -D DEBUG Alcancia/LocalMovementLedger.swift Alcancia/LocalSavingsGoals.swift \
+swiftc -D DEBUG Alcancia/FamilyBank.swift Alcancia/LocalMovementLedger.swift \
+  Alcancia/LocalSavingsGoals.swift \
   Alcancia/SavingsGoal.swift Alcancia/MemberAcceptanceNotices.swift \
   Pruebas/LocalMovementLedgerChecks.swift -o /tmp/cofre-movements-check \
   && /tmp/cofre-movements-check
 ```
+
+### Cambiar la foto y el nombre de una alcancía
+
+En ambos roles, abre el avatar de Inicio y toca **Mi perfil > Elegir de la
+fototeca**. iOS entrega la imagen elegida. Una copia reducida queda en ese
+iPhone, por cuenta, familia y rol. Inicio y Mi perfil muestran la nueva
+foto. Si cancelas o falla la carga, conservas la foto anterior.
+
+Desde **Mi perfil > Nombres de alcancías**, el administrador selecciona
+una alcancía y guarda su nombre. El miembro abre **Mi perfil > Cambiar
+nombre de mi alcancía**. El nombre admite hasta 40 caracteres y se muestra
+en ambos roles al confirmarse en iCloud. El cambio conserva el integrante,
+el saldo y los movimientos. Para datos de demostración se mantiene
+**Tu perfil de ejemplo**.
+
+Cuando el miembro cambia el nombre, la app envía un registro
+`FamilyBankRenameRequest` en su buzón privado. El administrador comprueba
+la autoría y la alcancía antes de publicar el cambio. Abrir el Inicio del
+administrador permite comprobar las solicitudes pendientes. Los reintentos
+mantienen el identificador, y el historial compartido sigue siendo de
+solo lectura.
 
 ### PIN para cerrar la sesión de un miembro
 
@@ -495,20 +544,192 @@ Con una copia de simulador y datos ficticios se observaron los banners
 nativos de depósito en el miembro y de gasto en el administrador.
 La verificación de entrega por CloudKit queda para los iPhone físicos.
 
+### Alcancías visibles en una familia confirmada
+
+Inicio y Alcancías muestran la alcancía personal cuando su vínculo está
+confirmado. Una familia sin un vínculo confirmado muestra un estado
+vacío. Las tarjetas ficticias y el formulario de creación de ejemplo
+están disponibles en **Ver demostración**. Las invitaciones reales
+siguen en **Mi perfil > Administrar familia**.
+
+La alcancía sincronizada con el esquema anterior sigue disponible con su
+historial. Las nuevas alcancías se consultan desde **Inicio > Ver las
+alcancías de la familia**, desde la pestaña **Alcancías** del administrador
+o desde **Inicio > Ver mis alcancías** en el miembro.
+
+### Recorrido de Inicio, Alcancías y Metas
+
+- En **Inicio** del administrador, usa **Poner dinero** o **Anotar un gasto**
+  debajo de las tarjetas. Cada formulario permite elegir la alcancía real.
+- **Alcancías** conserva la presentación de tarjetas de la demostración y
+  ofrece creación compartida y retiro de miembros dentro de la familia.
+- **Inicio** del miembro muestra su saldo, la acción de gasto propio y sus
+  alcancías compartidas autorizadas. Su actividad reciente es personal.
+  **Ver mis metas** abre la pestaña Metas.
+- **Metas** conserva **En camino**, **Completadas**, detalle, edición y
+  plan semanal. El administrador elige una alcancía de la familia. El
+  miembro crea, edita y completa metas propias y consulta las metas
+  de las compartidas autorizadas.
+- **Alcancías > Agregar alcancía** abre el menú aprobado para crear
+  una compartida o invitar a otra persona. El formulario compartido
+  pide nombre, símbolo, moneda, saldo inicial y miembros confirmados.
+  La invitación envía un único enlace. Su estado y revocación se
+  administran en **Mi perfil > Administrar familia**.
+
+### Carga de Inicio con la última copia disponible
+
+Tras confirmar el acceso a la familia, Inicio puede mostrar **Últimos datos
+guardados** mientras espera a iCloud. La copia se guarda en `Library/Caches`
+por cuenta, familia y rol. Se crea tras la primera lectura confirmada y el
+sistema puede eliminarla. Para el miembro se conserva su alcancía personal.
+Las compartidas se muestran tras comprobar de nuevo sus permisos. La app
+bloquea las escrituras del catálogo y los avisos generados desde esa copia
+hasta confirmar datos nuevos.
+
+CloudKit consulta en lote las alcancías existentes. El administrador puede
+verlas mientras se comprueban las invitaciones a cada alcancía, se preparan
+las nuevas y se procesan los buzones. El miembro comprueba su permiso de
+lectura por alcancía. La primera carga, sin una copia previa, depende de
+la conexión y de iCloud. [Lectura de múltiples registros en CloudKit][bank-batch-read].
+
+Para repetir las pruebas locales del nombre y la copia por cuenta y familia:
+
+```sh
+swiftc -D DEBUG Alcancia/FamilyBank.swift Alcancia/FamilyBankCache.swift \
+  Alcancia/SavingsGoal.swift Pruebas/FamilyBankProfileChecks.swift \
+  -o /tmp/cofre-bank-profile-check
+/tmp/cofre-bank-profile-check
+```
+
+[bank-batch-read]: https://developer.apple.com/documentation/cloudkit/ckdatabase
+
+### Consultar y corregir movimientos de la familia
+
+En **Inicio > Ver todos los movimientos**, el administrador abre el
+historial familiar con filtros de alcancía, tipo y período. El enlace
+**Ver historial completo** de cada alcancía abre el mismo historial
+centrado en esa alcancía. **Ver mis movimientos** abre el historial
+personal del miembro. Las alcancías compartidas son de consulta para
+el miembro.
+
+En el detalle, **Editar movimiento** permite cambiar el importe y el
+concepto o descripción. La app registra el reverso y el reemplazo
+en una sola escritura. **Anular movimiento** registra solo el reverso
+tras confirmar. Ambas acciones conservan el original, validan el saldo
+y rechazan una segunda corrección. El historial combina los movimientos
+del catálogo y los de la alcancía vinculada anteriormente.
+
+### Crear y retirar alcancías por membresía
+
+1. Invita a cada persona desde **Mi perfil > Administrar familia**. Una
+   vez que acepte, abre el Inicio del administrador. La app crea la
+   alcancía personal con saldo cero para esa cuenta confirmada.
+2. Desde **Alcancías > Agregar alcancía > Crear alcancía compartida**, escribe un nombre,
+   elige moneda y saldo inicial, y selecciona los miembros autorizados.
+   El administrador puede registrar depósitos y gastos desde el detalle.
+3. En el iPhone del miembro, abre **Ver mis alcancías**. Debe aparecer
+   su alcancía personal y las compartidas que le asignaron. Reabre o
+   actualiza la lista para recuperar sus permisos desde iCloud.
+4. En **Alcancías > Miembros confirmados**, usa **Retirar** y confirma
+   para borrar su alcancía personal del catálogo y quitarle el acceso
+   a las compartidas. Comprueba que los demás conservan su acceso.
+   El historial del esquema anterior se conserva archivado en la
+   cuenta propietaria si el miembro retirado usaba ese esquema.
+
+**Inicio** muestra tarjetas con nombre y saldo para las alcancías
+que la sesión puede consultar. El administrador también recibe
+**Mi alcancía** con saldo inicial cero al comprobar su familia.
+Su zona es privada y se conserva al reabrir la app. Si una compartición
+del miembro todavía rechaza la lectura directa, la app intenta aceptar
+sus metadatos privados antes de volver a consultar la zona.
+
+Las nuevas alcancías usan una zona privada por alcancía con un
+`CKShare` y participantes de solo lectura. El registro `FamilyBank`
+y su saldo permanecen en esa zona. Los registros `FamilyBankAccess`
+de la familia contienen referencias para aceptar los accesos en la
+app. CloudKit comprueba el participante antes de abrir el historial.
+Las alcancías nuevas guardan el saldo inicial como movimiento y
+validan depósitos y gastos del administrador, con control de versión
+y repetición por identificador. La cuota de cambios y latencia dependen
+de CloudKit. Consultar [los permisos de CKShare][bank-share-permissions].
+
+La creación y revocación requieren probar las nuevas zonas y tipos en
+Development con dos cuentas de miembro, una de ellas sin acceso a una
+alcancía compartida específica. Estos registros aún deben verificarse
+antes de usarlos con datos familiares reales.
+
+### Metas y notificaciones del catálogo familiar
+
+`FamilyBank` agrega campos opcionales al historial publicado para abrir
+alcancías guardadas antes de la actualización. Los cambios del miembro se
+envían como `FamilyBankGoalRequest` al mismo buzón privado de gastos. El
+iPhone administrador valida autor y alcancía al comprobar y publica el
+resultado. Hasta entonces el formulario indica **Solicitud enviada**. La
+meta y su gasto se guardan en la misma revisión de la alcancía. Repetir la
+finalización no crea un segundo movimiento. El historial compartido
+conserva el permiso de lectura.
+
+En **Mi perfil**, habilita **Activar notificaciones** en los iPhone de
+prueba. Al actualizar las alcancías autorizadas, el administrador recibe
+el banner de gasto confirmado del miembro. El miembro recibe el de
+depósito confirmado, incluidos los depósitos de compartidas autorizadas,
+y los avisos al disponer por primera vez del dinero de su meta o al
+completarla. La aceptación de un miembro conserva su aviso existente.
+La aplicación registra cada aviso por evento e identificador para evitar
+repetirlo en consultas normales. El primer pase tras actualizar puede
+mostrar avisos de movimientos del catálogo que aún no tenían recibo local.
+
+Las suscripciones privadas y compartidas de CloudKit dan señales
+silenciosas para volver a consultar los datos. iOS decide cuándo se
+reciben y cuándo concede ejecución en segundo plano. La revisión también
+ocurre con la app abierta. Para una prueba entre los dos iPhone, registra
+un depósito y un gasto nuevos en una familia de prueba. Comprueba el
+banner en el dispositivo destinatario con la app en segundo plano y
+verifica que el movimiento aparece en el historial. Repite con una meta
+propia del miembro. Consulta [las condiciones de entrega de Apple][apple-background-push].
+
+Si el movimiento aparece en el iPhone administrador y falta el banner,
+revisa el **Centro de notificaciones** antes de repetir la operación.
+Un modo de concentración como **No molestar** puede silenciar el banner.
+Para mantener ese modo y recibir los avisos, permite Cofre de Sueños en
+**Configuración > Modos de concentración > No molestar > Apps**. Comprueba
+también que iOS permita banners en **Configuración > Notificaciones >
+Cofre de Sueños**. [Permitir avisos durante un modo de concentración][apple-focus-notifications].
+
+### Anotar un gasto en el Inicio del miembro
+
+Abre **Anotar un gasto** debajo de la tarjeta verde de saldo. El
+formulario aprobado registra importe, descripción y fecha. Los gastos
+de una alcancía nueva se envían al buzón privado de ese miembro.
+El administrador consulta el buzón, verifica la autoría en CloudKit
+y confirma el gasto si el saldo alcanza. La réplica descontará el
+importe una sola vez al publicar el historial. Las alcancías compartidas
+siguen siendo de consulta para los miembros. El historial y el buzón
+son zonas separadas con permisos distintos.
+
+[bank-share-permissions]: https://developer.apple.com/documentation/cloudkit/ckshare/participant
+
 ### Primera prueba del módulo 6 entre dos iPhone
 
 1. Actualiza Debug en ambos iPhone y entra a la misma familia confirmada.
    Usa cuentas de iCloud distintas y movimientos ficticios.
-2. En el iPhone administrador, abre **Mi perfil > Sincronización**. En
-   **Vincular la alcancía de Xavier**, selecciona a la cuenta confirmada
-   que debe recibir el historial. Confirma **Vincular**. Si el historial
-   todavía espera autorización, abre la app del miembro para que confirme
-   los permisos preparados con la invitación familiar.
+2. Acepta la invitación usando la cuenta del miembro. Abre Cofre de Sueños
+   en el iPhone administrador para que detecte la aceptación de iCloud.
+   Con un único miembro confirmado, la app vincula la alcancía personal
+   a su identidad y publica un historial vacío para una alcancía nueva.
+   El miembro puede volver a abrir la app para completar los permisos.
 3. En **Inicio > Poner dinero**, registra un depósito ficticio en **Xavier**.
    En el miembro, abre **Mi perfil > Sincronización > Comprobar ahora**.
    Verifica que el depósito se vea una sola vez en su historial y que el
    disponible aumente por el importe recibido. Repite la comprobación y
    comprueba que no se duplique.
+
+La primera versión de este prototipo dispone de una alcancía personal
+sincronizada por familia. El selector manual se retiró. Si la alcancía
+ya tiene titular, los reintentos y la recuperación usan el mismo vínculo.
+Si existen varios miembros confirmados antes del primer vínculo, o si
+la alcancía local tiene historial sin asignar, la sincronización indica
+que requiere revisión y conserva los datos.
 
 El administrador publica un registro `PersonalLedgerPilot` en la zona
 privada de historial que quedó compartida con ese único miembro en solo
@@ -738,6 +959,7 @@ Consulta [las actualizaciones de Apple en segundo plano][apple-background-push].
 [cloudkit-sharing]: https://developer.apple.com/documentation/cloudkit/shared-records
 [cloudkit-remote-records]: https://developer.apple.com/documentation/cloudkit/remote-records
 [apple-background-push]: https://developer.apple.com/documentation/usernotifications/pushing-background-updates-to-your-app
+[apple-focus-notifications]: https://support.apple.com/es-es/guide/iphone/-iph21d43af5b/ios
 [module-3]: security/modulo-3-autorizacion-privacidad.md
 
 ## Advertencia de compilación

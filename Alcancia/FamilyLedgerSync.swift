@@ -30,7 +30,7 @@
       var title: String {
         switch self {
         case .waiting: return "Sin comprobar"
-        case .unlinked: return "Alcancía sin vincular"
+        case .unlinked: return "Esperando vinculación automática"
         case .awaitingPublication: return "Esperando historial"
         case .current: return "Datos comprobados"
         case .pending: return "Actualización pendiente"
@@ -40,6 +40,9 @@
 
     enum Failure: LocalizedError {
       case alreadyLinked
+      case waitingForMembership
+      case ambiguousMembership
+      case unassignedHistory
       case invalidHistory
       case invalidSubmission
       case invalidSubmissionAuthor
@@ -50,6 +53,12 @@
         switch self {
         case .alreadyLinked:
           return "La alcancía ya está vinculada a otro miembro de esta familia."
+        case .waitingForMembership:
+          return "Espera a que iCloud confirme la alcancía personal e inténtalo de nuevo."
+        case .ambiguousMembership:
+          return "Esta prueba admite una alcancía personal vinculada por familia."
+        case .unassignedHistory:
+          return "Hay datos locales sin asignar. Se conservaron en este iPhone."
         case .invalidHistory:
           return "El historial de iCloud y el de este dispositivo requieren revisión."
         case .invalidSubmission:
@@ -97,7 +106,7 @@
     }
     private(set) var phase: Phase = .waiting
     private(set) var detail: String?
-    private(set) var linking = false
+    private(set) var personalReady = false
     private(set) var resetting = false
     private(set) var resetPending = false
     private(set) var checkingManually = false
@@ -109,7 +118,6 @@
     private(set) var memberLocalSpending: Int?
 
     private enum Step: String {
-      case link = "Vincular al miembro"
       case access = "Comprobar el acceso privado"
       case download = "Leer los datos de iCloud"
       case publish = "Publicar los movimientos y metas"
@@ -118,30 +126,11 @@
       case reset = "Borrar los datos de la familia"
     }
 
-    func link(
-      _ member: FamilySharingStore.ConfirmedMember, family: FamilySharingStore.Membership,
-      store: FamilySharingStore, canAccess: () -> Bool
-    ) async -> Bool {
-      guard !linking, !resetting, !resetPending, family.isOwner, canAccess() else { return false }
-      linking = true
-      defer { linking = false }
-      await activeCheck?.value
-      guard canAccess(), !Task.isCancelled else { return false }
-      do {
-        try await store.linkPersonalHistory(to: member, in: family)
-        return true
-      } catch {
-        phase = .pending
-        detail = Self.message(for: error, at: .link)
-        return false
-      }
-    }
-
     func reset(
       family: FamilySharingStore.Membership, store: FamilySharingStore, context: ModelContext,
       isSelected: () -> Bool
     ) async -> String {
-      guard family.isOwner, !resetting, !linking, isSelected() else {
+      guard family.isOwner, !resetting, isSelected() else {
         return "Vuelve a comprobar el acceso de administrador."
       }
       resetting = true
@@ -180,13 +169,13 @@
       family: FamilySharingStore.Membership, store: FamilySharingStore, context: ModelContext,
       manual: Bool, isSelected: @escaping () -> Bool
     ) async {
-      guard !linking, !resetting, isSelected(), !Task.isCancelled else { return }
+      guard !resetting, isSelected(), !Task.isCancelled else { return }
       if manual { checkingManually = true }
       defer { if manual { checkingManually = false } }
 
       while let activeCheck {
         await activeCheck.value
-        guard !linking, !resetting, isSelected(), !Task.isCancelled else { return }
+        guard !resetting, isSelected(), !Task.isCancelled else { return }
       }
 
       let check = Task {
@@ -252,8 +241,9 @@
         guard let inbox = try await store.personalSyncScope(
           for: family, channel: .inbox, generation: generation)
         else {
+          personalReady = false
           phase = .unlinked
-          detail = nil
+          detail = "Consulta las alcancías vinculadas desde Inicio o Alcancías."
           return false
         }
         let ledger = LocalMovementLedger(context: context)
@@ -298,6 +288,9 @@
           inboxIssue = nil
         }
       } catch {
+        if let failure = error as? ExpenseSharingTrial.Failure, case .memberUnavailable = failure {
+          personalReady = false
+        }
         retryInbox = Self.isConnectionError(error)
         inboxIssue = Self.message(for: error, at: .inbox)
       }
@@ -308,8 +301,9 @@
         guard let scope = try await store.personalSyncScope(
           for: family, channel: .history, generation: generation)
         else {
+          personalReady = false
           phase = .unlinked
-          detail = nil
+          detail = "Consulta las alcancías vinculadas desde Inicio o Alcancías."
           return false
         }
         step = .download
@@ -341,6 +335,7 @@
           goalCount = 0
         }
         guard canAccess(), !Task.isCancelled else { return false }
+        personalReady = family.isOwner || record != nil
         synchronizedGoalCount = goalCount
         if let inboxIssue {
           phase = .pending
@@ -357,6 +352,9 @@
         }
       } catch {
         guard canAccess(), !Task.isCancelled else { return false }
+        if let failure = error as? ExpenseSharingTrial.Failure, case .memberUnavailable = failure {
+          personalReady = false
+        }
         phase = .pending
         let historyIssue = Self.message(for: error, at: step)
         detail = [inboxIssue, historyIssue].compactMap { $0 }.joined(separator: "\n")
@@ -457,7 +455,7 @@
       guard published.allSatisfy({ candidate[$0.key] == $0.value })
         && publishedGoals.allSatisfy({ candidateGoals[$0.key]?.preserves($0.value) == true })
       else { throw Failure.invalidHistory }
-      let needsEmptyHistory = previous == nil && scope.generation.number > 0
+      let needsEmptyHistory = previous == nil
       guard needsEmptyHistory || candidate != published || candidateGoals != publishedGoals
       else { return }
 

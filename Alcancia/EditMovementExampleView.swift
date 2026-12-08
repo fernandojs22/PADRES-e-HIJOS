@@ -4,16 +4,25 @@ struct EditMovementExampleView: View {
   let onFinish: () -> Void
   let originalAmount: String
   let credit: Bool
+  let save: ((UInt, String) async throws -> Void)?
+  @State private var saving = false
+  @State private var issue: String?
   @State private var description: String
   @State private var amount: String
   @State private var showingExample = false
 
-  init(title: String, amount: String, credit: Bool, onFinish: @escaping () -> Void = {}) {
+  init(
+    title: String, amount: String, credit: Bool, minorUnits: Int? = nil,
+    save: ((UInt, String) async throws -> Void)? = nil, onFinish: @escaping () -> Void = {}
+  ) {
     self.originalAmount = amount
     self.credit = credit
     self.onFinish = onFinish
+    self.save = save
     _description = State(initialValue: title)
-    _amount = State(initialValue: String(amount.filter { ("0"..."9").contains($0) }))
+    _amount = State(initialValue: minorUnits.map {
+      NSDecimalNumber(decimal: Decimal(abs($0)) / 100).stringValue
+    } ?? String(amount.filter { ("0"..."9").contains($0) }))
   }
 
   var body: some View {
@@ -22,7 +31,8 @@ struct EditMovementExampleView: View {
         Label {
           VStack(alignment: .leading, spacing: 4) {
             Text("Corrige el movimiento").font(.headline)
-            Text("Actualiza los datos para ver un ejemplo de corrección.")
+            Text(save == nil ? "Actualiza los datos para ver un ejemplo de corrección."
+              : "Actualiza los datos y conserva el movimiento original en el historial.")
               .font(.subheadline)
               .foregroundStyle(.secondary)
           }
@@ -40,9 +50,11 @@ struct EditMovementExampleView: View {
         LabeledContent("Importe") {
           TextField("Importe", text: $amount)
             .multilineTextAlignment(.trailing)
-            .keyboardType(.numberPad)
+            .keyboardType(save == nil ? .numberPad : .decimalPad)
             .onChange(of: amount) { _, newValue in
-              amount = String(newValue.filter { ("0"..."9").contains($0) })
+              amount = String(newValue.filter {
+                ("0"..."9").contains($0) || (save != nil && ($0 == "." || $0 == ","))
+              })
             }
         }
         if credit {
@@ -57,18 +69,22 @@ struct EditMovementExampleView: View {
 
       Section {
         Button {
-          showingExample = true
+          Task { await complete() }
         } label: {
           Label("Completar corrección", systemImage: "checkmark.circle.fill")
             .frame(maxWidth: .infinity)
         }
         .disabled(
-          !amount.contains { $0 != "0" }
+          saving || !amount.contains { $0 != "0" }
             || description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         )
-        Text("Demostración: no se guardarán cambios ni se modificará el saldo.")
-          .font(.footnote)
-          .foregroundStyle(.secondary)
+        if let issue {
+          Text(issue).foregroundStyle(.red)
+        } else if save == nil {
+          Text("Demostración: no se guardarán cambios ni se modificará el saldo.")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
       }
     }
     .scrollContentBackground(.hidden)
@@ -89,6 +105,30 @@ struct EditMovementExampleView: View {
       )
     }
   }
+
+  private func complete() async {
+    guard !saving else { return }
+    guard let save else { showingExample = true; return }
+    let normalized = amount.replacingOccurrences(of: ",", with: ".")
+    let parts = normalized.split(separator: ".", omittingEmptySubsequences: false)
+    guard parts.count <= 2, (parts.last?.count ?? 0) <= 2 || parts.count == 1,
+      let value = Decimal(string: normalized, locale: Locale(identifier: "en_US_POSIX")),
+      value > 0, value <= 1_000_000
+    else {
+      issue = "Ingresa un importe válido con hasta dos decimales."
+      return
+    }
+    saving = true
+    defer { saving = false }
+    do {
+      try await save(NSDecimalNumber(decimal: value * 100).uintValue,
+                     description.trimmingCharacters(in: .whitespacesAndNewlines))
+      onFinish()
+    } catch {
+      issue = error.localizedDescription
+    }
+  }
+
 }
 
 struct EditMovementExampleView_Previews: PreviewProvider {

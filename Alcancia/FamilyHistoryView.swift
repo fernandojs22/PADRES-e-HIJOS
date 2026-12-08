@@ -3,23 +3,22 @@ import SwiftUI
 
 struct FamilyHistoryView: View {
   @Environment(\.movementWorkspace) private var workspace
-  @State private var memberFilter: HistoryMemberFilter = .all
+  @State private var memberFilter: String
   @State private var typeFilter: HistoryTypeFilter = .all
   @State private var periodFilter: HistoryPeriodFilter = .all
 
   private let sharedOnly: Bool
+  private let bankID: String?
+  private let readOnly: Bool
 
-  init(member: ExamplePiggyBank? = nil, sharedOnly: Bool = false) {
+  init(
+    member: ExamplePiggyBank? = nil, sharedOnly: Bool = false,
+    bankID: String? = nil, readOnly: Bool = false
+  ) {
     self.sharedOnly = sharedOnly
-    let initialFilter: HistoryMemberFilter
-    switch member {
-    case .fernando: initialFilter = .fernando
-    case .xavier: initialFilter = .xavier
-    case .josefina: initialFilter = .josefina
-    case .vacaciones: initialFilter = .vacaciones
-    case nil: initialFilter = .all
-    }
-    _memberFilter = State(initialValue: initialFilter)
+    self.bankID = bankID
+    self.readOnly = readOnly
+    _memberFilter = State(initialValue: bankID ?? member?.name ?? "")
   }
 
   private let examples: [HistoryExample] = [
@@ -43,14 +42,15 @@ struct FamilyHistoryView: View {
   ]
 
   private var filteredExamples: [HistoryExample] {
-    let entries = workspace?.entries.map { entry in
+    let entries = workspace?.historyEntries.map { entry in
       HistoryExample(
-        id: entry.id.uuidString, member: entry.bank, title: entry.concept, amount: entry.amount,
+        id: entry.historyID, member: entry.bank, title: entry.concept, amount: entry.amount,
         credit: entry.minorUnits > 0, day: period(for: entry.date), stored: entry)
     } ?? examples
     return entries.filter { entry in
       (!sharedOnly || entry.member == .vacaciones)
-        && (memberFilter == .all || memberFilter.rawValue == entry.member.name)
+        && (bankID == nil || bankID == entry.bankID)
+        && (memberFilter.isEmpty || memberFilter == entry.bankID)
         && (typeFilter == .all || (
           entry.stored?.kind != .correction && (typeFilter == .credit) == entry.credit))
         && (periodFilter == .all || periodFilter == entry.day)
@@ -58,7 +58,7 @@ struct FamilyHistoryView: View {
   }
 
   private func author(for entry: HistoryExample) -> String {
-    if let stored = entry.stored { return stored.fromMember ? entry.member.name : "Fernando" }
+    if let stored = entry.stored { return stored.fromMember ? entry.bankName : "Administrador" }
     return entry.credit || entry.member != .xavier ? "Fernando" : "Xavier"
   }
 
@@ -89,17 +89,20 @@ struct FamilyHistoryView: View {
       }
 
       Section("Filtros") {
-        if !sharedOnly {
+        if !sharedOnly && bankID == nil {
           Picker("Alcancía", selection: $memberFilter) {
-            Text("Todos").tag(HistoryMemberFilter.all)
-            if workspace != nil { Text("Fernando").tag(HistoryMemberFilter.fernando) }
-            Text("Xavier").tag(HistoryMemberFilter.xavier)
-            Text("Josefina").tag(HistoryMemberFilter.josefina)
-            Label("Vacaciones", systemImage: "person.2.fill").tag(HistoryMemberFilter.vacaciones)
+            Text("Todos").tag("")
+            if let workspace {
+              ForEach(workspace.historyBanks) { bank in
+                if bank.shared { Label(bank.name, systemImage: "person.2.fill").tag(bank.id) }
+                else { Text(bank.name).tag(bank.id) }
+              }
+            } else {
+              Text("Xavier").tag("Xavier")
+              Text("Josefina").tag("Josefina")
+              Label("Vacaciones", systemImage: "person.2.fill").tag("Vacaciones")
+            }
           }
-          .accessibilityValue(
-            memberFilter == .vacaciones ? "Vacaciones, compartida" : memberFilter.rawValue
-          )
         }
         Picker("Movimiento", selection: $typeFilter) {
           Text("Todos").tag(HistoryTypeFilter.all)
@@ -115,7 +118,7 @@ struct FamilyHistoryView: View {
           }
         }
         Button("Limpiar filtros") {
-          memberFilter = sharedOnly ? .vacaciones : .all
+          memberFilter = bankID ?? ""
           typeFilter = .all
           periodFilter = .all
         }
@@ -134,17 +137,19 @@ struct FamilyHistoryView: View {
           if !entries.isEmpty {
             Section(workspace == nil ? "\(day.rawValue) · ejemplos" : day.rawValue) {
               ForEach(entries) { entry in
-                if sharedOnly {
+                if sharedOnly || readOnly {
                   FamilyHistoryRow(
-                    member: entry.member, title: entry.title, amount: entry.amount,
+                    member: entry.member, bankName: entry.bankName, title: entry.title, amount: entry.amount,
                     credit: entry.credit
                   )
                 } else {
                   NavigationLink {
                     MovementDetailView(
                       member: entry.member, title: entry.title, amount: entry.amount,
-                      date: entry.stored?.date.formatted(date: .abbreviated, time: .omitted)
-                        ?? entry.day.rawValue,
+                      date: entry.stored.map {
+                        $0.date == .distantPast ? "Fecha no registrada"
+                          : $0.date.formatted(date: .abbreviated, time: .omitted)
+                      } ?? entry.day.rawValue,
                       author: author(for: entry),
                       credit: entry.credit,
                       stored: entry.stored
@@ -152,7 +157,7 @@ struct FamilyHistoryView: View {
                     .environment(\.movementWorkspace, workspace)
                   } label: {
                     FamilyHistoryRow(
-                      member: entry.member, title: entry.title, amount: entry.amount,
+                      member: entry.member, bankName: entry.bankName, title: entry.title, amount: entry.amount,
                       credit: entry.credit
                     )
                   }
@@ -179,14 +184,6 @@ struct FamilyHistoryView: View {
   }
 }
 
-private enum HistoryMemberFilter: String {
-  case all = "Todos"
-  case fernando = "Fernando"
-  case xavier = "Xavier"
-  case josefina = "Josefina"
-  case vacaciones = "Vacaciones"
-}
-
 private enum HistoryTypeFilter {
   case all
   case credit
@@ -208,10 +205,14 @@ private struct HistoryExample: Identifiable {
   let credit: Bool
   let day: HistoryPeriodFilter
   var stored: MovementWorkspace.Entry?
+
+  var bankID: String { stored?.bankID ?? member.name }
+  var bankName: String { stored?.bankName ?? member.name }
 }
 
 private struct FamilyHistoryRow: View {
   let member: ExamplePiggyBank
+  let bankName: String
   let title: String
   let amount: String
   let credit: Bool
@@ -236,7 +237,7 @@ private struct FamilyHistoryRow: View {
       VStack(alignment: .leading, spacing: 4) {
         Text(title).font(.headline)
         HStack(spacing: 4) {
-          Text(member.name).font(.subheadline).foregroundStyle(.secondary)
+          Text(bankName).font(.subheadline).foregroundStyle(.secondary)
           if member == .vacaciones { SharedPiggyBankBadge() }
         }
       }

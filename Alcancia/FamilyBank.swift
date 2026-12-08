@@ -1,0 +1,156 @@
+#if DEBUG
+  import Foundation
+
+  struct FamilyBank: Codable, Identifiable, Equatable {
+    struct Movement: Codable, Identifiable, Equatable {
+      let id: UUID
+      let amount: Int
+      let concept: String
+      var date: Date? = nil
+      var reverses: UUID? = nil
+      var fromMember: Bool? = nil
+    }
+
+    struct Goal: Codable, Identifiable, Equatable {
+      let id: UUID
+      var name: String
+      var target: Int
+      var targetDate: Date?
+      var reached: Bool
+      var completed: Bool
+      var completedByMember: Bool
+    }
+
+    struct GoalChange: Codable {
+      enum Action: String, Codable { case create, update, complete }
+
+      let requestID: UUID
+      let goalID: UUID
+      let action: Action
+      var name: String? = nil
+      var target: Int? = nil
+      var date: Date? = nil
+
+      init(requestID: UUID, goalID: UUID, action: Action, draft: SavingsGoalDraft? = nil) {
+        self.requestID = requestID
+        self.goalID = goalID
+        self.action = action
+        name = draft?.name
+        target = draft?.target
+        date = draft?.targetDate
+      }
+    }
+
+    struct RenameRequest: Codable, Equatable {
+      let id: UUID
+      let name: String
+    }
+
+    static let maximumNameLength = 40
+    static let symbols = ["star.fill", "heart.fill", "gift.fill", "sun.max.fill"]
+
+    let id: String
+    let name: String
+    let currency: String
+    let personalOwner: String?
+    var movements: [Movement]
+    var symbol: String? = nil
+    var goals: [Goal]? = nil
+    var handledGoalRequests: Set<UUID>? = nil
+    var alias: String? = nil
+    var handledRenameRequests: Set<UUID>? = nil
+
+    var displayName: String { alias ?? name }
+    var balance: Int { movements.reduce(0) { $0 + $1.amount } }
+
+    static func validatedName(_ value: String) -> String? {
+      let name = value.trimmingCharacters(in: .whitespacesAndNewlines)
+      guard (1...maximumNameLength).contains(name.count),
+        name.rangeOfCharacter(from: .newlines) == nil
+      else { return nil }
+      return name
+    }
+
+    mutating func rename(to value: String, memberRequestID: UUID? = nil) throws -> Bool {
+      guard let value = Self.validatedName(value) else { throw Failure.invalidName }
+      if let memberRequestID {
+        var handled = handledRenameRequests ?? []
+        guard handled.insert(memberRequestID).inserted else { return false }
+        handledRenameRequests = handled
+      } else if displayName == value {
+        return false
+      }
+      alias = value == name ? nil : value
+      return true
+    }
+
+    mutating func markReachedGoals() {
+      guard let goals, goals.contains(where: { !$0.reached && $0.target <= balance })
+      else { return }
+      let available = balance
+      self.goals = goals.map { goal in
+        var updated = goal
+        if goal.target <= available { updated.reached = true }
+        return updated
+      }
+    }
+
+    enum Failure: LocalizedError {
+      case invalidAccess
+      case invalidBank
+      case invalidName
+      case insufficientFunds
+
+      var errorDescription: String? {
+        switch self {
+        case .invalidAccess: return "iCloud aún no confirmó el acceso a esta alcancía."
+        case .invalidBank: return "Revisa el nombre, los miembros y el importe de la alcancía."
+        case .invalidName: return "Escribe un nombre de 1 a \(FamilyBank.maximumNameLength) caracteres."
+        case .insufficientFunds: return "La alcancía no tiene saldo suficiente."
+        }
+      }
+    }
+
+    mutating func apply(_ change: GoalChange, madeByMember: Bool) throws -> Bool {
+      var handled = handledGoalRequests ?? []
+      guard handled.insert(change.requestID).inserted else { return false }
+
+      var goals = self.goals ?? []
+      let index = goals.firstIndex { $0.id == change.goalID }
+      switch change.action {
+      case .create, .update:
+        if change.action == .create, index != nil { return false }
+        guard let name = change.name?.trimmingCharacters(in: .whitespacesAndNewlines),
+          !name.isEmpty, name.count <= SavingsGoalDraft.maximumNameLength,
+          let target = change.target, (1...SavingsGoalDraft.maximumTarget).contains(target)
+        else { throw Failure.invalidBank }
+        if change.action == .create {
+          guard goals.count < 100 else { throw Failure.invalidBank }
+          goals.append(.init(
+            id: change.goalID, name: name, target: target, targetDate: change.date,
+            reached: balance >= target, completed: false, completedByMember: false))
+        } else {
+          guard let index, !goals[index].completed else { throw Failure.invalidBank }
+          goals[index].name = name
+          goals[index].target = target
+          goals[index].targetDate = change.date
+        }
+      case .complete:
+        guard let index else { throw Failure.invalidBank }
+        guard !goals[index].completed else { return false }
+        let target = goals[index].target
+        guard target <= balance else { throw Failure.insufficientFunds }
+        goals[index].reached = true
+        goals[index].completed = true
+        goals[index].completedByMember = madeByMember
+        movements.append(.init(
+          id: goals[index].id, amount: -target, concept: "Meta completada: " + goals[index].name,
+          date: .now, fromMember: madeByMember))
+      }
+      self.goals = goals
+      handledGoalRequests = handled
+      markReachedGoals()
+      return true
+    }
+  }
+#endif

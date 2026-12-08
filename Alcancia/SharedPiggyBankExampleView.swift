@@ -20,35 +20,48 @@ struct SharedPiggyBankExampleLink: View {
       SharedPiggyBankExampleView(administrator: administrator)
         .environment(\.movementWorkspace, workspace)
     } label: {
-      HStack(alignment: .top, spacing: 12) {
-        Image(systemName: "sun.max.fill")
-          .font(.title)
-          .foregroundStyle(.orange)
-          .frame(width: 90, height: 90)
-          .background(Color.yellow.opacity(0.15), in: Circle())
-          .accessibilityHidden(true)
-        VStack(alignment: .leading, spacing: 5) {
-          Text("Vacaciones")
-            .font(.title2.bold())
-            .lineLimit(1)
-            .minimumScaleFactor(0.75)
-          Text("Disponible").font(.subheadline).foregroundStyle(.secondary)
-          Text(workspace.map { MovementWorkspace.amount($0.balance(for: .vacaciones)) } ?? "$ 900")
-            .font(.title.bold()).foregroundStyle(.green)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(18)
-      .background(.white, in: RoundedRectangle(cornerRadius: 22))
-      .overlay(alignment: .topTrailing) {
-        SharedPiggyBankBadge()
-          .padding(8)
-          .scaleEffect(0.75, anchor: .topTrailing)
-      }
+      SharedPiggyBankCard(
+        name: "Vacaciones",
+        balance: workspace.map { MovementWorkspace.amount($0.balance(for: .vacaciones)) } ?? "$ 900")
     }
     .buttonStyle(.plain)
     .accessibilityHint("Abre el detalle de esta alcancía")
+  }
+}
+
+struct SharedPiggyBankCard: View {
+  let name: String
+  let balance: String
+  var symbol = "sun.max.fill"
+
+  var body: some View {
+    HStack(alignment: .top, spacing: 12) {
+      Image(systemName: symbol)
+        .font(.title)
+        .foregroundStyle(.orange)
+        .frame(width: 90, height: 90)
+        .background(Color.yellow.opacity(0.15), in: Circle())
+        .accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: 5) {
+        Text(name)
+          .font(.title2.bold())
+          .lineLimit(1)
+          .minimumScaleFactor(0.75)
+        Text("Disponible").font(.subheadline).foregroundStyle(.secondary)
+        Text(balance)
+          .font(.title.bold()).foregroundStyle(.green)
+          .lineLimit(1).minimumScaleFactor(0.55)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(18)
+    .background(.white, in: RoundedRectangle(cornerRadius: 22))
+    .overlay(alignment: .topTrailing) {
+      SharedPiggyBankBadge()
+        .padding(8)
+        .scaleEffect(0.75, anchor: .topTrailing)
+    }
   }
 }
 

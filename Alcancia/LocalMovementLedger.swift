@@ -317,13 +317,33 @@
           movementDate: date.map { Calendar.current.startOfDay(for: $0) }))
     }
 
-    func correct(_ movement: LocalMovement, role: AppRole) throws {
-      guard role == .administrator, let bank = movement.bank, movement.kind != .correction
+    func correct(
+      _ movement: LocalMovement, role: AppRole, replacement: UInt? = nil, concept: String? = nil
+    ) throws {
+      guard role == .administrator, let bank = movement.bank,
+        let kind = movement.kind, kind != .correction
       else { throw Failure.notAllowed }
-      try append(
-        LocalMovement(
-          id: UUID(), bank: bank, kind: .correction, minorUnits: -movement.minorUnits,
-          concept: "Corrección de \(movement.concept)", fromMember: false, reverses: movement.id))
+      let reversal = LocalMovement(
+        id: UUID(), bank: bank, kind: .correction, minorUnits: -movement.minorUnits,
+        concept: "Corrección de \(movement.concept)", fromMember: false, reverses: movement.id)
+      guard let replacement else { try append(reversal); return }
+      guard (1...100_000_000).contains(replacement), let concept, !concept.isEmpty, concept.count <= 120
+      else { throw Failure.invalidMovement }
+      let entries = try context.fetch(FetchDescriptor<LocalMovement>())
+      guard !entries.contains(where: { $0.reverses == movement.id }) else { throw Failure.conflict }
+      let amount = Int(replacement) * (kind == .expense ? -1 : 1)
+      let balance = Self.balance(entries, in: bank) + reversal.minorUnits + amount
+      guard balance >= 0 else { throw Failure.insufficientFunds }
+      do {
+        context.insert(reversal)
+        context.insert(LocalMovement(
+          id: UUID(), bank: bank, kind: kind, minorUnits: amount, concept: concept, fromMember: false))
+        try LocalSavingsGoals.markEligible(in: context, bank: bank, balance: balance, at: .now)
+        try context.save()
+      } catch {
+        context.rollback()
+        throw error
+      }
     }
 
     func recordGoalExpense(

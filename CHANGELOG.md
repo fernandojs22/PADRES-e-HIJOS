@@ -2,6 +2,49 @@
 
 ## Sin publicar
 
+- Se puede cambiar el nombre de una alcancía desde Mi perfil sin cambiar
+  la identidad del integrante.
+- El administrador ya puede elegir su foto de perfil desde la fototeca.
+- Inicio puede mostrar la última copia guardada y adelanta la lectura
+  de alcancías mientras iCloud termina las verificaciones.
+
+- La sesión recordada vuelve a comprobar iCloud antes de borrar la
+  selección de familia. Conserva el rol ante fallos temporales.
+
+- Conectadas las metas del catálogo familiar en Inicio y Metas de ambos
+  roles. Completar una meta descuenta su importe una sola vez.
+- Conectados los banners de depósitos, gastos del miembro y metas
+  confirmados en las alcancías nuevas.
+- Restaurados el menú Agregar alcancía y el formulario aprobado de
+  creación compartida en la sesión del administrador.
+
+- Restaurados los enlaces al historial familiar y personal.
+- Los filtros incluyen las alcancías del catálogo y el administrador
+  puede editar o anular movimientos por compensación.
+
+- Restaurados Poner dinero y Anotar un gasto en Inicio del administrador,
+  con elección de alcancía real en los formularios aprobados.
+- Ajustadas las pestañas Alcancías y Metas y el acceso del miembro a sus metas.
+
+- Restauradas las tarjetas, el saldo y los formularios aprobados.
+  El miembro puede enviar gastos de su alcancía personal por su buzón.
+
+- Inicio muestra las tarjetas del catálogo. El administrador recibe su
+  propia alcancía privada al abrir una familia confirmada.
+
+- En Debug, el catálogo familiar aprovisiona una alcancía por miembro
+  confirmado, guarda alcancías compartidas privadas y permite retirar
+  a un miembro desde la lista de alcancías.
+
+- Las tarjetas de ejemplo se muestran en Ver demostración. Inicio
+  y Alcancías requieren un vínculo confirmado para mostrar la alcancía personal.
+
+- El miembro confirmado puede elegir su foto de la fototeca y verla
+  en Inicio y Mi perfil en ese iPhone.
+
+- Retirado el selector manual de la alcancía personal en Debug. El
+  vínculo se inicia al confirmar la membresía y conserva su historial.
+
 - En Debug, el administrador puede borrar movimientos, metas y solicitudes
   pendientes de su familia con una confirmación. Los iPhone vinculados
   aplican el borrado al sincronizar y conservan sus membresías.

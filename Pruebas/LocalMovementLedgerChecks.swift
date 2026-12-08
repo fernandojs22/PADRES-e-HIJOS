@@ -4,8 +4,8 @@ import SwiftData
 enum AppRole { case administrator, member }
 
 @main
+@MainActor
 struct LocalLedgerVerification {
-  @MainActor
   static func main() throws {
     let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
     let schema = Schema([LocalMovement.self, LocalSavingsGoal.self])
@@ -72,12 +72,14 @@ struct LocalLedgerVerification {
     precondition(LocalMovementLedger.balance(datedEntries, in: .secondary) == 300)
 
     try checkGoals(in: context)
+    try checkCatalogGoalLifecycle()
     try checkPersonalReplica()
     try checkPersonalGoalReplica()
     try checkMemberGoalCreations()
     try checkMemberExpenseRoundTrip()
     try checkMemberCompletionRoundTrip()
     try checkFamilyReset()
+    try checkMovementEdit()
 
     let familyID = UUID()
     var notices = MemberAcceptanceNotices.load(for: familyID)
@@ -96,6 +98,69 @@ struct LocalLedgerVerification {
     precondition(notices.count == 1)
     MemberAcceptanceNotices.remove(for: familyID)
     print("Libro mayor, metas, avisos y réplica personal verificados.")
+  }
+
+  @MainActor
+  private static func checkCatalogGoalLifecycle() throws {
+    let data = Data("""
+      {"id":"personal","name":"Mi alcancía","currency":"DOP","personalOwner":"member","movements":[]}
+      """.utf8)
+    var bank = try JSONDecoder().decode(FamilyBank.self, from: data)
+    precondition(bank.goals == nil && bank.handledGoalRequests == nil)
+
+    let id = UUID()
+    let draft = SavingsGoalDraft(name: "Patines", target: 2_000, targetDate: nil)
+    let created = try bank.apply(
+      .init(requestID: id, goalID: id, action: .create, draft: draft), madeByMember: true)
+    precondition(created && bank.balance == 0 && bank.goals?.first?.reached == false)
+    let completion = FamilyBank.GoalChange(requestID: UUID(), goalID: id, action: .complete)
+    do {
+      _ = try bank.apply(completion, madeByMember: true)
+      fatalError("Se permitió completar una meta sin saldo.")
+    } catch FamilyBank.Failure.insufficientFunds {}
+
+    bank.movements.append(.init(id: UUID(), amount: 2_000, concept: "Depósito"))
+    bank.markReachedGoals()
+    precondition(bank.goals?.first?.reached == true)
+
+    let completed = try bank.apply(completion, madeByMember: true)
+    let repeated = try bank.apply(
+      .init(requestID: UUID(), goalID: id, action: .complete), madeByMember: true)
+    precondition(completed && !repeated && bank.balance == 0)
+    precondition(bank.goals?.first?.completedByMember == true && bank.goals?.first?.reached == true)
+    precondition(bank.movements.count == 2 && bank.movements.last?.id == id)
+    precondition(bank.movements.last?.concept == "Meta completada: Patines")
+
+    let roundTrip = try JSONDecoder().decode(FamilyBank.self, from: JSONEncoder().encode(bank))
+    precondition(roundTrip == bank)
+  }
+
+  private static func checkMovementEdit() throws {
+    let schema = LocalMovementLedger.familySchema
+    let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+    let container = try ModelContainer(for: schema, configurations: configuration)
+    let context = container.mainContext
+    let ledger = LocalMovementLedger(context: context)
+    let id = UUID()
+    try ledger.record(
+      id: id, bank: .personal, kind: .deposit, unsignedMinorUnits: 10_000,
+      concept: "Depósito original", role: .administrator)
+    try ledger.record(
+      id: UUID(), bank: .personal, kind: .expense, unsignedMinorUnits: 8_000,
+      concept: "Gasto", role: .member)
+    let before = try context.fetch(FetchDescriptor<LocalMovement>())
+    guard let original = before.first(where: { $0.id == id }) else {
+      fatalError("Falta el movimiento original.")
+    }
+    try ledger.correct(original, role: .administrator, replacement: 12_000, concept: "Mesada semanal")
+    let after = try context.fetch(FetchDescriptor<LocalMovement>())
+    precondition(after.count == 4 && LocalMovementLedger.balance(after, in: .personal) == 4_000)
+    precondition(after.filter { $0.reverses == id }.count == 1)
+    _ = try LedgerReplicaMovement.validated(ledger.personalHistoryForSharing())
+    do {
+      try ledger.correct(original, role: .administrator, replacement: 10_000, concept: "Duplicado")
+      fatalError("El mismo movimiento no puede corregirse dos veces.")
+    } catch LocalMovementLedger.Failure.conflict {}
   }
 
   @MainActor

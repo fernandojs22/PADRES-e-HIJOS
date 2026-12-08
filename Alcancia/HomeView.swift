@@ -2,7 +2,7 @@ import SwiftUI
 
 enum AppRole { case administrator, member }
 
-private enum Palette {
+enum Palette {
   static let ink = Color(red: 0.13, green: 0.10, blue: 0.31)
   static let mint = Color(red: 0.77, green: 0.96, blue: 0.87)
   static let coral = Color(red: 1.0, green: 0.40, blue: 0.37)
@@ -20,19 +20,27 @@ struct HomeView: View {
   let role: AppRole
   var onExit: () -> Void = {}
   var profile: (() -> AnyView)?
+  var bankCatalog: (() -> AnyView)?
+  var bankCards: (() -> AnyView)?
+  var bankActions: (() -> AnyView)?
+  var bankActivity: (() -> AnyView)?
   @State private var selectedTab: Destination = .home
 
   var body: some View {
     TabView(selection: $selectedTab) {
       NavigationStack {
         DashboardView(
-          role: role, onExit: onExit, profile: profile,
+          role: role, onExit: onExit, profile: profile, bankCatalog: bankCatalog,
+          bankCards: bankCards, bankActions: bankActions, bankActivity: bankActivity,
           onShowGoals: { selectedTab = .goals })
       }
       .tabItem { Label("Inicio", systemImage: "house") }
       .tag(Destination.home)
       if role == .administrator {
-        NavigationStack { PiggyBankListView(showsInvitationExamples: profile == nil) }
+        NavigationStack {
+          if let bankCatalog { bankCatalog() }
+          else { PiggyBankListView(showsInvitationExamples: profile == nil) }
+        }
           .tabItem { Label("Alcancías", systemImage: "star") }
           .tag(Destination.piggyBanks)
       }
@@ -47,7 +55,6 @@ struct HomeView: View {
 private struct PiggyBankListView: View {
   @Environment(\.movementWorkspace) private var workspace
   let showsInvitationExamples: Bool
-  @State private var showingOptions = false
   @State private var showingCreate = false
   @State private var showingInvite = false
 
@@ -60,66 +67,25 @@ private struct PiggyBankListView: View {
         Text("Aquí puedes ver las alcancías de tu familia y cuánto tienen disponible.")
           .font(.subheadline)
           .foregroundStyle(.secondary)
-        PiggyBankLink(member: .xavier)
-        PiggyBankLink(member: .josefina)
-        SharedPiggyBankExampleLink(administrator: true)
-        if workspace != nil { PiggyBankLink(member: .fernando) }
-        Button {
-          if showsInvitationExamples {
-            showingOptions = true
+        if let workspace {
+          if workspace.personalBankAvailable {
+            PiggyBankLink(member: .xavier)
           } else {
-            showingCreate = true
+            Label("Aún no hay alcancías vinculadas.", systemImage: "tray")
           }
-        } label: {
-          Label("Agregar alcancía", systemImage: "plus.circle.fill")
-            .font(.headline)
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity)
-            .padding(18)
-            .background(Palette.ink, in: RoundedRectangle(cornerRadius: 18))
-        }
-        .popover(isPresented: $showingOptions, arrowEdge: .bottom) {
-          VStack(alignment: .leading, spacing: 0) {
-            Text("Agregar alcancía")
-              .font(.headline)
-              .padding(.bottom, 12)
-            Button {
-              showingOptions = false
-              showingCreate = true
-            } label: {
-              Label("Crear una alcancía", systemImage: "plus.circle")
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 12)
-            }
-            Divider()
-            Button {
-              showingOptions = false
-              showingInvite = true
-            } label: {
-              Label("Invitar a otra persona", systemImage: "person.badge.plus")
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 12)
-            }
-          }
-          .padding(20)
-          .frame(width: 290)
-          .foregroundStyle(Palette.ink)
-          .presentationCompactAdaptation(.popover)
+        } else {
+          PiggyBankLink(member: .fernando)
+          PiggyBankLink(member: .xavier)
+          PiggyBankLink(member: .josefina)
+          SharedPiggyBankExampleLink(administrator: true)
         }
         if showsInvitationExamples {
-          NavigationLink {
-            InvitationStatusView()
-          } label: {
-            Label("Ver invitaciones", systemImage: "envelope.badge")
-              .font(.headline)
-              .frame(maxWidth: .infinity)
-              .padding(18)
-              .background(Color.blue.opacity(0.10), in: RoundedRectangle(cornerRadius: 18))
-          }
+          exampleActions
+        } else {
+          Text("Invita a un miembro desde Mi perfil > Administrar familia.")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
         }
-        Text("Datos de ejemplo: todavía no se crean ni comparten alcancías.")
-          .font(.footnote)
-          .foregroundStyle(.secondary)
       }
       .frame(maxWidth: 600, alignment: .leading)
       .padding(20)
@@ -149,19 +115,94 @@ private struct PiggyBankListView: View {
       }
     }
   }
+
+  private var exampleActions: some View {
+    VStack(alignment: .leading, spacing: 20) {
+      AddPiggyBankMenu(
+        create: { showingCreate = true }, invite: { showingInvite = true })
+      NavigationLink {
+        InvitationStatusView()
+      } label: {
+        Label("Ver invitaciones", systemImage: "envelope.badge")
+          .font(.headline)
+          .frame(maxWidth: .infinity)
+          .padding(18)
+          .background(Color.blue.opacity(0.10), in: RoundedRectangle(cornerRadius: 18))
+      }
+      Text("Datos de ejemplo: todavía no se crean ni comparten alcancías.")
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+    }
+  }
+}
+
+struct AddPiggyBankMenu: View {
+  var createTitle = "Crear una alcancía"
+  var canCreate = true
+  let create: () -> Void
+  let invite: () -> Void
+  @State private var showingOptions = false
+
+  var body: some View {
+    Button {
+      showingOptions = true
+    } label: {
+      Label("Agregar alcancía", systemImage: "plus.circle.fill")
+        .font(.headline)
+        .foregroundStyle(.white)
+        .frame(maxWidth: .infinity)
+        .padding(18)
+        .background(Palette.ink, in: RoundedRectangle(cornerRadius: 18))
+    }
+    .popover(isPresented: $showingOptions, arrowEdge: .bottom) {
+      VStack(alignment: .leading, spacing: 0) {
+        Text("Agregar alcancía")
+          .font(.headline)
+          .padding(.bottom, 12)
+        Button {
+          showingOptions = false
+          create()
+        } label: {
+          Label(createTitle, systemImage: "plus.circle")
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 12)
+        }
+        .disabled(!canCreate)
+        Divider()
+        Button {
+          showingOptions = false
+          invite()
+        } label: {
+          Label("Invitar a otra persona", systemImage: "person.badge.plus")
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 12)
+        }
+      }
+      .padding(20)
+      .frame(width: 290)
+      .foregroundStyle(Palette.ink)
+      .presentationCompactAdaptation(.popover)
+    }
+  }
 }
 
 private struct DashboardView: View {
+  @Environment(\.profilePhotoStorageKey) private var profilePhotoStorageKey
   @Environment(\.savingsGoalWorkspace) private var goalWorkspace
   @Environment(\.movementWorkspace) private var workspace
   let role: AppRole
   let onExit: () -> Void
   let profile: (() -> AnyView)?
+  let bankCatalog: (() -> AnyView)?
+  let bankCards: (() -> AnyView)?
+  let bankActions: (() -> AnyView)?
+  let bankActivity: (() -> AnyView)?
   let onShowGoals: () -> Void
 
   private var featuredGoal: SavingsGoal? {
     if let goalWorkspace {
-      return goalWorkspace.goals(for: "Xavier").first { !$0.completed }
+      let bank = goalWorkspace.personalBankID ?? "Xavier"
+      return goalWorkspace.goals(for: bank).first { !$0.completed }
     }
     return .skates
   }
@@ -203,55 +244,72 @@ private struct DashboardView: View {
         NavigationLink {
           profileDestination
         } label: {
-          AdministratorAvatarView()
-            .accessibilityHidden(true)
+          Group {
+            if let profilePhotoStorageKey {
+              ProfileAvatar(storageKey: profilePhotoStorageKey, defaultAsset: "Avatar")
+                .frame(width: 56, height: 56)
+                .background(Color.purple.opacity(0.13), in: Circle())
+                .clipShape(Circle())
+            } else {
+              AdministratorAvatarView()
+            }
+          }
+          .accessibilityHidden(true)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Abrir perfil de Fernando")
       }
       SectionTitle(title: "Tus alcancías")
-      ScrollView(.horizontal) {
-        HStack(spacing: 12) {
+      if let bankCards { bankCards() }
+      if let workspace {
+        if workspace.personalBankAvailable {
           PiggyBankLink(member: .xavier)
-            .containerRelativeFrame(.horizontal) { width, _ in width * 0.84 }
-          PiggyBankLink(member: .josefina)
-            .containerRelativeFrame(.horizontal) { width, _ in width * 0.84 }
-          SharedPiggyBankExampleLink(administrator: true)
-            .containerRelativeFrame(.horizontal) { width, _ in width * 0.84 }
-          if workspace != nil {
-            PiggyBankLink(member: .fernando)
+        }
+      } else {
+        ScrollView(.horizontal) {
+          HStack(spacing: 12) {
+            PiggyBankLink(member: .xavier)
+              .containerRelativeFrame(.horizontal) { width, _ in width * 0.84 }
+            PiggyBankLink(member: .josefina)
+              .containerRelativeFrame(.horizontal) { width, _ in width * 0.84 }
+            SharedPiggyBankExampleLink(administrator: true)
               .containerRelativeFrame(.horizontal) { width, _ in width * 0.84 }
           }
+          .scrollTargetLayout()
         }
-        .scrollTargetLayout()
+        .scrollTargetBehavior(.viewAligned)
+        .accessibilityLabel("Alcancías de la familia")
+        Text("Desliza para ver más alcancías")
+          .font(.footnote)
+          .foregroundStyle(.secondary)
       }
-      .scrollTargetBehavior(.viewAligned)
-      .accessibilityLabel("Alcancías de la familia")
-      Text("Desliza para ver más alcancías")
-        .font(.footnote)
-        .foregroundStyle(.secondary)
-      NavigationLink {
-        AddMoneyView().environment(\.movementWorkspace, workspace)
-      } label: {
-        Label("Poner dinero", systemImage: "plus")
-          .font(.headline)
-          .foregroundStyle(.white)
-          .frame(maxWidth: .infinity)
-          .padding(18)
-          .background(Palette.ink, in: RoundedRectangle(cornerRadius: 18))
-      }
-      NavigationLink {
-        RegisterExpenseView().environment(\.movementWorkspace, workspace)
-      } label: {
-        Label("Anotar un gasto", systemImage: "pencil")
-          .font(.headline)
-          .foregroundStyle(.white)
-          .frame(maxWidth: .infinity)
-          .padding(18)
-          .background(Palette.coral, in: RoundedRectangle(cornerRadius: 18))
+      if let bankActions {
+        bankActions()
+      } else if workspace?.personalBankAvailable != false {
+        NavigationLink {
+          AddMoneyView().environment(\.movementWorkspace, workspace)
+        } label: {
+          Label("Poner dinero", systemImage: "plus")
+            .font(.headline)
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity)
+            .padding(18)
+            .background(Palette.ink, in: RoundedRectangle(cornerRadius: 18))
+        }
+        NavigationLink {
+          RegisterExpenseView().environment(\.movementWorkspace, workspace)
+        } label: {
+          Label("Anotar un gasto", systemImage: "pencil")
+            .font(.headline)
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity)
+            .padding(18)
+            .background(Palette.coral, in: RoundedRectangle(cornerRadius: 18))
+        }
       }
       if goalWorkspace != nil { goalsShortcut("Ver metas de ahorro") }
       SectionTitle(title: "Actividad reciente")
+      if let bankActivity { bankActivity() }
       if let workspace {
         recentMovements(workspace.entries, showBank: true)
       } else {
@@ -283,70 +341,115 @@ private struct DashboardView: View {
     }
   }
 
+  private var memberName: String? {
+    guard workspace != nil else { return "Xavier" }
+    let linkedName = workspace?.personalBankAvailable == true ? "Xavier" : nil
+    return goalWorkspace?.personalName ?? linkedName
+  }
+
   private var memberContent: some View {
     VStack(alignment: .leading, spacing: 24) {
       HStack(alignment: .top, spacing: 12) {
         VStack(alignment: .leading, spacing: 4) {
-          Text("Hola, Xavier").font(.largeTitle.bold())
-          Text("Tu alcancía").font(.title3).foregroundStyle(.secondary)
+          Text(memberName.map { "Hola, " + $0 } ?? "Hola")
+            .font(.largeTitle.bold())
+          Text(goalWorkspace?.personalBankAlias ?? "Tu alcancía")
+            .font(.title3).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         NavigationLink {
           profileDestination
         } label: {
-          Image("Xavier")
-            .resizable()
-            .scaledToFit()
+          Group {
+            if let profilePhotoStorageKey {
+              ProfileAvatar(storageKey: profilePhotoStorageKey, defaultAsset: "Xavier")
+            } else {
+              Image("Xavier")
+                .resizable()
+                .scaledToFit()
+            }
+          }
             .frame(width: 56, height: 56)
             .background(Color.purple.opacity(0.13), in: Circle())
             .clipShape(Circle())
             .accessibilityHidden(true)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Abrir perfil de Xavier")
+        .accessibilityLabel(memberName.map { "Abrir perfil de " + $0 } ?? "Abrir mi perfil")
       }
-      HStack {
-        VStack(alignment: .leading, spacing: 8) {
-          Text("Dinero que tienes").font(.headline)
-          Text(workspace.map { MovementWorkspace.amount($0.balance(for: .xavier)) } ?? "$ 420")
-            .font(.largeTitle.bold()).minimumScaleFactor(0.7)
+      if workspace?.personalBankAvailable != false {
+        HStack {
+          VStack(alignment: .leading, spacing: 8) {
+            Text("Dinero que tienes").font(.headline)
+            Text(workspace.map { MovementWorkspace.amount($0.balance(for: .xavier)) } ?? "$ 420")
+              .font(.largeTitle.bold()).minimumScaleFactor(0.7)
+          }
+          Spacer(minLength: 0)
+          Image("Mascot").resizable().scaledToFit().frame(width: 120, height: 120)
+            .accessibilityHidden(true)
         }
-        Spacer(minLength: 0)
-        Image("Mascot").resizable().scaledToFit().frame(width: 120, height: 120)
-          .accessibilityHidden(true)
-      }
-      .padding(20).frame(maxWidth: .infinity, alignment: .leading)
-      .background(Palette.mint, in: RoundedRectangle(cornerRadius: 24))
-      NavigationLink {
-        RegisterExpenseView(member: .xavier).environment(\.movementWorkspace, workspace)
-      } label: {
-        Label("Anotar un gasto", systemImage: "pencil")
-          .font(.headline).foregroundStyle(.white)
-          .frame(maxWidth: .infinity).padding(18)
-          .background(Palette.coral, in: RoundedRectangle(cornerRadius: 18))
-      }
-      SectionTitle(title: "Mi meta")
-      if let goal = featuredGoal {
+        .padding(20).frame(maxWidth: .infinity, alignment: .leading)
+        .background(Palette.mint, in: RoundedRectangle(cornerRadius: 24))
         NavigationLink {
-          GoalDetailExampleView(goal: goal)
+          RegisterExpenseView(member: .xavier).environment(\.movementWorkspace, workspace)
         } label: {
-          SavingsGoalSummary(goal: goal).cardStyle()
+          Label("Anotar un gasto", systemImage: "pencil")
+            .font(.headline).foregroundStyle(.white)
+            .frame(maxWidth: .infinity).padding(18)
+            .background(Palette.coral, in: RoundedRectangle(cornerRadius: 18))
         }
-        .buttonStyle(.plain)
-        .accessibilityHint("Abre el detalle de esta meta")
-      } else {
-        NavigationLink {
-          CreateGoalExampleView()
-        } label: {
-          Label("Crear mi meta", systemImage: "plus.circle").cardStyle()
+        SectionTitle(title: "Mi meta")
+        if let goal = featuredGoal {
+          NavigationLink {
+            GoalDetailExampleView(goal: goal)
+          } label: {
+            SavingsGoalSummary(goal: goal).cardStyle()
+          }
+          .buttonStyle(.plain)
+          .accessibilityHint("Abre el detalle de esta meta")
+        } else {
+          NavigationLink {
+            CreateGoalExampleView()
+          } label: {
+            Label("Crear mi meta", systemImage: "plus.circle").cardStyle()
+          }
+          .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
+        if goalWorkspace != nil { goalsShortcut("Ver mis metas") }
+        Text("Las metas no reservan dinero.").font(.footnote).foregroundStyle(.secondary)
+        if workspace == nil {
+          SectionTitle(title: "Otras alcancías")
+          SharedPiggyBankExampleLink(administrator: false)
+        }
       }
-      if goalWorkspace != nil { goalsShortcut("Ver mis metas") }
-      Text("Las metas no reservan dinero.").font(.footnote).foregroundStyle(.secondary)
-      SectionTitle(title: "Otras alcancías")
-      SharedPiggyBankExampleLink(administrator: false)
+      if let bankCards { bankCards() }
+      if let bankCatalog {
+        NavigationLink {
+          bankCatalog()
+        } label: {
+          Label("Ver mis alcancías", systemImage: "star").cardStyle()
+        }
+      }
+      if workspace?.personalBankAvailable == false {
+        SectionTitle(title: "Mi meta")
+        if let goal = featuredGoal {
+          NavigationLink {
+            GoalDetailExampleView(goal: goal)
+          } label: {
+            SavingsGoalSummary(goal: goal).cardStyle()
+          }
+          .buttonStyle(.plain)
+        } else if goalWorkspace?.personalBankID != nil {
+          NavigationLink {
+            CreateGoalExampleView()
+          } label: {
+            Label("Crear mi meta", systemImage: "plus.circle").cardStyle()
+          }
+        }
+        goalsShortcut("Ver mis metas")
+      }
       SectionTitle(title: "Movimientos recientes")
+      if let bankActivity { bankActivity() }
       if let workspace {
         recentMovements(workspace.entries(for: .xavier), showBank: false)
       } else {
@@ -437,7 +540,7 @@ private struct PiggyBankLink: View {
       PiggyBankDetailView(member: member).environment(\.movementWorkspace, workspace)
     } label: {
       PiggyBankCard(
-        name: member.name, imageName: member.avatar,
+        name: workspace == nil ? member.name : "Alcancía del miembro", imageName: member.avatar,
         balance: workspace.map { MovementWorkspace.amount($0.balance(for: member)) } ?? member.balance,
         symbol: member.symbol
       )
@@ -447,7 +550,7 @@ private struct PiggyBankLink: View {
   }
 }
 
-private struct PiggyBankCard: View {
+struct PiggyBankCard: View {
   let name: String
   let imageName: String
   let balance: String
@@ -463,9 +566,10 @@ private struct PiggyBankCard: View {
         .clipShape(Circle())
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 5) {
-        Text(name).font(.title2.bold())
+        Text(name).font(.title2.bold()).lineLimit(2).minimumScaleFactor(0.75)
         Text("Disponible").font(.subheadline).foregroundStyle(Palette.green)
         Text(balance).font(.title.bold()).foregroundStyle(Palette.green)
+          .lineLimit(1).minimumScaleFactor(0.55)
       }
       Spacer(minLength: 0)
       Image(systemName: symbol)
@@ -480,7 +584,7 @@ private struct PiggyBankCard: View {
   }
 }
 
-private struct MovementRow: View {
+struct MovementRow: View {
   let symbol: String
   let title: String
   let detail: String
@@ -508,7 +612,7 @@ private struct MovementRow: View {
 }
 
 extension View {
-  fileprivate func cardStyle() -> some View {
+  func cardStyle() -> some View {
     self.padding(16).frame(maxWidth: .infinity, alignment: .leading)
       .background(.white, in: RoundedRectangle(cornerRadius: 22))
   }

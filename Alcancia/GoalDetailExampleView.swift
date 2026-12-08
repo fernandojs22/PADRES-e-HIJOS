@@ -7,6 +7,8 @@ struct GoalDetailExampleView: View {
   @State private var showingEdit = false
   @State private var showingConfirmation = false
   @State private var showingCompleted = false
+  @State private var saving = false
+  @State private var confirmed = true
   @State private var completedExpense = ""
   @State private var error: String?
 
@@ -37,17 +39,19 @@ struct GoalDetailExampleView: View {
     .navigationBarTitleDisplayMode(.inline)
     .alert("¿Completaste tu meta?", isPresented: $showingConfirmation) {
       Button("Cancelar", role: .cancel) {}
-      Button("¡Logré mi meta!") { complete() }
+      Button("¡Logré mi meta!") { Task { await complete() } }
         .disabled(currentGoal?.canComplete != true)
     } message: {
       if workspace == nil {
         Text("Esta es una confirmación de ejemplo.")
       } else if let goal = currentGoal {
-        let amount = MovementWorkspace.amount(goal.target)
+        let amount = MovementWorkspace.amount(goal.target, currency: goal.currency)
         Text("Se registrará un gasto de \(amount) por «\(goal.name)».")
       }
     }
-    .alert("¡Lograste tu meta!", isPresented: $showingCompleted) {
+    .alert(
+      confirmed ? "¡Lograste tu meta!" : "Solicitud enviada", isPresented: $showingCompleted
+    ) {
       Button("Entendido") { dismiss() }
     } message: {
       Text(workspace == nil ? "Completaste el ejemplo." : completedExpense)
@@ -93,10 +97,13 @@ struct GoalDetailExampleView: View {
         }
       }
       Section("Tu progreso") {
-        LabeledContent("Objetivo", value: MovementWorkspace.amount(goal.target))
-        LabeledContent("Disponible", value: MovementWorkspace.amount(goal.available))
+        LabeledContent(
+          "Objetivo", value: MovementWorkspace.amount(goal.target, currency: goal.currency))
+        LabeledContent(
+          "Disponible", value: MovementWorkspace.amount(goal.available, currency: goal.currency))
         if !goal.completed {
-          LabeledContent("Te falta", value: MovementWorkspace.amount(goal.remaining))
+          LabeledContent(
+            "Te falta", value: MovementWorkspace.amount(goal.remaining, currency: goal.currency))
         }
         ProgressView(value: goal.progress)
           .tint(.green)
@@ -128,7 +135,7 @@ struct GoalDetailExampleView: View {
               .font(.headline)
               .frame(maxWidth: .infinity)
           }
-          .disabled(!goal.canComplete)
+          .disabled(!goal.canComplete || saving)
           .opacity(goal.canComplete ? 1 : 0.45)
         } footer: {
           if !goal.canComplete {
@@ -145,15 +152,19 @@ struct GoalDetailExampleView: View {
     }
   }
 
-  private func complete() {
-    guard editable, let goal = currentGoal, goal.canComplete else { return }
+  private func complete() async {
+    guard editable, !saving, let goal = currentGoal, goal.canComplete else { return }
+    saving = true
+    defer { saving = false }
     do {
       if let workspace {
-        try workspace.complete(goal.id)
+        confirmed = try await workspace.complete(goal.id)
       } else {
         example.completed = true
       }
-      completedExpense = "Guardamos el gasto de \(MovementWorkspace.amount(goal.target))."
+      completedExpense = confirmed
+        ? "Guardamos el gasto de \(MovementWorkspace.amount(goal.target, currency: goal.currency))."
+        : "El gasto y la meta se actualizarán cuando el administrador confirme la solicitud."
       showingCompleted = true
     } catch {
       self.error = (error as? LocalizedError)?.errorDescription ?? "Vuelve a intentar."

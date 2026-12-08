@@ -22,8 +22,8 @@ struct WeeklySavingsExampleView: View {
               Text("Tu meta: \(goal.name)").font(.title2.bold())
               if goal.shared { SharedPiggyBankBadge() }
             }
-            Text("Objetivo: \(MovementWorkspace.amount(goal.target))")
-            Text("Disponible: \(MovementWorkspace.amount(goal.available))")
+            Text("Objetivo: \(MovementWorkspace.amount(goal.target, currency: goal.currency))")
+            Text("Disponible: \(MovementWorkspace.amount(goal.available, currency: goal.currency))")
             ProgressView(value: goal.progress)
               .tint(.green)
               .accessibilityLabel("Progreso de la meta")
@@ -59,8 +59,9 @@ struct WeeklySavingsExampleView: View {
       } else if goal.remaining == 0 {
         Text("Ya tienes suficiente para esta meta.")
       } else if let plan = goal.weeklyPlan() {
-        Text("\(MovementWorkspace.amount(plan.amount)) por semana").font(.title.bold())
-        Text("Faltan \(MovementWorkspace.amount(goal.remaining)).")
+        let amount = MovementWorkspace.amount(plan.amount, currency: goal.currency)
+        Text("\(amount) por semana").font(.title.bold())
+        Text("Faltan \(MovementWorkspace.amount(goal.remaining, currency: goal.currency)).")
         if plan.weeks == 1 {
           Text("Te queda una semana o menos.")
         } else {

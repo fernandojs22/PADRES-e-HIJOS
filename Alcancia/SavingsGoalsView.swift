@@ -6,8 +6,20 @@ struct SavingsGoalsView: View {
   @State private var selectedBank = "Xavier"
   private let ink = Color(red: 0.13, green: 0.10, blue: 0.31)
 
+  private var banks: [MovementWorkspace.BankOption] { workspace?.availableBanks() ?? [] }
+
+  private var destination: MovementWorkspace.BankOption? {
+    if administrator {
+      return banks.first { $0.id == selectedBank } ?? banks.first
+    }
+    return banks.first { $0.id == workspace?.personalBankID }
+  }
+
   private var goals: [SavingsGoal] {
-    if let workspace { return workspace.goals(for: selectedBank) }
+    if let workspace {
+      if administrator { return destination.map { workspace.goals(for: $0.id) } ?? [] }
+      return banks.flatMap { workspace.goals(for: $0.id) }
+    }
     return [SavingsGoal.skates, .trip, .familyTrip, .book].filter { $0.bankName == selectedBank }
   }
 
@@ -25,13 +37,21 @@ struct SavingsGoalsView: View {
             Text("Alcancía").font(.headline)
             Spacer()
             Picker("Alcancía", selection: $selectedBank) {
-              Text("Fernando").tag("Fernando")
-              Text("Xavier").tag("Xavier")
-              Text("Josefina").tag("Josefina")
-              Label("Vacaciones", systemImage: "person.2.fill").tag("Vacaciones")
+              if workspace == nil {
+                Text("Fernando").tag("Fernando")
+                Text("Xavier").tag("Xavier")
+                Text("Josefina").tag("Josefina")
+                Label("Vacaciones", systemImage: "person.2.fill").tag("Vacaciones")
+              } else {
+                ForEach(banks) { bank in
+                  if bank.shared { Label(bank.name, systemImage: "person.2.fill").tag(bank.id) }
+                  else { Text(bank.name).tag(bank.id) }
+                }
+              }
             }
             .accessibilityValue(
-              selectedBank == "Vacaciones" ? "Vacaciones, compartida" : selectedBank)
+              destination.map { $0.shared ? $0.name + ", compartida" : $0.name }
+                ?? (selectedBank == "Vacaciones" ? "Vacaciones, compartida" : selectedBank))
             .fixedSize(horizontal: true, vertical: false)
           }
           .padding(16)
@@ -39,7 +59,10 @@ struct SavingsGoalsView: View {
         }
 
         NavigationLink {
-          CreateGoalExampleView(piggyBankName: administrator ? selectedBank : nil)
+          let exampleName = administrator ? selectedBank : nil
+          CreateGoalExampleView(
+            piggyBankName: workspace == nil ? exampleName : destination?.name,
+            bankID: destination?.id)
         } label: {
           Label(administrator ? "Crear una meta" : "Crear mi meta", systemImage: "plus.circle.fill")
             .font(.headline)
@@ -47,6 +70,12 @@ struct SavingsGoalsView: View {
             .frame(maxWidth: .infinity)
             .padding(18)
             .background(ink, in: RoundedRectangle(cornerRadius: 18))
+        }
+        .disabled(workspace != nil && destination == nil)
+        if workspace != nil && destination == nil {
+          Text("La alcancía personal aparecerá cuando termine de comprobarse el acceso.")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
         }
 
         goalSection("En camino", goals: goals.filter { !$0.completed })
@@ -62,6 +91,11 @@ struct SavingsGoalsView: View {
     }
     .background(Color(red: 0.99, green: 0.97, blue: 0.95).ignoresSafeArea())
     .foregroundStyle(ink)
+    .onChange(of: banks.map(\.id), initial: true) { _, identifiers in
+      if workspace != nil, !identifiers.contains(selectedBank), let first = identifiers.first {
+        selectedBank = first
+      }
+    }
     .navigationTitle("Metas")
     .navigationBarTitleDisplayMode(.inline)
   }
@@ -84,7 +118,7 @@ struct SavingsGoalsView: View {
       VStack(alignment: .leading, spacing: 12) {
         SavingsGoalSummary(goal: goal)
         NavigationLink {
-          GoalDetailExampleView(goal: goal)
+          GoalDetailExampleView(goal: goal, editable: administrator || !goal.shared)
         } label: {
           Label(administrator ? "Ver la meta" : "Ver mi meta", systemImage: "info.circle")
             .font(.headline)
@@ -130,12 +164,13 @@ struct SavingsGoalSummary: View {
           if goal.shared { SharedPiggyBankBadge() }
         }
         if goal.completed {
-          Text("Meta completada · \(MovementWorkspace.amount(goal.target))")
+          let amount = MovementWorkspace.amount(goal.target, currency: goal.currency)
+          Text("Meta completada · \(amount)")
             .font(.subheadline)
             .foregroundStyle(.secondary)
         } else {
-          let available = MovementWorkspace.amount(goal.available)
-          let target = MovementWorkspace.amount(goal.target)
+          let available = MovementWorkspace.amount(goal.available, currency: goal.currency)
+          let target = MovementWorkspace.amount(goal.target, currency: goal.currency)
           Text("\(available) de \(target)")
             .font(.subheadline)
             .foregroundStyle(.secondary)

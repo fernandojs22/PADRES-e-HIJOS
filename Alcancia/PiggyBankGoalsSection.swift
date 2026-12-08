@@ -4,10 +4,11 @@ struct PiggyBankGoalsSection: View {
   @Environment(\.savingsGoalWorkspace) private var workspace
   let bank: String
   let editable: Bool
-  let example: SavingsGoal
+  var example: SavingsGoal? = nil
+  var bankName: String? = nil
 
   private var goals: [SavingsGoal] {
-    workspace.map { $0.goals(for: bank) } ?? [example]
+    workspace.map { $0.goals(for: bank) } ?? (example.map { [$0] } ?? [])
   }
 
   var body: some View {
@@ -33,7 +34,7 @@ struct PiggyBankGoalsSection: View {
       }
       if editable {
         NavigationLink {
-          CreateGoalExampleView(piggyBankName: bank)
+          CreateGoalExampleView(piggyBankName: bankName ?? bank, bankID: bank)
         } label: {
           Label("Crear una meta", systemImage: "plus.circle")
         }

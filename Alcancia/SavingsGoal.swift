@@ -8,6 +8,10 @@ struct SavingsGoal: Identifiable, Equatable {
   let target: Int
   var targetDate: Date?
   var completed = false
+  var catalogBankID: String?
+  var catalogShared: Bool?
+  var currency: String?
+  var bankID: String { catalogBankID ?? bankName }
 
   static let skates = SavingsGoal(
     id: UUID(), bankName: "Xavier", name: "Patines", available: 42_000, target: 120_000,
@@ -20,7 +24,7 @@ struct SavingsGoal: Identifiable, Equatable {
     id: UUID(), bankName: "Xavier", name: "Libro de aventuras", available: 42_000, target: 30_000,
     completed: true)
 
-  var shared: Bool { bankName == "Vacaciones" }
+  var shared: Bool { catalogShared ?? (bankName == "Vacaciones") }
   var remaining: Int { max(0, target - available) }
   var canComplete: Bool { !completed && available >= target }
   var progress: Double { completed ? 1 : min(Double(max(0, available)) / Double(target), 1) }

@@ -14,10 +14,16 @@ struct MovementDetailView: View {
   @State private var showingEdit = false
   @State private var didCompleteEdit = false
   @State private var correctionError: String?
+  @State private var correcting = false
 
   private var canCorrect: Bool {
-    guard let stored, let workspace, stored.kind != .correction else { return false }
-    return !workspace.entries.contains { $0.reverses == stored.id }
+    guard let stored, let workspace, workspace.administrator, stored.kind != .correction else { return false }
+    return !workspace.historyEntries.contains { $0.bankID == stored.bankID && $0.reverses == stored.id }
+  }
+
+  private var editAction: ((UInt, String) async throws -> Void)? {
+    guard canCorrect, let stored, let workspace else { return nil }
+    return { amount, concept in try await workspace.correct(stored, amount, concept) }
   }
 
   private var correctionAmount: String {
@@ -46,7 +52,7 @@ struct MovementDetailView: View {
       }
 
       Section(stored == nil ? "Datos de ejemplo" : "Datos del movimiento") {
-        LabeledContent("Alcancía", value: member.name)
+        LabeledContent("Alcancía", value: stored?.bankName ?? member.name)
         LabeledContent("Tipo", value: stored?.kind.rawValue ?? (credit ? "Depósito" : "Gasto"))
         LabeledContent("Importe", value: amount)
         LabeledContent("Descripción", value: title)
@@ -56,9 +62,11 @@ struct MovementDetailView: View {
 
       if canCorrect {
         Section {
-          Button("Registrar corrección", systemImage: "arrow.uturn.backward.circle") {
+          Button("Editar movimiento", systemImage: "pencil") { showingEdit = true }
+          Button("Anular movimiento", systemImage: "arrow.uturn.backward.circle", role: .destructive) {
             showingDeleteExample = true
           }
+          .disabled(correcting)
           if let correctionError {
             Label(correctionError, systemImage: "exclamationmark.circle")
           }
@@ -103,7 +111,10 @@ struct MovementDetailView: View {
       }
     ) {
       NavigationStack {
-        EditMovementExampleView(title: title, amount: amount, credit: credit) {
+        EditMovementExampleView(
+          title: title, amount: amount, credit: credit, minorUnits: stored?.minorUnits,
+          save: editAction
+        ) {
           didCompleteEdit = true
           showingEdit = false
         }
@@ -120,11 +131,15 @@ struct MovementDetailView: View {
       if let stored, let workspace {
         Button("Volver", role: .cancel) {}
         Button("Confirmar") {
-          do {
-            try workspace.correct(stored.id)
-            dismiss()
-          } catch {
-            correctionError = error.localizedDescription
+          Task {
+            correcting = true
+            defer { correcting = false }
+            do {
+              try await workspace.correct(stored, nil, nil)
+              dismiss()
+            } catch {
+              correctionError = error.localizedDescription
+            }
           }
         }
       } else {

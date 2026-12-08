@@ -5,6 +5,7 @@ struct ProfileExampleView: View {
   let onExit: () -> Void
   let familyManagement: (() -> AnyView)?
   let sessionSettings: (() -> AnyView)?
+  @Environment(\.profilePhotoStorageKey) private var profilePhotoStorageKey
   @Environment(\.dismiss) private var dismiss
   @State private var name: String
   @State private var showingSaved = false
@@ -22,13 +23,21 @@ struct ProfileExampleView: View {
     _name = State(initialValue: role == .administrator ? "Fernando" : "Xavier")
   }
 
+  private var defaultAsset: String { role == .administrator ? "Avatar" : "Xavier" }
+
   var body: some View {
     Form {
       Section {
         VStack(spacing: 10) {
-          Image(role == .administrator ? "Avatar" : "Xavier")
-            .resizable()
-            .scaledToFit()
+          Group {
+            if let profilePhotoStorageKey {
+              ProfileAvatar(storageKey: profilePhotoStorageKey, defaultAsset: defaultAsset)
+            } else {
+              Image(defaultAsset)
+                .resizable()
+                .scaledToFit()
+            }
+          }
             .frame(width: 100, height: 100)
             .background(Color.purple.opacity(0.13), in: Circle())
             .clipShape(Circle())
@@ -55,69 +64,18 @@ struct ProfileExampleView: View {
           Text("Vuelve a comprobar el acceso para elegir una familia.")
         }
       }
-      if let sessionSettings { sessionSettings() }
-      Section {
-        TextField("Nombre visible", text: $name)
-          .textInputAutocapitalization(.words)
-        Button {
-          showingPhotoOptions = true
-        } label: {
-          Label("Cambiar foto", systemImage: "camera.fill")
-        }
-        .popover(isPresented: $showingPhotoOptions, arrowEdge: .bottom) {
-          VStack(alignment: .leading, spacing: 0) {
-            Text("Cambiar foto")
-              .font(.headline)
-            Text("Opciones de ejemplo, aún no disponibles.")
-              .font(.footnote)
-              .foregroundStyle(.secondary)
-              .padding(.top, 6)
-            Button {
-              showingPhotoOptions = false
-            } label: {
-              Label("Elegir de la fototeca", systemImage: "photo")
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 12)
-            }
-            Divider()
-            Button {
-              showingPhotoOptions = false
-            } label: {
-              Label("Tomar foto", systemImage: "camera")
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 12)
-            }
-          }
-          .padding(18)
-          .frame(maxWidth: 290)
-          .presentationCompactAdaptation(.popover)
-        }
-      } header: {
-        Text("Tu perfil de ejemplo")
-      } footer: {
-        Text("La fototeca y la cámara estarán disponibles más adelante.")
-      }
-      Section {
-        Button {
-          showingSaved = true
-        } label: {
-          Label("Aplicar", systemImage: "checkmark.circle.fill")
-            .frame(maxWidth: .infinity)
-        }
-        .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        Text("Los cambios no se guardan ni modifican otros datos de la app.")
-          .font(.footnote)
-          .foregroundStyle(.secondary)
-      }
-      if familyManagement == nil {
+      if let profilePhotoStorageKey {
         Section {
-          Button("Salir", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
-            showingExit = true
-          }
-          Text("Volverás a la selección de roles; todavía no existe una sesión real.")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
+          ProfilePhotoPicker(storageKey: profilePhotoStorageKey)
+        } header: {
+          Text("Foto de perfil")
+        } footer: {
+          Text("La foto se guarda en este iPhone al seleccionarla.")
         }
+      }
+      if let sessionSettings { sessionSettings() }
+      if familyManagement == nil {
+        exampleProfile
       }
     }
     .scrollContentBackground(.hidden)
@@ -128,7 +86,7 @@ struct ProfileExampleView: View {
     .alert("Cambios de ejemplo", isPresented: $showingSaved) {
       Button("Entendido") { dismiss() }
     } message: {
-      Text("Los cambios no se guardaron. Esta función es una demostración.")
+      Text("El nombre visible sigue siendo de ejemplo.")
     }
     .alert(familyManagement == nil ? "¿Salir de la demostración?" : "¿Cerrar sesión?",
       isPresented: $showingExit
@@ -139,6 +97,71 @@ struct ProfileExampleView: View {
       Text(familyManagement == nil
         ? "Regresarás a la selección de roles. No hay una sesión real que cerrar."
         : "Se olvidará la familia seleccionada en este dispositivo. Tu cuenta de iCloud seguirá activa.")
+    }
+  }
+
+  @ViewBuilder
+  private var exampleProfile: some View {
+    Section {
+      TextField("Nombre visible", text: $name)
+        .textInputAutocapitalization(.words)
+      Button {
+        showingPhotoOptions = true
+      } label: {
+        Label("Cambiar foto", systemImage: "camera.fill")
+      }
+      .popover(isPresented: $showingPhotoOptions, arrowEdge: .bottom) {
+        VStack(alignment: .leading, spacing: 0) {
+          Text("Cambiar foto")
+            .font(.headline)
+          Text("Opciones de ejemplo, aún no disponibles.")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .padding(.top, 6)
+          Button {
+            showingPhotoOptions = false
+          } label: {
+            Label("Elegir de la fototeca", systemImage: "photo")
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .padding(.vertical, 12)
+          }
+          Divider()
+          Button {
+            showingPhotoOptions = false
+          } label: {
+            Label("Tomar foto", systemImage: "camera")
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .padding(.vertical, 12)
+          }
+        }
+        .padding(18)
+        .frame(maxWidth: 290)
+        .presentationCompactAdaptation(.popover)
+      }
+    } header: {
+      Text("Tu perfil de ejemplo")
+    } footer: {
+      Text("La fototeca y la cámara estarán disponibles más adelante.")
+    }
+    Section {
+      Button {
+        showingSaved = true
+      } label: {
+        Label("Aplicar", systemImage: "checkmark.circle.fill")
+          .frame(maxWidth: .infinity)
+      }
+      .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+      Text("Los cambios no se guardan ni modifican otros datos de la app.")
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+    }
+    Section {
+      Button("Salir", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+        showingExit = true
+      }
+      Text("Volverás a la selección de roles.")
+        .font(.footnote)
+        .foregroundStyle(.secondary)
     }
   }
 }

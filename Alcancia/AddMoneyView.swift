@@ -3,7 +3,13 @@ import SwiftUI
 struct AddMoneyView: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.movementWorkspace) private var workspace
+  private let destinations: [MovementBankDestination]
+  private let bankName: String?
+  private let submit: ((UUID, String, String, Date) async throws -> Void)?
+  @State private var saving = false
   @State private var selectedMember: String
+
+  private var isDemo: Bool { workspace == nil && submit == nil && destinations.isEmpty }
   @State private var amount = ""
   @State private var concept = "Mesada semanal"
   @State private var date = Date()
@@ -11,8 +17,15 @@ struct AddMoneyView: View {
   @State private var requestID = UUID()
   @State private var saveError: String?
 
-  init(initialPiggyBank: String = "Xavier") {
-    _selectedMember = State(initialValue: initialPiggyBank)
+  init(
+    initialPiggyBank: String = "Xavier", bankName: String? = nil,
+    destinations: [MovementBankDestination] = [],
+    submit: ((UUID, String, String, Date) async throws -> Void)? = nil
+  ) {
+    self.bankName = bankName
+    self.destinations = destinations
+    self.submit = submit
+    _selectedMember = State(initialValue: destinations.first?.id ?? initialPiggyBank)
   }
 
   var body: some View {
@@ -21,7 +34,7 @@ struct AddMoneyView: View {
         Label {
           VStack(alignment: .leading, spacing: 4) {
             Text("¡Cada aporte cuenta!").font(.headline)
-            Text(workspace == nil
+            Text(isDemo
               ? "Elige una alcancía y agrega un depósito de ejemplo."
               : "Elige una alcancía y guarda un depósito ficticio en este dispositivo.")
               .font(.subheadline)
@@ -38,14 +51,27 @@ struct AddMoneyView: View {
       }
 
       Section("Datos del depósito") {
-        Picker("Alcancía", selection: $selectedMember) {
-          if workspace != nil { Text("Fernando").tag("Fernando") }
-          Text("Xavier").tag("Xavier")
-          Text("Josefina").tag("Josefina")
-          Label("Vacaciones", systemImage: "person.2.fill").tag("Vacaciones")
+        if !destinations.isEmpty {
+          Picker("Alcancía", selection: $selectedMember) {
+            ForEach(destinations) { destination in
+              Text(destination.name).tag(destination.id)
+            }
+          }
+        } else if let bankName {
+          LabeledContent("Alcancía", value: bankName)
+        } else {
+          Picker("Alcancía", selection: $selectedMember) {
+            if workspace == nil {
+              Text("Xavier").tag("Xavier")
+              Text("Josefina").tag("Josefina")
+              Label("Vacaciones", systemImage: "person.2.fill").tag("Vacaciones")
+            } else {
+              Text("Alcancía del miembro").tag("Xavier")
+            }
+          }
+          .accessibilityValue(
+            selectedMember == "Vacaciones" ? "Vacaciones, compartida" : selectedMember)
         }
-        .accessibilityValue(
-          selectedMember == "Vacaciones" ? "Vacaciones, compartida" : selectedMember)
         TextField("Importe en unidades enteras", text: $amount)
           .keyboardType(.numberPad)
           .onChange(of: amount) { _, newValue in
@@ -57,15 +83,15 @@ struct AddMoneyView: View {
 
       Section {
         Button {
-          complete()
+          Task { await complete() }
         } label: {
           Label("Completar depósito", systemImage: "checkmark.circle.fill")
             .frame(maxWidth: .infinity)
         }
-        .disabled(!amount.contains { $0 != "0" })
+        .disabled(saving || !amount.contains { $0 != "0" })
         if let saveError {
           Label(saveError, systemImage: "exclamationmark.circle")
-        } else if workspace == nil {
+        } else if isDemo {
           Text("Demostración: no se guardará ningún movimiento.")
             .font(.footnote)
             .foregroundStyle(.secondary)
@@ -77,21 +103,30 @@ struct AddMoneyView: View {
     .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
     .navigationTitle("Poner dinero")
     .navigationBarTitleDisplayMode(.inline)
-    .alert(workspace == nil ? "Detalle del depósito" : "Depósito guardado", isPresented: $showingDetails) {
+    .alert(isDemo ? "Detalle del depósito" : "Depósito guardado", isPresented: $showingDetails) {
       Button("Entendido") { dismiss() }
     } message: {
       Text(
-        "Alcancía: \(selectedMember)\nImporte: $ \(amount)\nConcepto: \(concept)\n"
+        "Alcancía: \(destinations.first { $0.id == selectedMember }?.name ?? bankName ?? selectedMember)\nImporte: $ \(amount)\nConcepto: \(concept)\n"
           + "Fecha: \(date.formatted(date: .abbreviated, time: .omitted))\n\n"
-          + (workspace == nil ? "Es una demostración: no se guardó el depósito ni cambió el saldo."
+          + (isDemo ? "Es una demostración: no se guardó el depósito ni cambió el saldo."
             : "El saldo se actualizó en este dispositivo.")
       )
     }
   }
 
-  private func complete() {
+  private func complete() async {
+    guard !saving else { return }
+    saving = true
+    defer { saving = false }
     do {
-      try workspace?.save(requestID, selectedMember, .deposit, amount, concept, date)
+      if let destination = destinations.first(where: { $0.id == selectedMember }) {
+        try await destination.save(requestID, amount, concept, date)
+      } else if let submit {
+        try await submit(requestID, amount, concept, date)
+      } else {
+        try workspace?.save(requestID, selectedMember, .deposit, amount, concept, date)
+      }
       saveError = nil
       showingDetails = true
     } catch {

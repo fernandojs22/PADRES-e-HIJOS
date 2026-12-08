@@ -9,16 +9,24 @@ struct SavingsGoalWorkspace {
   }
 
   let snapshot: Snapshot
-  let create: @MainActor (UUID, String, SavingsGoalDraft) throws -> Void
-  let update: @MainActor (UUID, SavingsGoalDraft) throws -> Void
-  let complete: @MainActor (UUID) throws -> Void
+  let create: @MainActor (UUID, String, SavingsGoalDraft) async throws -> Bool
+  let update: @MainActor (UUID, SavingsGoalDraft) async throws -> Bool
+  let complete: @MainActor (UUID) async throws -> Bool
 
+  let catalogGoals: @MainActor () -> [SavingsGoal]
+  let availableBanks: @MainActor () -> [MovementWorkspace.BankOption]
+  let personalBankID: String?
+  let personalName: String?
+  let personalBankAlias: String?
+
+  @MainActor
   func goals(for bank: String) -> [SavingsGoal] {
-    snapshot.goals.filter { $0.bankName == bank }
+    (snapshot.goals + catalogGoals()).filter { $0.bankID == bank }
   }
 
+  @MainActor
   func goal(_ id: UUID) -> SavingsGoal? {
-    snapshot.goals.first { $0.id == id }
+    (snapshot.goals + catalogGoals()).first { $0.id == id }
   }
 }
 

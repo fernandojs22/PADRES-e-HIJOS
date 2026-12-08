@@ -9,7 +9,6 @@
     let onShared: () -> Void
 
     @State private var email = ""
-    @State private var includeExpenseTrial = true
     @State private var invitationURL: URL?
     @State private var attemptedPreparation = false
     @State private var showingShareSheet = false
@@ -41,14 +40,6 @@
             Text("Usa el correo de la cuenta de Apple de la persona que quieres invitar.")
           }
           Section {
-            Toggle("Incluir la prueba de gastos", isOn: $includeExpenseTrial)
-              .disabled(store.isBusy || invitationURL != nil)
-          } header: {
-            Text("Acceso de prueba")
-          } footer: {
-            Text("Se comparte un solo enlace. La app habilita los gastos y el historial en iCloud.")
-          }
-          Section {
             if invitationURL != nil {
               Button {
                 sharingFailed = false
@@ -61,7 +52,7 @@
                 attemptedPreparation = true
                 Task {
                   invitationURL = await store.invite(
-                    email: address, to: membership, includeExpenseTrial: includeExpenseTrial)
+                    email: address, to: membership, includeExpenseTrial: false)
                 }
               }
               .disabled(!canPrepare || store.isBusy)

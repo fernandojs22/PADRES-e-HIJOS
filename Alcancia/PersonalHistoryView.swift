@@ -23,8 +23,10 @@ struct PersonalHistoryView: View {
       }
 
       if let workspace {
-        Section("Historial local") {
-          let entries = workspace.entries(for: .xavier)
+        Section("Historial") {
+          let entries = workspace.historyEntries.filter {
+            !$0.shared && ($0.catalogBankID != nil || $0.bank == .xavier)
+          }
           if entries.isEmpty { Text("Todavía no hay movimientos.") }
           ForEach(entries) { entry in
             historyRow(

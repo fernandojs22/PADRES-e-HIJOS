@@ -168,6 +168,13 @@ elección local, conserva los movimientos, las invitaciones y la cuenta de
 iCloud, y no solicita una compra. En la lista, mostrar el rol y una
 referencia estable para distinguir familias.
 
+Vincular la última familia y el rol a la cuenta de iCloud que los
+confirmó. Un aviso de cambio de estado de CloudKit vuelve a comprobar
+la identidad y el acceso. Conservar la selección durante fallos
+temporales y proteger sus datos y acciones mientras se verifica. Volver
+a Bienvenida tras cerrar sesión, confirmar que la cuenta cambió o salió,
+o comprobar que la familia dejó de estar autorizada.
+
 Procurar que la sincronización y los banners lleguen con la menor demora
 que permita iOS. Usar notificaciones silenciosas para solicitar una lectura
 de CloudKit en segundo plano y volver a consultar al abrir la app. El
@@ -282,8 +289,14 @@ Consultar las [pruebas del módulo 5](README.md#prueba-local-de-metas).
 ### Módulo 6 en curso
 
 La primera prueba usa la alcancía personal de Xavier y una cuenta de
-miembro confirmada. El administrador vincula explícitamente esa cuenta
-desde **Mi perfil > Sincronización**. Publicar únicamente los movimientos
+miembro confirmada. La app inicia la vinculación al detectar la aceptación
+de ese miembro en la sesión del administrador. Vincular por identidad
+verificada dentro de la familia y conservar el vínculo al recuperar acceso.
+Publicar un historial vacío para una alcancía recién vinculada. El esquema
+legado admitía una alcancía personal sincronizada por familia. Con varios
+miembros confirmados antes del primer vínculo o datos anteriores sin
+asignar, dejar la vinculación pendiente y conservar los datos. Publicar
+únicamente los movimientos
 y las metas del administrador para esa alcancía en la zona privada de historial
 compartida en solo lectura con ese miembro. Verificar familia activa,
 cuenta, destinatario y permiso de la zona antes de cada intercambio.
@@ -357,6 +370,77 @@ identificador durante los reintentos, verificar que solo exista una vez
 en ambos historiales y preparar el aviso después de confirmarlo.
 
 [sync-goals]: README.md#sincronizar-las-metas-de-la-alcancía-vinculada
+
+Mostrar las alcancías guardadas en la sesión confirmada y reservar
+las tarjetas ficticias para **Ver demostración**. Al confirmar una
+membresía nueva, aprovisionar una alcancía personal con saldo cero.
+Guardar las compartidas en una zona privada separada con solo los
+miembros seleccionados como participantes de lectura. El administrador
+puede registrar movimientos en ambas. Al retirar un miembro, borrar
+su alcancía personal del catálogo y revocar su acceso a las compartidas
+sin afectar a otros miembros. El historial legado se conserva bajo la
+cuenta propietaria, fuera del acceso revocado.
+
+Mostrar en Inicio las tarjetas de las alcancías que la sesión puede
+consultar. Aprovisionar una alcancía personal privada del administrador,
+por cuenta y familia, con saldo inicial cero. Mantener su zona fuera de
+las comparticiones de los miembros.
+
+El Inicio del administrador muestra **Poner dinero** y **Anotar un gasto**
+debajo del carrusel. Reutilizar los formularios aprobados con los destinos
+reales del catálogo y conservar la alcancía del esquema anterior cuando
+está vinculada. Mantener la composición de las pestañas **Alcancías** y
+**Metas** y el acceso a metas desde el Inicio del miembro.
+
+En el perfil real, el administrador puede cambiar el nombre de las
+alcancías autorizadas y el miembro el de su propia alcancía. El nombre
+elegido es una propiedad de la alcancía. El integrante, su rol, su
+identidad de iCloud y su historial conservan sus datos. El miembro
+envía la solicitud por el buzón y el administrador confirma al
+verificar la autoría. Ambos roles pueden elegir una foto de perfil
+desde la fototeca. La foto se conserva en el iPhone por cuenta,
+familia y rol.
+
+Con una sesión confirmada, mostrar en Inicio la última copia de las
+alcancías mientras iCloud las comprueba. Aislar la copia por cuenta,
+familia y rol. En el dispositivo del miembro conservar solo la propia,
+y consultar los permisos de las compartidas en iCloud antes de mostrarlas.
+Identificar la copia como guardada y esperar confirmación para editar
+o emitir avisos. Separar la lectura temprana de tarjetas del trabajo
+posterior de mantenimiento de CloudKit.
+
+El vínculo **Ver todos los movimientos** abre el historial familiar
+aprobado. Usar sus filtros de alcancía, tipo y período con datos de
+la sesión confirmada. Los detalles de alcancía abren el historial
+filtrado. El miembro consulta su historial personal. El administrador
+puede editar o anular por compensación, conservando el original y
+validando el saldo de la alcancía. Guardar reverso y reemplazo juntos.
+
+El catálogo nuevo conserva el flujo de un único enlace de invitación.
+El miembro usa el formulario aprobado para anotar gastos en su
+alcancía personal. Enviar cada gasto a un buzón separado y verificar
+identidad, autoría y saldo antes de confirmar en el historial de lectura.
+Mantener los diseños aprobados de **Ver demostración** en Inicio,
+las tarjetas, el carrusel y los formularios al conectar el catálogo.
+En **Alcancías**, usar el menú anclado de **Agregar alcancía**, el
+formulario aprobado para la compartida y el formulario de correo para
+invitar. Resolver el alta de la alcancía de cada integrante a partir de
+su membresía confirmada. Gestionar invitaciones y revocaciones en Mi perfil.
+
+Conectar **Metas** de ambos roles y la tarjeta **Mi meta** al catálogo
+confirmado. El miembro modifica sus metas personales por el buzón
+privado y consulta metas de compartidas autorizadas. Confirmar el gasto
+y la finalización en una sola revisión de la alcancía. Presentar como
+enviadas las solicitudes que esperan publicación.
+
+Preparar los banners desde los movimientos y metas confirmados del
+catálogo, deduplicados por evento, alcancía y registro. Avisar a los
+miembros solo de depósitos en alcancías autorizadas y de eventos de
+sus metas personales. El administrador recibe el aviso de los gastos
+confirmados del miembro. En Inicio del miembro, mostrar la actividad de
+su alcancía personal. El detalle de una compartida conserva su historial. El procesamiento en segundo plano depende de
+iOS. Validar la entrega remota y los nuevos registros entre cuentas
+de Development.
 
 ### Borrado de datos de prueba
 
@@ -743,7 +827,11 @@ cuando se retome el diseño para representar también miembros adultos.
 El avatar identifica al perfil de la persona; el símbolo identifica su alcancía
 y puede mostrarse en la esquina superior derecha de su tarjeta. Más adelante,
 la configuración del miembro permitirá elegir o cambiar su imagen de perfil.
-La selección y persistencia reales quedan pendientes de los módulos respectivos.
+En la sesión confirmada del miembro, permitir elegir la foto con el selector
+nativo de iOS. Mostrarla en Inicio y Mi perfil. Guardarla localmente por
+cuenta y familia, conservar la foto anterior si se cancela o falla la
+selección y evitar solicitar acceso completo a la fototeca. La
+sincronización de fotos entre dispositivos queda pendiente.
 
 Usar símbolos de SF cuando un icono del sistema sea suficiente. Todo recurso
 raster nuevo debe guardarse como archivo individual dentro de `design/assets/`

@@ -9,17 +9,21 @@ struct CreateGoalExampleView: View {
   @State private var hasTargetDate: Bool
   @State private var targetDate: Date
   @State private var showingSummary = false
+  @State private var saving = false
+  @State private var confirmed = true
   @State private var error: String?
 
   let piggyBankName: String?
+  let bankID: String?
   let editing: SavingsGoal?
   let onExampleEdit: ((SavingsGoalDraft) -> Void)?
 
   init(
-    piggyBankName: String? = nil, editing: SavingsGoal? = nil,
+    piggyBankName: String? = nil, bankID: String? = nil, editing: SavingsGoal? = nil,
     onExampleEdit: ((SavingsGoalDraft) -> Void)? = nil
   ) {
     self.piggyBankName = piggyBankName
+    self.bankID = bankID
     self.editing = editing
     self.onExampleEdit = onExampleEdit
     _goalName = State(initialValue: editing?.name ?? "")
@@ -89,14 +93,14 @@ struct CreateGoalExampleView: View {
       }
       Section {
         Button {
-          submit()
+          Task { await submit() }
         } label: {
           let title = editing == nil ? "Guardar meta" : "Guardar cambios"
           Label(title, systemImage: "checkmark.circle.fill")
             .font(.headline)
             .frame(maxWidth: .infinity)
         }
-        .disabled(draft == nil)
+        .disabled(draft == nil || saving)
         Text(workspace == nil ? "Demostración: los cambios serán temporales."
           : "Al completar tu meta, registraremos su importe como un gasto.")
           .font(.footnote)
@@ -116,11 +120,12 @@ struct CreateGoalExampleView: View {
       }
     }
     .alert(
-      workspace == nil ? "Tu meta de ejemplo" : "Meta guardada", isPresented: $showingSummary
+      workspace == nil ? "Tu meta de ejemplo" : (confirmed ? "Meta guardada" : "Solicitud enviada"),
+      isPresented: $showingSummary
     ) {
       Button("Entendido") { dismiss() }
     } message: {
-      Text(goalName)
+      Text(confirmed ? goalName : "La meta se actualizará cuando el administrador sincronice.")
     }
     .alert(
       "No pudimos guardar la meta",
@@ -132,14 +137,19 @@ struct CreateGoalExampleView: View {
     }
   }
 
-  private func submit() {
-    guard let draft else { return }
+  private func submit() async {
+    guard let draft, !saving else { return }
+    saving = true
+    defer { saving = false }
     do {
       if let workspace {
         if let editing {
-          try workspace.update(editing.id, draft)
+          confirmed = try await workspace.update(editing.id, draft)
         } else {
-          try workspace.create(draftID, piggyBankName ?? "Xavier", draft)
+          guard let destination = bankID ?? piggyBankName ?? workspace.personalBankID else {
+            throw CocoaError(.validationMissingMandatoryProperty)
+          }
+          confirmed = try await workspace.create(draftID, destination, draft)
         }
       } else {
         onExampleEdit?(draft)

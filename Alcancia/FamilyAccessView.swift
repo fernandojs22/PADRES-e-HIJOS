@@ -8,14 +8,25 @@
     @AppStorage("lastConfirmedFamily") private var lastConfirmedFamily = ""
     @State private var store = FamilySharingStore.shared
     @State private var selectedFamily: FamilySharingStore.Membership?
+    @State private var selectedAccount: String?
     @State private var selectedLedger: Result<ModelContainer, Error>?
-    @State private var checkingInitialAccess = true
+    @State private var sessionNeedsCheck = true
+    @State private var sessionCheckRunning = true
+    @State private var sessionCheckID = UUID()
     @State private var expenseTrial: ExpenseSharingTrial.InvitationScope?
     @State private var exitRequest: FamilySharingStore.Membership?
 
+    private var selectedAccessNeedsCheck: Bool {
+      guard let selectedFamily, !store.isBusy else { return false }
+      return store.accountLedgerKey != selectedAccount
+        || !store.memberships.contains(selectedFamily)
+    }
+
+    private var protectsSession: Bool { sessionNeedsCheck || selectedAccessNeedsCheck }
+
     private var availableInvitation: Binding<FamilySharingStore.Invitation?> {
       Binding {
-        selectedFamily?.isOwner == false ? nil : store.invitation
+        protectsSession || selectedFamily?.isOwner == false ? nil : store.invitation
       } set: { invitation in
         if selectedFamily?.isOwner != false { store.invitation = invitation }
       }
@@ -25,6 +36,12 @@
       Group {
         if let selectedFamily, let selectedLedger, expenseTrial == nil {
           confirmedHome(for: selectedFamily, ledger: selectedLedger)
+            .opacity(protectsSession ? 0 : 1)
+            .allowsHitTesting(!protectsSession)
+            .accessibilityHidden(protectsSession)
+            .overlay {
+              if protectsSession { sessionCheckStatus }
+            }
         } else {
           NavigationStack {
             if let expenseTrial {
@@ -34,9 +51,9 @@
                     Button("Volver") { self.expenseTrial = nil }
                   }
                 }
-            } else if checkingInitialAccess {
-              ProgressView("Comprobando tu acceso a iCloud")
-                .navigationTitle("Bienvenida")
+            } else if sessionNeedsCheck {
+              sessionCheckStatus
+                .navigationTitle("Recuperar acceso")
             } else {
               WelcomePreviewView(sharing: store, onFamilySelected: open)
                 .toolbar {
@@ -71,8 +88,8 @@
           }
         }
       }
-      .task {
-        await checkInitialAccess()
+      .task(id: sessionCheckID) {
+        await verifyRememberedSession()
       }
       .task {
         await store.registerBackgroundUpdates()
@@ -85,35 +102,52 @@
         }
       }
       .onReceive(NotificationCenter.default.publisher(for: .CKAccountChanged)) { _ in
-        store.invalidateAccount()
-        exitRequest = nil
-        lastConfirmedFamily = ""
-        selectedFamily = nil
-        selectedLedger = nil
-        expenseTrial = nil
-        checkingInitialAccess = true
-        Task {
-          await checkInitialAccess()
+        Task { @MainActor in
+          exitRequest = nil
+          if lastConfirmedFamily.isEmpty {
+            expenseTrial = nil
+            store.invalidateAccount()
+          } else {
+            requestSessionCheck()
+          }
           await store.registerBackgroundUpdates()
         }
       }
+      .onChange(of: selectedAccessNeedsCheck) { _, needsCheck in
+        if needsCheck, !sessionNeedsCheck { requestSessionCheck() }
+      }
       .onChange(of: scenePhase) { _, phase in
-        guard phase == .active, !checkingInitialAccess else { return }
+        guard phase == .active else { return }
         Task { await store.registerBackgroundUpdates() }
-        if selectedFamily == nil && !lastConfirmedFamily.isEmpty {
-          checkingInitialAccess = true
-          Task { await checkInitialAccess() }
+        if sessionNeedsCheck {
+          if !sessionCheckRunning { requestSessionCheck() }
         } else if selectedFamily != nil {
           Task { await store.refresh(includingLedger: true) }
         }
       }
     }
 
+    private var sessionCheckStatus: some View {
+      VStack(spacing: 14) {
+        if sessionCheckRunning {
+          ProgressView("Comprobando tu acceso a iCloud")
+        } else {
+          Text("Tu sesión espera la confirmación de iCloud.")
+          Button("Reintentar", action: requestSessionCheck)
+        }
+      }
+      .multilineTextAlignment(.center)
+      .padding(24)
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .background(Palette.background.ignoresSafeArea())
+      .foregroundStyle(Palette.ink)
+    }
+
     private func confirmedHome(
       for family: FamilySharingStore.Membership, ledger: Result<ModelContainer, Error>
     ) -> some View {
       let role: AppRole = family.isOwner ? .administrator : .member
-      let account = store.accountLedgerKey
+      let account = selectedAccount
       return LocalMovementWorkspaceView(
         role: role, onExit: requestExit,
         profile: { settings in
@@ -128,16 +162,22 @@
         familyStore: ledger,
         family: family, store: store,
         canAccess: {
-          !store.isBusy && !store.ledgerAccessNeedsCheck && store.accountLedgerKey == account
+          !protectsSession && !store.isBusy && !store.ledgerAccessNeedsCheck
+            && store.accountLedgerKey == account
             && selectedFamily == family && store.memberships.contains(family)
         },
         canDisplay: {
-          store.accountLedgerKey == account && selectedFamily == family
+          !protectsSession && store.accountLedgerKey == account && selectedFamily == family
             && store.memberships.contains(family)
         },
         isSelected: {
-          store.accountLedgerKey == account && selectedFamily == family
+          !protectsSession && store.accountLedgerKey == account && selectedFamily == family
         })
+        .environment(
+          \.profilePhotoStorageKey, account.map {
+            let role = family.isOwner ? "administrator" : "member"
+            return "\(role).avatar.\($0).\(family.familyID)"
+          })
     }
 
     private func requestExit() {
@@ -152,19 +192,65 @@
       if selectedFamily?.isOwner != false { store.invitation = nil }
       exitRequest = nil
       lastConfirmedFamily = ""
+      sessionNeedsCheck = false
+      sessionCheckRunning = false
       selectedFamily = nil
+      selectedAccount = nil
       selectedLedger = nil
       expenseTrial = nil
     }
 
-    private func checkInitialAccess() async {
-      defer { checkingInitialAccess = false }
+    private func requestSessionCheck() {
       guard !lastConfirmedFamily.isEmpty else { return }
-      await store.refresh()
-      if let previousFamily = store.memberships.first(where: {
-        selectionKey(for: $0) == lastConfirmedFamily
-      }) {
-        open(previousFamily)
+      sessionNeedsCheck = true
+      sessionCheckRunning = true
+      sessionCheckID = UUID()
+    }
+
+    private func verifyRememberedSession() async {
+      guard let selection = FamilySessionSelection(storedValue: lastConfirmedFamily) else {
+        sessionNeedsCheck = false
+        sessionCheckRunning = false
+        return
+      }
+
+      let requestID = sessionCheckID
+      let savedValue = lastConfirmedFamily
+      defer {
+        if sessionCheckID == requestID { sessionCheckRunning = false }
+      }
+      while !Task.isCancelled, lastConfirmedFamily == savedValue {
+        let verification = await store.verifyRememberedSession(selection)
+        guard !Task.isCancelled, lastConfirmedFamily == savedValue,
+          sessionCheckID == requestID
+        else { return }
+
+        switch verification {
+        case .confirmed(let accountKey):
+          guard let family = store.memberships.first(where: {
+            selection.matches(familyID: $0.familyID, isOwner: $0.isOwner)
+          }) else {
+            FamilyBankCache(
+              accountKey: accountKey, familyID: selection.familyID, isOwner: selection.isOwner)
+              .clear()
+            returnToWelcome()
+            return
+          }
+          if selectedFamily == family, selectedAccount == accountKey {
+            remember(family, accountKey: accountKey)
+          } else {
+            open(family)
+          }
+          sessionNeedsCheck = selectedFamily != family || selectedAccount != accountKey
+          return
+        case .ended:
+          returnToWelcome()
+          return
+        case .pending:
+          sessionCheckRunning = false
+          guard scenePhase == .active else { return }
+          try? await Task.sleep(for: .seconds(8))
+        }
       }
     }
 
@@ -175,13 +261,14 @@
       else { return }
       selectedLedger = LocalMovementLedger.familyContainer(
         accountKey: accountKey, familyID: family.familyID)
-      lastConfirmedFamily = selectionKey(for: family)
+      remember(family, accountKey: accountKey)
+      selectedAccount = accountKey
       selectedFamily = family
     }
 
-    private func selectionKey(for family: FamilySharingStore.Membership) -> String {
-      let role = family.isOwner ? "administrator" : "member"
-      return "\(role):\(family.familyID.uuidString)"
+    private func remember(_ family: FamilySharingStore.Membership, accountKey: String) {
+      lastConfirmedFamily = FamilySessionSelection(
+        familyID: family.familyID, isOwner: family.isOwner, accountKey: accountKey).storedValue
     }
   }
 

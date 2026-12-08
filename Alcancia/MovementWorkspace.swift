@@ -18,9 +18,19 @@ struct MovementWorkspace {
     let date: Date
     let fromMember: Bool
     let reverses: UUID?
+    var catalogBankID: String?
+    var catalogBankName: String?
+    var currency: String?
+
+    var bankID: String { catalogBankID ?? bank.name }
+    var bankName: String { catalogBankName ?? bank.name }
+    var historyID: String { bankID + ":" + id.uuidString }
+    var shared: Bool { bank == .vacaciones }
 
     var amount: String {
-      (minorUnits < 0 ? "− " : "+ ") + MovementWorkspace.amount(abs(minorUnits))
+      let value = abs(minorUnits)
+      let formatted = MovementWorkspace.amount(value, currency: currency)
+      return (minorUnits < 0 ? "− " : "+ ") + formatted
     }
   }
 
@@ -30,8 +40,36 @@ struct MovementWorkspace {
   }
 
   let snapshot: Snapshot
+  let personalBankAvailable: Bool
   let save: @MainActor (UUID, String, Kind, String, String, Date) throws -> Void
-  let correct: @MainActor (UUID) throws -> Void
+  let correct: @MainActor (Entry, UInt?, String?) async throws -> Void
+  let catalogHistory: @MainActor () -> [Entry]
+  let catalogBanks: @MainActor () -> [BankOption]
+  let administrator: Bool
+
+  struct BankOption: Identifiable {
+    let id: String
+    let name: String
+    let shared: Bool
+  }
+
+  @MainActor
+  var historyEntries: [Entry] {
+    (entries + catalogHistory()).sorted { $0.date > $1.date }
+  }
+
+  @MainActor
+  var historyBanks: [BankOption] {
+    var options = catalogBanks()
+    for entry in entries where !options.contains(where: { $0.id == entry.bankID }) {
+      options.append(BankOption(id: entry.bankID, name: entry.bankName, shared: entry.shared))
+    }
+    if personalBankAvailable && !options.contains(where: { $0.id == ExamplePiggyBank.xavier.name }) {
+      options.append(BankOption(id: ExamplePiggyBank.xavier.name, name: "Alcancía vinculada",
+                                shared: false))
+    }
+    return options.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+  }
 
   var entries: [Entry] { snapshot.entries }
 
@@ -43,8 +81,10 @@ struct MovementWorkspace {
     entries(for: bank).reduce(0) { $0 + $1.minorUnits }
   }
 
-  static func amount(_ minorUnits: Int) -> String {
-    "$ " + (Decimal(minorUnits) / 100).formatted(.number.precision(.fractionLength(0...2)))
+  static func amount(_ minorUnits: Int, currency: String? = nil) -> String {
+    let prefix = currency == "USD" ? "US$ " : "$ "
+    let value = (Decimal(minorUnits) / 100).formatted(.number.precision(.fractionLength(0...2)))
+    return prefix + value
   }
 }
 
@@ -57,4 +97,10 @@ extension EnvironmentValues {
     get { self[MovementWorkspaceKey.self] }
     set { self[MovementWorkspaceKey.self] = newValue }
   }
+}
+
+struct MovementBankDestination: Identifiable {
+  let id: String
+  let name: String
+  let save: (UUID, String, String, Date) async throws -> Void
 }

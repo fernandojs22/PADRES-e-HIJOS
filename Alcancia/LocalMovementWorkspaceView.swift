@@ -41,6 +41,7 @@
     @Query(sort: \LocalSavingsGoal.createdAt, order: .reverse) private var goals: [LocalSavingsGoal]
     @State private var goalSnapshot = SavingsGoalWorkspace.Snapshot()
     @State private var sync = FamilyLedgerSync()
+    @State private var bankCatalogState = FamilyBankCatalogState()
     @State private var remoteObserverID = UUID()
     @State private var confirmingReset = false
     @State private var resetMessage = ""
@@ -55,30 +56,100 @@
     let isSelected: () -> Bool
 
     private var workspace: MovementWorkspace {
-      MovementWorkspace(snapshot: snapshot, save: save, correct: correct)
+      MovementWorkspace(
+        snapshot: snapshot, personalBankAvailable: canDisplay() && sync.personalReady,
+        save: save, correct: correct, catalogHistory: catalogHistory,
+        catalogBanks: catalogBanks, administrator: role == .administrator)
     }
 
     private var goalWorkspace: SavingsGoalWorkspace {
-      SavingsGoalWorkspace(
-        snapshot: goalSnapshot,
-        create: { id, name, draft in
-          guard let bank = LocalPiggyBank(rawValue: name) else {
-            throw LocalSavingsGoals.Failure.notAllowed
-          }
-          try authorizedGoals().create(id: id, bank: bank, draft: draft)
-          notifyLocalGoalEvents()
-          if bank == .personal { Task { await synchronize() } }
-        },
-        update: { id, draft in
-          try authorizedGoals().update(id: id, draft: draft)
-          notifyLocalGoalEvents()
-          Task { await synchronize() }
-        },
-        complete: { id in
-          try authorizedGoals().complete(id: id)
-          notifyLocalGoalEvents()
-          Task { await synchronize() }
-        })
+      let personal = bankCatalogState.snapshot.banks.first { $0.personalOwner != nil }
+      let linkedID = sync.personalReady ? LocalPiggyBank.personal.rawValue : nil
+      return SavingsGoalWorkspace(
+        snapshot: goalSnapshot, create: createGoal, update: updateGoal, complete: completeGoal,
+        catalogGoals: catalogGoals, availableBanks: goalBanks,
+        personalBankID: personal?.id ?? linkedID,
+        personalName: personal?.name, personalBankAlias: personal?.alias)
+    }
+
+    private func goalBanks() -> [MovementWorkspace.BankOption] {
+      guard canDisplay() else { return [] }
+      var banks = catalogBanks()
+      if sync.personalReady {
+        banks.append(.init(
+          id: LocalPiggyBank.personal.rawValue,
+          name: role == .administrator ? "Alcancía vinculada" : "Mi alcancía",
+          shared: false))
+      }
+      return banks
+    }
+
+    private func catalogGoals() -> [SavingsGoal] {
+      guard canDisplay() else { return [] }
+      return bankCatalogState.snapshot.banks.flatMap { bank in
+        (bank.goals ?? []).map { goal in
+          SavingsGoal(
+            id: goal.id, bankName: bank.displayName, name: goal.name, available: bank.balance,
+            target: goal.target, targetDate: goal.targetDate, completed: goal.completed,
+            catalogBankID: bank.id, catalogShared: bank.personalOwner == nil,
+            currency: bank.currency)
+        }
+      }
+    }
+
+    private func createGoal(
+      _ id: UUID, bankID: String, draft: SavingsGoalDraft
+    ) async throws -> Bool {
+      if let bank = bankCatalogState.snapshot.banks.first(where: { $0.id == bankID }) {
+        return try await changeCatalogGoal(.init(requestID: id, goalID: id, action: .create,
+                                                 draft: draft), bank: bank)
+      }
+      guard let bank = LocalPiggyBank(rawValue: bankID),
+        bank != .personal || sync.personalReady
+      else { throw LocalSavingsGoals.Failure.notAllowed }
+      try authorizedGoals().create(id: id, bank: bank, draft: draft)
+      notifyLocalGoalEvents()
+      if bank == .personal { Task { await synchronize() } }
+      return true
+    }
+
+    private func updateGoal(_ id: UUID, draft: SavingsGoalDraft) async throws -> Bool {
+      if let bank = bankCatalogState.snapshot.banks.first(where: {
+        $0.goals?.contains(where: { $0.id == id }) == true
+      }) {
+        return try await changeCatalogGoal(.init(requestID: UUID(), goalID: id, action: .update,
+                                                 draft: draft), bank: bank)
+      }
+      try authorizedGoals().update(id: id, draft: draft)
+      notifyLocalGoalEvents()
+      Task { await synchronize() }
+      return true
+    }
+
+    private func completeGoal(_ id: UUID) async throws -> Bool {
+      if let bank = bankCatalogState.snapshot.banks.first(where: {
+        $0.goals?.contains(where: { $0.id == id }) == true
+      }) {
+        return try await changeCatalogGoal(.init(requestID: UUID(), goalID: id, action: .complete),
+                                           bank: bank)
+      }
+      try authorizedGoals().complete(id: id)
+      notifyLocalGoalEvents()
+      Task { await synchronize() }
+      return true
+    }
+
+    private func changeCatalogGoal(
+      _ change: FamilyBank.GoalChange, bank: FamilyBank
+    ) async throws -> Bool {
+      guard canChangeLedger, !bankCatalogState.showingCachedBanks
+      else { throw LocalSavingsGoals.Failure.notAllowed }
+      try await bankCatalog.changeGoal(change, in: bank)
+      if family.isOwner {
+        await bankCatalogState.refresh(bankCatalog, isActive: canDisplay)
+        _ = await deliverNotifications()
+      }
+      return family.isOwner
     }
 
     private var visibleGoals: [SavingsGoal] {
@@ -99,7 +170,23 @@
     }
 
     var body: some View {
-      HomeView(role: role, onExit: onExit, profile: { profile(sessionSettings) })
+      HomeView(
+        role: role, onExit: onExit, profile: { profile(sessionSettings) },
+        bankCatalog: bankCatalogDestination,
+        bankCards: {
+          AnyView(FamilyBankHomeCards(
+            catalog: bankCatalog, state: bankCatalogState, isActive: canDisplay))
+        },
+        bankActions: {
+          AnyView(FamilyBankHomeActions(
+            catalog: bankCatalog, state: bankCatalogState,
+            canAccess: { canChangeLedger && !bankCatalogState.showingCachedBanks },
+            legacy: workspace))
+        },
+        bankActivity: {
+          AnyView(FamilyBankRecentActivity(
+            state: bankCatalogState, administrator: role == .administrator, canDisplay: canDisplay))
+        })
         .environment(\.movementWorkspace, workspace)
         .environment(\.savingsGoalWorkspace, goalWorkspace)
         .onChange(of: visibleGoals, initial: true) { _, updated in
@@ -108,10 +195,17 @@
         .onChange(of: records.map(\.id), initial: true) { _, _ in
           updateSnapshot(records)
         }
+        .onChange(of: bankCatalogState.snapshot.banks) { _, _ in
+          Task { await deliverCatalogNotifications() }
+        }
         .onChange(of: canDisplay()) { _, _ in
           updateSnapshot(records)
         }
         .onAppear {
+          if canDisplay(), let accountKey = store.accountLedgerKey {
+            bankCatalogState.restoreCache(.init(
+              accountKey: accountKey, familyID: family.familyID, isOwner: family.isOwner))
+          }
           store.observeLedgerChanges(id: remoteObserverID) { await synchronize() }
         }
         .onDisappear {
@@ -127,12 +221,33 @@
         }
     }
 
+    private var bankCatalog: FamilyBankCatalog {
+      FamilyBankCatalog(store: store, family: family)
+    }
+
+    private func bankCatalogDestination() -> AnyView {
+      AnyView(FamilyBankCatalogView(
+        catalog: bankCatalog, state: bankCatalogState, isActive: canDisplay,
+        legacyDestination: workspace.personalBankAvailable
+          ? { AnyView(PiggyBankDetailView(member: .xavier)) } : nil))
+    }
+
     private var canChangeLedger: Bool {
       canAccess() && !sync.resetting && !sync.resetPending
     }
 
     private func sessionSettings() -> AnyView {
       AnyView(Group {
+        Section(family.isOwner ? "Alcancías" : "Mi alcancía") {
+          NavigationLink {
+            FamilyBankNamesView(
+              catalog: bankCatalog, state: bankCatalogState,
+              canEdit: { canChangeLedger }, isActive: canDisplay)
+          } label: {
+            Label(family.isOwner ? "Nombres de alcancías" : "Cambiar nombre de mi alcancía",
+                  systemImage: "tag")
+          }
+        }
         Section("Preferencias") {
           FamilyNotificationPermissionButton {
             Task {
@@ -142,12 +257,7 @@
           }
           NavigationLink {
             FamilyLedgerSyncView(
-              sync: sync, family: family, store: store, refresh: { await synchronize(manual: true) },
-              link: { member in
-                if await sync.link(member, family: family, store: store, canAccess: canAccess) {
-                  await synchronize(manual: true)
-                }
-              })
+              sync: sync, family: family, refresh: { await synchronize(manual: true) })
           } label: {
             Label("Sincronización", systemImage: "icloud")
           }
@@ -160,7 +270,7 @@
               Button("Borrar datos de la familia", systemImage: "trash", role: .destructive) {
                 confirmingReset = true
               }
-              .disabled(!canAccess() || store.closingFamilyID == family.familyID || sync.linking)
+              .disabled(!canAccess() || store.closingFamilyID == family.familyID)
             }
           } footer: {
             Text("Reinicia los saldos, los movimientos y las metas de esta familia.")
@@ -169,6 +279,7 @@
             Button("Cancelar", role: .cancel) {}
             Button("Borrar datos", role: .destructive) {
               Task {
+                bankCatalogState.clearCache()
                 resetMessage = await sync.reset(
                   family: family, store: store, context: context, isSelected: isSelected)
                 reloadSnapshots()
@@ -196,12 +307,17 @@
       let previousEntries = snapshot.entries
       let previousGoals = goalSnapshot.goals
       let previousSpending = sync.memberLocalSpending
+      let previousBanks = bankCatalogState.snapshot.banks
+      await bankCatalogState.refresh(bankCatalog, isActive: canDisplay)
+      let catalogNotified = canChangeLedger ? await deliverCatalogNotifications() : false
       await sync.synchronize(
         family: family, store: store, context: context, manual: manual, isSelected: isSelected)
       reloadSnapshots()
       let notified = await deliverNotifications()
-      return notified || previousEntries != snapshot.entries || previousGoals != goalSnapshot.goals
+      return catalogNotified || notified || previousEntries != snapshot.entries
+        || previousGoals != goalSnapshot.goals
         || previousSpending != sync.memberLocalSpending
+        || previousBanks != bankCatalogState.snapshot.banks
     }
 
     private func reloadSnapshots() {
@@ -222,7 +338,8 @@
     }
 
     private func authorizedGoals() throws -> LocalSavingsGoals {
-      guard canChangeLedger else { throw LocalSavingsGoals.Failure.notAllowed }
+      guard canChangeLedger, role == .administrator || sync.personalReady
+      else { throw LocalSavingsGoals.Failure.notAllowed }
       return LocalSavingsGoals(context: context, role: role)
     }
 
@@ -249,6 +366,9 @@
       guard let bank = LocalPiggyBank(rawValue: name),
         let minorUnits = LocalMovementLedger.minorUnits(from: amount), kind != .correction
       else { throw LocalMovementLedger.Failure.invalidMovement }
+      guard bank != .personal || sync.personalReady else {
+        throw FamilyLedgerSync.Failure.waitingForMembership
+      }
       try LocalMovementLedger(context: context).record(
         id: id, bank: bank, kind: kind == .deposit ? .deposit : .expense,
         unsignedMinorUnits: minorUnits, concept: concept, role: role, date: date)
@@ -259,12 +379,89 @@
       }
     }
 
-    private func correct(_ id: UUID) throws {
-      guard canChangeLedger else { throw LocalMovementLedger.Failure.notAllowed }
-      guard let record = records.first(where: { $0.id == id })
-      else { throw LocalMovementLedger.Failure.invalidMovement }
-      try LocalMovementLedger(context: context).correct(record, role: role)
-      if family.isOwner && record.bank == .personal { Task { await synchronize() } }
+    private func catalogBanks() -> [MovementWorkspace.BankOption] {
+      guard canDisplay() else { return [] }
+      return bankCatalogState.snapshot.banks.map {
+        .init(id: $0.id, name: $0.displayName, shared: $0.personalOwner == nil)
+      }
+    }
+
+    private func catalogHistory() -> [MovementWorkspace.Entry] {
+      guard canDisplay() else { return [] }
+      return bankCatalogState.snapshot.banks.flatMap { bank in
+        bank.movements.reversed().map { movement in
+          MovementWorkspace.Entry(
+            id: movement.id, bank: bank.personalOwner == nil ? .vacaciones : .xavier,
+            kind: movement.reverses != nil ? .correction : (movement.amount < 0 ? .expense : .deposit),
+            minorUnits: movement.amount, concept: movement.concept,
+            date: movement.date ?? .distantPast, fromMember: movement.fromMember == true,
+            reverses: movement.reverses, catalogBankID: bank.id, catalogBankName: bank.displayName,
+            currency: bank.currency)
+        }
+      }
+    }
+
+    private func correct(
+      _ entry: MovementWorkspace.Entry, replacement: UInt?, concept: String?
+    ) async throws {
+      guard canChangeLedger, role == .administrator else {
+        throw LocalMovementLedger.Failure.notAllowed
+      }
+      if let bankID = entry.catalogBankID {
+        guard !bankCatalogState.showingCachedBanks else { throw FamilyBank.Failure.invalidAccess }
+        try await bankCatalog.correctMovement(entry.id, in: bankID, replacement: replacement,
+                                              concept: concept)
+        await bankCatalogState.refresh(bankCatalog, isActive: canDisplay)
+      } else {
+        guard let record = records.first(where: { $0.id == entry.id })
+        else { throw LocalMovementLedger.Failure.invalidMovement }
+        try LocalMovementLedger(context: context).correct(
+          record, role: role, replacement: replacement, concept: concept)
+        if record.bank == .personal { Task { await synchronize() } }
+      }
+    }
+
+    @discardableResult
+    private func deliverCatalogNotifications() async -> Bool {
+      let notifications = FamilySystemNotifications.shared
+      guard canChangeLedger, !bankCatalogState.showingCachedBanks,
+        await notifications.hasAlertPermission()
+      else { return false }
+      var delivered = false
+      for bank in bankCatalogState.snapshot.banks {
+        for movement in bank.movements where movement.reverses == nil {
+          guard canChangeLedger else { return delivered }
+          let event: FamilySystemNotifications.Event
+          if role == .member && movement.amount > 0 {
+            event = .depositReceived
+          } else if role == .administrator && movement.amount < 0 && movement.fromMember == true {
+            event = .memberExpense
+          } else {
+            continue
+          }
+          let posted = await notifications.schedule(
+            event, id: bank.id + "." + movement.id.uuidString, reportExisting: false,
+            canDeliver: { canChangeLedger })
+          delivered = delivered || posted
+        }
+        if role == .member, bank.personalOwner != nil {
+          for goal in bank.goals ?? [] {
+            guard canChangeLedger else { return delivered }
+            let id = bank.id + "." + goal.id.uuidString
+            if goal.reached {
+              let posted = await notifications.schedule(
+                .goalReached, id: id, reportExisting: false, canDeliver: { canChangeLedger })
+              delivered = delivered || posted
+            }
+            if goal.completedByMember {
+              let posted = await notifications.schedule(
+                .goalCompleted, id: id, reportExisting: false, canDeliver: { canChangeLedger })
+              delivered = delivered || posted
+            }
+          }
+        }
+      }
+      return delivered
     }
 
     @discardableResult
@@ -276,7 +473,7 @@
         FetchDescriptor<LocalMovement>(sortBy: [SortDescriptor(\.recordedAt)]))) ?? []
       let goals = (try? context.fetch(
         FetchDescriptor<LocalSavingsGoal>(sortBy: [SortDescriptor(\.createdAt)]))) ?? []
-      var delivered = false
+      var delivered = await deliverCatalogNotifications()
       let notifications = FamilySystemNotifications.shared
       for entry in movements {
         guard canChangeLedger else { return delivered }

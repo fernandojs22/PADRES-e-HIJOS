@@ -53,9 +53,15 @@
       }
     }
 
-    struct ConfirmedMember: Identifiable {
+    struct ConfirmedMember: Equatable, Identifiable {
       let id: CKRecord.ID
       let name: String
+    }
+
+    enum SessionVerification {
+      case confirmed(accountKey: String)
+      case ended
+      case pending
     }
 
     enum MemberExitPolicy {
@@ -98,6 +104,7 @@
 
     @ObservationIgnored private var ledgerObserver: (id: UUID, refresh: () async -> Bool)?
     private var remoteRefreshNeeded = false
+    @ObservationIgnored private var pendingMemberships = Set<UUID>()
 
     private init() {}
 
@@ -126,6 +133,43 @@
         try await self.loadMemberships()
       }
       if verified && includingLedger { _ = await ledgerObserver?.refresh() }
+    }
+
+    func verifyRememberedSession(_ selection: FamilySessionSelection) async -> SessionVerification {
+      let revision = accountRevision
+      do {
+        let availability = try await container.accountStatus()
+        guard revision == accountRevision, !Task.isCancelled else { return .pending }
+        if availability == .noAccount {
+          invalidateAccount()
+          return .ended
+        }
+        guard availability == .available else { return .pending }
+
+        let account = try await container.userRecordID()
+        guard revision == accountRevision, !Task.isCancelled else { return .pending }
+        let key = Self.ledgerKey(for: account)
+        guard selection.accepts(accountKey: key) else {
+          invalidateAccount()
+          return .ended
+        }
+
+        while isBusy {
+          try await Task.sleep(for: .milliseconds(250))
+        }
+        guard revision == accountRevision, !Task.isCancelled else { return .pending }
+        let verified = await perform(
+          keepingMembershipsWhileChecking: true, expectedAccount: account
+        ) {
+          try await self.loadMemberships()
+        }
+        guard verified, !Task.isCancelled, accountLedgerKey == key,
+          selection.isOwner || !pendingMemberships.contains(selection.familyID)
+        else { return .pending }
+        return .confirmed(accountKey: key)
+      } catch {
+        return .pending
+      }
     }
 
     func registerBackgroundUpdates() async {
@@ -317,20 +361,64 @@
       throw ExpenseSharingTrial.Failure.memberUnavailable
     }
 
-    func linkPersonalHistory(to member: ConfirmedMember, in family: Membership) async throws {
+    func verifyBankSession(_ family: Membership) async throws -> CKRecord.ID {
+      let revision = accountRevision
+      let account = try await container.userRecordID()
+      let database = family.isOwner ? container.privateCloudDatabase : container.sharedCloudDatabase
+      let record = try await readPersonalSyncFamily(family, database: database)
+      guard try !Self.ledgerState(from: record).pending,
+        try await container.userRecordID() == account, revision == accountRevision
+      else { throw Failure.invalidShare }
+      return account
+    }
+
+    func legacyBankMember(
+      in family: Membership, among members: [ConfirmedMember]
+    ) async throws -> CKRecord.ID? {
+      let record = try await readOwnedFamily(family, in: container.privateCloudDatabase)
+      guard let key = record[Self.ledgerRecipientField] as? String else { return nil }
+      return members.first {
+        Self.expenseTrialRecipientKey($0.id, familyID: family.familyID) == key
+      }?.id
+    }
+
+    func removeBankMember(_ member: ConfirmedMember, in family: Membership) async throws {
+      _ = try await verifyBankSession(family)
+      guard family.isOwner else { throw Failure.invalidShare }
       let database = container.privateCloudDatabase
-      let recipient = Self.expenseTrialRecipientKey(member.id, familyID: family.familyID)
-      let existing = try await readOwnedFamily(family, in: database)
-      if let linked = existing[Self.ledgerRecipientField] as? String, linked != recipient {
-        throw FamilyLedgerSync.Failure.alreadyLinked
-      }
-      try await ExpenseSharingTrial.prepareAccess(for: member.id, in: family, store: self)
       let record = try await readOwnedFamily(family, in: database)
-      if let linked = record[Self.ledgerRecipientField] as? String, linked != recipient {
-        throw FamilyLedgerSync.Failure.alreadyLinked
+      guard let share = try await readOwnedShare(in: family.id, database: database),
+        share.currentUserParticipant?.role == .owner
+      else { throw Failure.invalidShare }
+      let key = Self.expenseTrialRecipientKey(member.id, familyID: family.familyID)
+      if record[Self.ledgerRecipientField] as? String == key
+        || record["expenseTrialRecipient"] as? String == key
+      {
+        try await ExpenseSharingTrial.revokeAccess(familyID: family.familyID, in: database)
       }
-      record[Self.ledgerRecipientField] = recipient
-      _ = try await database.save(record)
+      try await FamilyBankCatalog(store: self, family: family).removeMemberAccess(member.id)
+      let latest = try await readOwnedFamily(family, in: database)
+      guard let updatedShare = try await readOwnedShare(in: family.id, database: database)
+      else { throw Failure.invalidShare }
+      for participant in updatedShare.participants
+      where participant.role == .privateUser && participant.userIdentity.userRecordID == member.id {
+        updatedShare.removeParticipant(participant)
+      }
+      if latest["expenseTrialRecipient"] as? String == key {
+        latest["expenseTrialRecipient"] = nil
+        for trial in ExpenseSharingTrial.allCases { latest[trial.invitationField] = nil }
+      }
+      if latest[Self.ledgerRecipientField] as? String == key {
+        latest[Self.ledgerRecipientField] = nil
+      }
+      let result = try await database.modifyRecords(
+        saving: [latest, updatedShare], deleting: [], savePolicy: .ifServerRecordUnchanged,
+        atomically: true)
+      for id in [latest.recordID, updatedShare.recordID] {
+        guard let saved = result.saveResults[id] else { throw Failure.invalidShare }
+        _ = try saved.get()
+      }
+      await refresh(includingLedger: true)
     }
 
     func ledgerState(for family: Membership) async throws -> FamilyLedgerSync.Generation {
@@ -385,6 +473,7 @@
           familyID: family.familyID, before: generation, in: database)
       }
 
+      try await FamilyBankCatalog(store: self, family: family).removeAllBanks()
       let latest = try await readOwnedFamily(family, in: database)
       guard try Self.ledgerState(from: latest).number == generation else {
         throw Failure.invalidShare
@@ -705,6 +794,7 @@
         self.closingFamilyID = family.familyID
         self.diagnosticStep = "Retirar accesos de gastos"
         try await ExpenseSharingTrial.revokeAccess(familyID: family.familyID, in: database)
+        try await FamilyBankCatalog(store: self, family: family).revokeAllShares()
         let share = try await self.readOwnedShare(in: family.id, database: database)
         self.diagnosticStep = "Cerrar familia propia"
         record["archived"] = true
@@ -808,6 +898,11 @@
       memberExpensePending = waitingForPermissions
     }
 
+    private static func ledgerKey(for account: CKRecord.ID) -> String {
+      SHA256.hash(data: Data(account.recordName.utf8))
+        .map { String(format: "%02x", $0) }.joined()
+    }
+
     func invalidateAccount() {
       accountRevision += 1
       ledgerAccessNeedsCheck = false
@@ -815,6 +910,7 @@
       subscriptionsReady = false
       memberships = []
       ownFamilyIsArchived = false
+      pendingMemberships.removeAll()
       closingFamilyID = nil
       share = nil
       invitationSummary = nil
@@ -827,7 +923,8 @@
 
     @discardableResult
     private func perform(
-      keepingMembershipsWhileChecking: Bool = false, _ operation: () async throws -> Void
+      keepingMembershipsWhileChecking: Bool = false, expectedAccount: CKRecord.ID? = nil,
+      _ operation: () async throws -> Void
     ) async -> Bool {
       guard !isBusy else { return false }
       isBusy = true
@@ -847,7 +944,8 @@
         }
         diagnosticStep = "Identificar cuenta"
         let account = try await container.userRecordID()
-        guard revision == accountRevision else { throw Failure.accountChanged }
+        guard revision == accountRevision, expectedAccount == nil || expectedAccount == account
+        else { throw Failure.accountChanged }
         diagnosticStep = "Consultar acceso"
         try await operation()
         diagnosticStep = "Verificar cuenta"
@@ -855,8 +953,7 @@
           invalidateAccount()
           throw Failure.accountChanged
         }
-        accountLedgerKey = SHA256.hash(data: Data(account.recordName.utf8))
-          .map { String(format: "%02x", $0) }.joined()
+        accountLedgerKey = Self.ledgerKey(for: account)
         ledgerAccessNeedsCheck = false
         succeeded = true
       } catch {
@@ -890,7 +987,7 @@
       let sharedDatabase = container.sharedCloudDatabase
       var confirmed: [Membership] = []
       var ownerNotice: String?
-      var waitingForOwner = false
+      var waitingForOwner = Set<UUID>()
       var waitingForInvitee = false
       diagnosticStep = "Leer familia privada"
       let slot = try await readOwnFamilySlot(in: privateDatabase)
@@ -915,16 +1012,17 @@
           if try await hasRequiredExpenseAccess(for: membership) {
             confirmed.append(membership)
           } else {
-            waitingForOwner = true
+            waitingForOwner.insert(membership.familyID)
           }
         }
       }
-      memberExpensePending = waitingForOwner
+      pendingMemberships = waitingForOwner
+      memberExpensePending = !waitingForOwner.isEmpty
       deferredExpensePending = waitingForInvitee
       memberships = confirmed
       if let ownerNotice {
         status = ownerNotice
-      } else if waitingForOwner {
+      } else if !waitingForOwner.isEmpty {
         status = message(for: Failure.expenseTrialPending)
       } else if deferredExpensePending {
         status = "Los accesos de gastos se completarán cuando iCloud confirme al invitado."

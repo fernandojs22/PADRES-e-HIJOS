@@ -1,7 +1,23 @@
 import SwiftUI
 
 struct CreatePiggyBankView: View {
+  struct SharedCreation {
+    struct Member: Identifiable {
+      let id: String
+      let name: String
+    }
+
+    let members: [Member]
+    let save: (UUID, String, String, String, Int, Set<String>) async throws -> Void
+  }
+
+  var sharedCreation: SharedCreation? = nil
   var onFinish: () -> Void = {}
+  @State private var creationID = UUID()
+  @State private var selectedMembers = Set<String>()
+  @State private var saving = false
+  @State private var attemptedSave = false
+  @State private var issue: String?
   @State private var name = ""
   @State private var symbol = "star.fill"
   @State private var currency = "Peso dominicano"
@@ -48,25 +64,25 @@ struct CreatePiggyBankView: View {
       }
 
       Section("Tipo de alcancía") {
-        Picker("Tipo", selection: $shared) {
-          Text("Propia").tag(false)
-          Label("Compartida", systemImage: "person.2.fill").tag(true)
-        }
-        .pickerStyle(.segmented)
-        if shared {
-          Toggle("Xavier", isOn: $xavierSelected)
-          Toggle("Josefina", isOn: $josefinaSelected)
-          Text("Los integrantes seleccionados podrán consultar esta alcancía y sus movimientos.")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-        } else {
-          Picker("Titular", selection: $owner) {
-            Text("Fernando").tag("Fernando")
-            Text("Xavier").tag("Xavier")
-            Text("Josefina").tag("Josefina")
+        if let sharedCreation {
+          Label("Compartida", systemImage: "person.2.fill")
+          ForEach(sharedCreation.members) { member in
+            Toggle(member.name, isOn: Binding(
+              get: { selectedMembers.contains(member.id) },
+              set: { selected in
+                if selected {
+                  selectedMembers.insert(member.id)
+                } else {
+                  selectedMembers.remove(member.id)
+                }
+              }))
           }
+          sharedAccessDescription
+        } else {
+          exampleOwnership
         }
       }
+      .disabled(attemptedSave)
 
       Section {
         TextField("Nombre de la alcancía", text: $name)
@@ -95,20 +111,31 @@ struct CreatePiggyBankView: View {
         Text("Ingresa el saldo inicial en unidades enteras de la moneda elegida.")
       }
 
+      .disabled(attemptedSave)
+
       Section {
         Button {
-          showingDetails = true
+          if let sharedCreation {
+            Task { await save(using: sharedCreation) }
+          } else {
+            showingDetails = true
+          }
         } label: {
-          Label("Completar", systemImage: "checkmark.circle.fill")
+          Label(attemptedSave && !saving ? "Reintentar" : "Completar",
+                systemImage: "checkmark.circle.fill")
             .frame(maxWidth: .infinity)
         }
         .disabled(
-          name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || openingAmount.isEmpty
+          saving || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || openingAmount.isEmpty || (sharedCreation != nil && selectedMembers.isEmpty)
             || (shared && !xavierSelected && !josefinaSelected)
         )
-        Text("Demostración: todavía no se guardará la alcancía.")
-          .font(.footnote)
-          .foregroundStyle(.secondary)
+        if let issue { Text(issue).font(.footnote).foregroundStyle(.secondary) }
+        if sharedCreation == nil {
+          Text("Demostración: todavía no se guardará la alcancía.")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
       }
     }
     .scrollContentBackground(.hidden)
@@ -127,6 +154,52 @@ struct CreatePiggyBankView: View {
           + "Saldo inicial: $ \(openingAmount)\n\n"
           + "Es una demostración: la alcancía no se guardó."
       )
+    }
+  }
+
+  @ViewBuilder
+  private var exampleOwnership: some View {
+    Picker("Tipo", selection: $shared) {
+      Text("Propia").tag(false)
+      Label("Compartida", systemImage: "person.2.fill").tag(true)
+    }
+    .pickerStyle(.segmented)
+    if shared {
+      Toggle("Xavier", isOn: $xavierSelected)
+      Toggle("Josefina", isOn: $josefinaSelected)
+      sharedAccessDescription
+    } else {
+      Picker("Titular", selection: $owner) {
+        Text("Fernando").tag("Fernando")
+        Text("Xavier").tag("Xavier")
+        Text("Josefina").tag("Josefina")
+      }
+    }
+  }
+
+  private var sharedAccessDescription: some View {
+    Text("Los integrantes seleccionados podrán consultar esta alcancía y sus movimientos.")
+      .font(.footnote)
+      .foregroundStyle(.secondary)
+  }
+
+  @MainActor
+  private func save(using creation: SharedCreation) async {
+    guard let units = Int(openingAmount), (0...1_000_000).contains(units) else {
+      issue = "Escribe un importe válido en unidades enteras."
+      return
+    }
+    attemptedSave = true
+    saving = true
+    issue = nil
+    defer { saving = false }
+    do {
+      try await creation.save(
+        creationID, name.trimmingCharacters(in: .whitespacesAndNewlines),
+        currency == "Peso dominicano" ? "DOP" : "USD", symbol, units * 100, selectedMembers)
+      onFinish()
+    } catch {
+      issue = error.localizedDescription
     }
   }
 }

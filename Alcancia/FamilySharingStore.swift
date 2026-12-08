@@ -255,9 +255,10 @@
 
     func confirmedMembers(in family: Membership) async throws -> [ConfirmedMember] {
       let database = container.privateCloudDatabase
-      _ = try await readOwnedFamily(family, in: database)
-      guard let share = try await readOwnedShare(in: family.id, database: database)
-      else { return [] }
+      async let ownedFamily = readOwnedFamily(family, in: database)
+      let authorizedShare = try await readOwnedShare(in: family.id, database: database)
+      _ = try await ownedFamily
+      guard let share = authorizedShare else { return [] }
       return share.participants.enumerated().compactMap { index, participant in
         guard participant.role == .privateUser, participant.acceptanceStatus == .accepted,
           participant.permission == .readOnly, let id = participant.userIdentity.userRecordID
@@ -505,14 +506,10 @@
       if family.isOwner { return try await readOwnedFamily(family, in: database) }
 
       let shareID = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: family.id)
-      guard try await readSharedMembership(shareID: shareID) == family else {
-        throw Failure.invitationUnavailable
-      }
-      let record = try await database.record(for: recordID(in: family.id))
-      guard try activeMembership(from: record, isOwner: false) == family else {
-        throw Failure.invitationUnavailable
-      }
-      return record
+      guard let shared = try await readSharedFamily(shareID: shareID),
+        shared.membership == family
+      else { throw Failure.invitationUnavailable }
+      return shared.record
     }
 
     func personalSyncScope(
@@ -631,17 +628,20 @@
     }
 
     private func hasRequiredExpenseAccess(for family: Membership) async throws -> Bool {
-      let record = try await container.sharedCloudDatabase.record(for: recordID(in: family.id))
-      guard try activeMembership(from: record, isOwner: false) == family
+      let shareID = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: family.id)
+      guard let shared = try await readSharedFamily(shareID: shareID),
+        shared.membership == family
       else { throw Failure.invitationUnavailable }
-      if let pending = record[Self.deferredExpenseField] as? String {
-        let id = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: family.id)
-        guard let share = try await container.sharedCloudDatabase.record(for: id) as? CKShare,
-          share.publicPermission == .none, let participant = share.currentUserParticipant,
-          participant.acceptanceStatus == .accepted
-        else { throw Failure.invitationUnavailable }
-        if Self.familyParticipantKey(for: participant, in: family) == pending { return false }
-      }
+      return try await hasRequiredExpenseAccess(
+        for: family, record: shared.record, participant: shared.participant)
+    }
+
+    private func hasRequiredExpenseAccess(
+      for family: Membership, record: CKRecord, participant: CKShare.Participant
+    ) async throws -> Bool {
+      if let pending = record[Self.deferredExpenseField] as? String,
+        Self.familyParticipantKey(for: participant, in: family) == pending
+      { return false }
       guard let recipient = record["expenseTrialRecipient"] as? String else { return true }
       let userID = try await container.userRecordID()
       guard Self.expenseTrialRecipientKey(userID, familyID: family.familyID) == recipient
@@ -985,6 +985,7 @@
     private func loadMemberships() async throws {
       let privateDatabase = container.privateCloudDatabase
       let sharedDatabase = container.sharedCloudDatabase
+      async let sharedZones = sharedDatabase.allRecordZones()
       var confirmed: [Membership] = []
       var ownerNotice: String?
       var waitingForOwner = Set<UUID>()
@@ -1006,14 +1007,15 @@
         }
       }
       diagnosticStep = "Consultar zonas compartidas"
-      for zone in try await sharedDatabase.allRecordZones() where Self.isFamilyZone(zone.zoneID) {
+      for zone in try await sharedZones where Self.isFamilyZone(zone.zoneID) {
         let shareID = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: zone.zoneID)
-        if let membership = try await readSharedMembership(shareID: shareID) {
-          if try await hasRequiredExpenseAccess(for: membership) {
-            confirmed.append(membership)
-          } else {
-            waitingForOwner.insert(membership.familyID)
-          }
+        guard let shared = try await readSharedFamily(shareID: shareID) else { continue }
+        if try await hasRequiredExpenseAccess(
+          for: shared.membership, record: shared.record, participant: shared.participant)
+        {
+          confirmed.append(shared.membership)
+        } else {
+          waitingForOwner.insert(shared.membership.familyID)
         }
       }
       pendingMemberships = waitingForOwner
@@ -1148,17 +1150,26 @@
     }
 
     private func readSharedMembership(shareID: CKRecord.ID) async throws -> Membership? {
+      try await readSharedFamily(shareID: shareID)?.membership
+    }
+
+    private func readSharedFamily(shareID: CKRecord.ID) async throws
+      -> (record: CKRecord, membership: Membership, participant: CKShare.Participant)?
+    {
       let database = container.sharedCloudDatabase
+      let familyRecordID = recordID(in: shareID.zoneID)
       do {
-        guard let share = try await database.record(for: shareID) as? CKShare,
+        let records = try await database.records(for: [shareID, familyRecordID])
+        guard let share = try records[shareID]?.get() as? CKShare,
           share.publicPermission == .none,
           let participant = share.currentUserParticipant,
           participant.role == .privateUser, participant.permission == .readOnly,
-          participant.acceptanceStatus == .accepted
+          participant.acceptanceStatus == .accepted,
+          let record = try records[familyRecordID]?.get()
         else { return nil }
-        var membership = try await readFamily(in: shareID.zoneID, database: database, isOwner: false)
+        var membership = try activeMembership(from: record, isOwner: false)
         membership.ownerDisplayName = share.owner.userIdentity.nameComponents?.formatted()
-        return membership
+        return (record, membership, participant)
       } catch let error as CKError
         where error.code == .unknownItem || error.code == .zoneNotFound
         || error.code == .permissionFailure

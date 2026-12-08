@@ -38,11 +38,13 @@ struct ProfileAvatar: View {
 
 struct ProfilePhotoPicker: View {
   @AppStorage private var photo: Data?
+  @AppStorage private var selectedAt: Double
   @State private var selection: PhotosPickerItem?
   @State private var failed = false
 
   init(storageKey: String) {
     _photo = AppStorage(storageKey)
+    _selectedAt = AppStorage(wrappedValue: 0, storageKey + ".updatedAt")
   }
 
   var body: some View {
@@ -65,6 +67,7 @@ struct ProfilePhotoPicker: View {
           return
         }
         guard !Task.isCancelled, selection == item else { return }
+        selectedAt = Date.now.timeIntervalSince1970
         photo = thumbnail
       } catch {
         if !Task.isCancelled, selection == item { failed = true }

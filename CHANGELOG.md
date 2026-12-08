@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+- El saludo del miembro usa el nombre de su alcancía.
+- Las tarjetas personales del administrador muestran los retratos de
+  perfil, con una copia reducida desde el buzón de cada miembro.
+- Se prioriza la lectura de la alcancía personal del miembro. Las
+  compartidas nuevas aparecen cuando CloudKit confirma su creación.
+
 - Se puede cambiar el nombre de una alcancía desde Mi perfil sin cambiar
   la identidad del integrante.
 - El administrador ya puede elegir su foto de perfil desde la fototeca.

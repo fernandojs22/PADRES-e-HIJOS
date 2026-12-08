@@ -353,8 +353,7 @@ private struct DashboardView: View {
         VStack(alignment: .leading, spacing: 4) {
           Text(memberName.map { "Hola, " + $0 } ?? "Hola")
             .font(.largeTitle.bold())
-          Text(goalWorkspace?.personalBankAlias ?? "Tu alcancía")
-            .font(.title3).foregroundStyle(.secondary)
+          Text("Tu alcancía").font(.title3).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         NavigationLink {
@@ -555,16 +554,21 @@ struct PiggyBankCard: View {
   let imageName: String
   let balance: String
   let symbol: String
+  var customAvatar: AnyView?
 
   var body: some View {
     HStack(alignment: .top, spacing: 12) {
-      Image(imageName)
-        .resizable()
-        .scaledToFit()
-        .frame(width: 90, height: 90)
-        .background(Color.purple.opacity(0.13), in: Circle())
-        .clipShape(Circle())
-        .accessibilityHidden(true)
+      Group {
+        if let customAvatar {
+          customAvatar
+        } else {
+          Image(imageName).resizable().scaledToFit()
+        }
+      }
+      .frame(width: 90, height: 90)
+      .background(Color.purple.opacity(0.13), in: Circle())
+      .clipShape(Circle())
+      .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 5) {
         Text(name).font(.title2.bold()).lineLimit(2).minimumScaleFactor(0.75)
         Text("Disponible").font(.subheadline).foregroundStyle(Palette.green)

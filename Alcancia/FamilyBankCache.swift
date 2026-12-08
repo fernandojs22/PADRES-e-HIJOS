@@ -2,6 +2,12 @@
   import Foundation
 
   struct FamilyBankCache {
+    struct Contents: Codable, Equatable {
+      var banks: [FamilyBank]
+      var memberPhotos: [String: Data] = [:]
+      var ownerBankID: String? = nil
+    }
+
     let accountKey: String
     let familyID: UUID
     let isOwner: Bool
@@ -12,20 +18,33 @@
       return directory.appending(path: "Banks-\(role)-\(familyID.uuidString)-\(accountKey).json")
     }
 
-    func load() -> [FamilyBank]? {
-      guard let data = try? Data(contentsOf: file),
-        let banks = try? JSONDecoder().decode([FamilyBank].self, from: data)
+    func load() -> [FamilyBank]? { contents()?.banks }
+
+    func contents() -> Contents? {
+      guard let data = try? Data(contentsOf: file) else { return nil }
+      if let saved = try? JSONDecoder().decode(Contents.self, from: data) {
+        return scoped(saved)
+      }
+      guard let banks = try? JSONDecoder().decode([FamilyBank].self, from: data)
       else { return nil }
-      return banksForOfflineDisplay(banks)
+      return scoped(.init(banks: banks))
     }
 
-    func save(_ banks: [FamilyBank]) {
-      let offlineBanks = banksForOfflineDisplay(banks)
-      guard load() != offlineBanks, let data = try? JSONEncoder().encode(offlineBanks)
-      else { return }
-
+    func save(
+      _ banks: [FamilyBank], memberPhotos: [String: Data] = [:], ownerBankID: String? = nil
+    ) {
+      let value = scoped(.init(banks: banks, memberPhotos: memberPhotos, ownerBankID: ownerBankID))
+      guard contents() != value, let data = try? JSONEncoder().encode(value) else { return }
       try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
       try? data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+
+    private func scoped(_ contents: Contents) -> Contents {
+      guard isOwner else { return .init(banks: banksForOfflineDisplay(contents.banks)) }
+      let personalIDs = Set(contents.banks.filter { $0.personalOwner != nil }.map(\.id))
+      let photos = contents.memberPhotos.filter { personalIDs.contains($0.key) }
+      return .init(
+        banks: contents.banks, memberPhotos: photos, ownerBankID: contents.ownerBankID)
     }
 
     func clear() {

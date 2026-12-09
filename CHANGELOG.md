@@ -2,6 +2,23 @@
 
 ## Sin publicar
 
+- Durante la comprobación de una sesión recordada, el administrador
+  puede consultar los saldos guardados y el miembro puede consultar
+  su saldo personal y sus últimos movimientos.
+
+- El diagnóstico de fotos actualiza el estado del miembro y muestra el
+  resultado de lectura en el administrador. Pendiente de prueba en iPhone.
+
+- Corregida la apertura de **Editar meta** para presentar el formulario
+  con la meta seleccionada desde el primer intento.
+
+- La eliminación de una meta vuelve a la lista al cerrar la confirmación.
+- Los formularios regresan al confirmar iCloud y actualizan la alcancía
+  guardada sin esperar toda la consulta del catálogo.
+
+- El administrador puede eliminar metas activas del catálogo.
+- La publicación de la foto vuelve a intentar si cambia durante el envío.
+
 - El saludo del miembro usa el nombre de su alcancía.
 - Las tarjetas personales del administrador muestran los retratos de
   perfil, con una copia reducida desde el buzón de cada miembro.

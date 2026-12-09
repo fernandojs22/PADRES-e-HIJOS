@@ -12,6 +12,8 @@ struct SavingsGoalWorkspace {
   let create: @MainActor (UUID, String, SavingsGoalDraft) async throws -> Bool
   let update: @MainActor (UUID, SavingsGoalDraft) async throws -> Bool
   let complete: @MainActor (UUID) async throws -> Bool
+  let delete: @MainActor (UUID) async throws -> Void
+  let administrator: Bool
 
   let catalogGoals: @MainActor () -> [SavingsGoal]
   let availableBanks: @MainActor () -> [MovementWorkspace.BankOption]

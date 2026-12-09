@@ -25,9 +25,8 @@
     }
 
     func addConfirmed(_ bank: FamilyBank) {
-      guard !snapshot.banks.contains(where: { $0.id == bank.id }) else { return }
       generation += 1
-      let banks = snapshot.banks + [bank]
+      let banks = snapshot.banks.filter { $0.id != bank.id } + [bank]
       let sorted = banks.sorted {
         $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending
       }
@@ -119,8 +118,9 @@
       updated.memberPhotos = (value.memberPhotos ?? snapshot.memberPhotos ?? [:])
         .filter { personalIDs.contains($0.key) }
       updated.ownerBankID = value.ownerBankID ?? snapshot.ownerBankID
+      updated.portraitStatus = value.portraitStatus ?? snapshot.portraitStatus
       let changed = snapshot.banks != updated.banks || snapshot.memberPhotos != updated.memberPhotos
-        || snapshot.ownerBankID != updated.ownerBankID
+        || snapshot.ownerBankID != updated.ownerBankID || snapshot.portraitStatus != updated.portraitStatus
       if changed || snapshot.members != updated.members {
         snapshot = updated
       }
@@ -296,10 +296,11 @@
         MovementBankDestination(id: bank.id, name: bank.displayName) { id, units, concept, date in
           guard canAccess(), let amount = LocalMovementLedger.minorUnits(from: units)
           else { throw FamilyBankCatalog.Failure.invalidAccess }
-          _ = try await catalog.addMovement(
+          let updated = try await catalog.addMovement(
             id: id, to: bank, amount: kind == .expense ? -amount : amount,
             concept: concept.trimmingCharacters(in: .whitespacesAndNewlines), date: date)
-          await state.refresh(catalog, isActive: canAccess)
+          if canAccess() { state.addConfirmed(updated) }
+          Task { await state.refresh(catalog, isActive: canAccess) }
         }
       }
       if legacy.personalBankAvailable {
@@ -356,7 +357,7 @@
           }
         } else {
           ForEach(banks.filter { $0.personalOwner != nil }) { bank in
-            memberBalance(bank)
+            MemberBankBalanceCard(bank: bank)
             NavigationLink {
               RegisterExpenseView(bankName: bank.displayName, awaitsConfirmation: true) { id, amount, concept, date in
                 try await catalog.submitExpense(
@@ -381,7 +382,24 @@
       }
     }
 
-    private func memberBalance(_ bank: FamilyBank) -> some View {
+    private func bankLink(_ bank: FamilyBank) -> some View {
+      NavigationLink {
+        FamilyBankDetail(bankID: bank.id, catalog: catalog, state: state, isActive: isActive) {
+          await state.refresh(catalog, isActive: isActive)
+        }
+      } label: {
+        FamilyBankVisualCard(
+          bank: bank, photo: state.snapshot.memberPhotos?[bank.id],
+          isOwnerBank: state.snapshot.ownerBankID == bank.id)
+      }
+      .buttonStyle(.plain)
+    }
+  }
+
+  struct MemberBankBalanceCard: View {
+    let bank: FamilyBank
+
+    var body: some View {
       HStack {
         VStack(alignment: .leading, spacing: 8) {
           Text("Dinero que tienes").font(.headline)
@@ -397,21 +415,9 @@
                   in: RoundedRectangle(cornerRadius: 24))
     }
 
-    private func bankLink(_ bank: FamilyBank) -> some View {
-      NavigationLink {
-        FamilyBankDetail(bankID: bank.id, catalog: catalog, state: state, isActive: isActive) {
-          await state.refresh(catalog, isActive: isActive)
-        }
-      } label: {
-        FamilyBankVisualCard(
-          bank: bank, photo: state.snapshot.memberPhotos?[bank.id],
-          isOwnerBank: state.snapshot.ownerBankID == bank.id)
-      }
-      .buttonStyle(.plain)
-    }
   }
 
-  private struct FamilyBankVisualCard: View {
+  struct FamilyBankVisualCard: View {
     @Environment(\.profilePhotoStorageKey) private var profilePhotoStorageKey
     let bank: FamilyBank
     let photo: Data?
@@ -519,7 +525,7 @@
                 id, units, concept, date in
                 try await catalog.submitExpense(
                   id: id, bank: bank, units: units, concept: concept, date: date)
-                await refresh()
+                Task { await refresh() }
               }
             }
           }
@@ -555,10 +561,11 @@
     ) async throws {
       guard let amount = LocalMovementLedger.minorUnits(from: units)
       else { throw FamilyBankCatalog.Failure.invalidBank }
-      _ = try await catalog.addMovement(
+      let updated = try await catalog.addMovement(
         id: id, to: bank, amount: expense ? -amount : amount,
         concept: concept.trimmingCharacters(in: .whitespacesAndNewlines), date: date)
-      await refresh()
+      if isActive() { state.addConfirmed(updated) }
+      Task { await refresh() }
     }
   }
 #endif

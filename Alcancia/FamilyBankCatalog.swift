@@ -9,6 +9,7 @@
       var banks: [FamilyBank] = []
       var members: [FamilySharingStore.ConfirmedMember] = []
       var memberPhotos: [String: Data]? = nil
+      var portraitStatus: String? = nil
       var ownerBankID: String? = nil
     }
 
@@ -45,17 +46,30 @@
       let ownerKey = Self.memberKey(account, familyID: family.familyID)
       let activeKeys = Set(members.map { Self.memberKey($0.id, familyID: family.familyID) })
         .union([ownerKey])
-      async let portraits = try? readMemberPortraits(members, in: Set(knownZones))
       let currentBanks = try await readBanks(in: knownZones)
       let readable = currentBanks.values.filter { bank in
         bank.personalOwner.map { activeKeys.contains($0) } ?? true
       }
       let visibleBanks = sorted(readable)
       showReadable(.init(banks: visibleBanks, members: members, ownerBankID: ownerKey))
-      let memberPhotos = await portraits
-      if let memberPhotos {
+      let memberPhotos: [String: Data]?
+      let portraitStatus: String
+      do {
+        let photos = try await readMemberPortraits(members, in: Set(knownZones))
+        memberPhotos = photos
+        portraitStatus = "Fotos de miembros recibidas: \(photos.count)."
         showReadable(.init(
-          banks: visibleBanks, members: members, memberPhotos: memberPhotos, ownerBankID: ownerKey))
+          banks: visibleBanks, members: members, memberPhotos: photos,
+          portraitStatus: portraitStatus, ownerBankID: ownerKey))
+      } catch {
+        memberPhotos = nil
+        if let cloud = error as? CKError {
+          portraitStatus = "No se pudieron leer las fotos. Código iCloud \(cloud.code.rawValue)."
+        } else {
+          portraitStatus = "No se pudieron leer las fotos: \(error.localizedDescription)"
+        }
+        showReadable(.init(
+          banks: visibleBanks, members: members, portraitStatus: portraitStatus, ownerBankID: ownerKey))
       }
 
       if currentBanks[ownerKey] == nil { try await prepareOwnerBank(key: ownerKey) }
@@ -106,26 +120,62 @@
         }
       }
       return Snapshot(
-        banks: sorted(banks), members: members, memberPhotos: memberPhotos, ownerBankID: ownerKey)
+        banks: sorted(banks), members: members, memberPhotos: memberPhotos,
+        portraitStatus: portraitStatus, ownerBankID: ownerKey)
+    }
+
+    struct PortraitAccessFailure: LocalizedError {
+      let step: String
+      let underlying: Error
+
+      var errorDescription: String? {
+        let detail: String
+        if let cloud = underlying as? CKError {
+          detail = "Código iCloud \(cloud.code.rawValue)."
+        } else {
+          detail = underlying.localizedDescription
+        }
+        return "\(step). \(detail)"
+      }
     }
 
     func submitMemberPortrait(
       _ thumbnail: Data, for bankID: String, selectedAt: Date?
     ) async throws {
       guard !family.isOwner, FamilyBankPortrait.accepts(thumbnail) else {
-        throw Failure.invalidAccess
+        throw PortraitAccessFailure(step: "Preparación de la foto", underlying: Failure.invalidAccess)
       }
-      let account = try await store.verifyBankSession(family)
+      let account: CKRecord.ID
+      do {
+        account = try await store.verifyBankSession(family)
+      } catch {
+        throw PortraitAccessFailure(step: "Comprobación de familia", underlying: error)
+      }
       let key = Self.memberKey(account, familyID: family.familyID)
-      guard key == bankID else { throw Failure.invalidAccess }
+      guard key == bankID else {
+        throw PortraitAccessFailure(step: "Vínculo de la alcancía", underlying: Failure.invalidAccess)
+      }
 
-      let zone = try await openMemberInbox(key: key, account: account)
+      let zone: CKRecordZone.ID
+      do {
+        zone = try await openMemberInbox(key: key, account: account)
+      } catch {
+        throw PortraitAccessFailure(step: "Acceso al buzón", underlying: error)
+      }
       let recordID = portraitID(in: zone)
       let record: CKRecord
-      if let existing = try await optionalRecord(recordID) {
+      let previous: CKRecord?
+      do {
+        previous = try await optionalRecord(recordID)
+      } catch {
+        throw PortraitAccessFailure(step: "Lectura de la foto anterior", underlying: error)
+      }
+      if let existing = previous {
         guard existing.recordType == "FamilyBankProfilePhoto",
           existing.creatorUserRecordID == account, existing.lastModifiedUserRecordID == account
-        else { throw Failure.invalidAccess }
+        else {
+          throw PortraitAccessFailure(step: "Autoría de la foto", underlying: Failure.invalidAccess)
+        }
         let previousDate = existing["selectedAt"] as? Date ?? existing.modificationDate
         guard FamilyBankPortrait.shouldPublish(selectedAt: selectedAt, over: previousDate)
         else { return }
@@ -135,7 +185,11 @@
       }
       record["thumbnail"] = thumbnail
       record["selectedAt"] = selectedAt
-      _ = try await save(record)
+      do {
+        _ = try await save(record)
+      } catch {
+        throw PortraitAccessFailure(step: "Guardar foto en iCloud", underlying: error)
+      }
     }
 
     private func readMemberPortraits(
@@ -318,6 +372,7 @@
       guard latest.balance + amount >= 0 else { throw Failure.insufficientFunds }
       latest.movements.append(.init(
         id: id, amount: amount, concept: concept, date: date, fromMember: fromMember))
+      latest.markReachedGoals()
       try await saveBank(latest, in: record)
       return latest
     }
@@ -359,10 +414,10 @@
       _ = try await save(record)
     }
 
-    func changeGoal(_ change: FamilyBank.GoalChange, in bank: FamilyBank) async throws {
+    func changeGoal(_ change: FamilyBank.GoalChange, in bank: FamilyBank) async throws -> FamilyBank? {
       let account = try await store.verifyBankSession(family)
       if family.isOwner {
-        try await applyGoal(change, bankID: bank.id, member: nil)
+        return try await applyGoal(change, bankID: bank.id, member: nil)
       } else {
         let key = Self.memberKey(account, familyID: family.familyID)
         guard bank.id == key, bank.personalOwner == key else { throw Failure.invalidAccess }
@@ -373,16 +428,18 @@
         }
         let zone = try await openMemberInbox(key: key, account: account)
         let id = CKRecord.ID(recordName: "Goal-\(change.requestID.uuidString)", zoneID: zone)
-        if try await optionalRecord(id) != nil { return }
+        if try await optionalRecord(id) != nil { return nil }
         let request = CKRecord(recordType: "FamilyBankGoalRequest", recordID: id)
         request["payload"] = try JSONEncoder().encode(change)
         _ = try await save(request)
+        return nil
       }
     }
 
+    @discardableResult
     private func applyGoal(
       _ change: FamilyBank.GoalChange, bankID: String, member: CKRecord.ID?
-    ) async throws {
+    ) async throws -> FamilyBank {
       _ = try await store.verifyBankSession(family)
       guard family.isOwner else { throw Failure.invalidAccess }
       let record = try await database.record(for: bankRecordID(zoneID(bankID)))
@@ -395,6 +452,8 @@
       if try bank.apply(change, madeByMember: member != nil) {
         try await saveBank(bank, in: record)
       }
+      bank.markReachedGoals()
+      return bank
     }
 
     private func openMemberInbox(

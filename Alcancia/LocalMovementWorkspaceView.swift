@@ -1,4 +1,5 @@
 #if DEBUG
+  import CloudKit
   import Foundation
   import SwiftData
   import SwiftUI
@@ -44,6 +45,7 @@
     @State private var sync = FamilyLedgerSync()
     @State private var bankCatalogState = FamilyBankCatalogState()
     @State private var portraitUploadInProgress = false
+    @State private var portraitStatus = "Aún no se ha comprobado."
     @State private var lastPortraitUpload: (selectedAt: Double, photo: Data, uploadedAt: Date)?
     @State private var remoteObserverID = UUID()
     @State private var confirmingReset = false
@@ -70,6 +72,7 @@
       let linkedID = sync.personalReady ? LocalPiggyBank.personal.rawValue : nil
       return SavingsGoalWorkspace(
         snapshot: goalSnapshot, create: createGoal, update: updateGoal, complete: completeGoal,
+        delete: deleteGoal, administrator: role == .administrator,
         catalogGoals: catalogGoals, availableBanks: goalBanks,
         personalBankID: personal?.id ?? linkedID,
         personalName: personal?.displayName)
@@ -142,15 +145,31 @@
       return true
     }
 
+    private func deleteGoal(_ id: UUID) async throws {
+      guard role == .administrator, canChangeLedger, !bankCatalogState.showingCachedBanks,
+        let bank = bankCatalogState.snapshot.banks.first(where: {
+          $0.goals?.contains(where: { $0.id == id && !$0.completed }) == true
+        })
+      else { throw LocalSavingsGoals.Failure.notAllowed }
+      if let updated = try await bankCatalog.changeGoal(
+        .init(requestID: UUID(), goalID: id, action: .delete), in: bank), canDisplay()
+      {
+        bankCatalogState.addConfirmed(updated)
+      }
+      Task { await bankCatalogState.refresh(bankCatalog, isActive: canDisplay) }
+    }
+
     private func changeCatalogGoal(
       _ change: FamilyBank.GoalChange, bank: FamilyBank
     ) async throws -> Bool {
       guard canChangeLedger, !bankCatalogState.showingCachedBanks
       else { throw LocalSavingsGoals.Failure.notAllowed }
-      try await bankCatalog.changeGoal(change, in: bank)
-      if family.isOwner {
-        await bankCatalogState.refresh(bankCatalog, isActive: canDisplay)
-        _ = await deliverNotifications()
+      if let updated = try await bankCatalog.changeGoal(change, in: bank), canDisplay() {
+        bankCatalogState.addConfirmed(updated)
+        Task {
+          await bankCatalogState.refresh(bankCatalog, isActive: canDisplay)
+          _ = await deliverNotifications()
+        }
       }
       return family.isOwner
     }
@@ -267,7 +286,12 @@
           }
           NavigationLink {
             FamilyLedgerSyncView(
-              sync: sync, family: family, refresh: { await synchronize(manual: true) })
+              sync: sync, family: family, portraitStatus: $portraitStatus,
+              catalogState: bankCatalogState,
+              refresh: {
+                await synchronize(manual: true)
+                if !family.isOwner { await publishMemberPortrait() }
+              })
           } label: {
             Label("Sincronización", systemImage: "icloud")
           }
@@ -319,7 +343,7 @@
       let previousSpending = sync.memberLocalSpending
       let previousBanks = bankCatalogState.snapshot.banks
       await bankCatalogState.refresh(bankCatalog, isActive: canDisplay)
-      if !family.isOwner { Task { await publishMemberPortrait() } }
+      if !family.isOwner && !manual { Task { await publishMemberPortrait() } }
       let catalogNotified = canChangeLedger ? await deliverCatalogNotifications() : false
       await sync.synchronize(
         family: family, store: store, context: context, manual: manual, isSelected: isSelected)
@@ -332,17 +356,32 @@
     }
 
     private func publishMemberPortrait() async {
-      guard !family.isOwner, canChangeLedger, !bankCatalogState.showingCachedBanks,
-        !portraitUploadInProgress, let profilePhotoStorageKey,
-        let photo = UserDefaults.standard.data(forKey: profilePhotoStorageKey),
-        let bank = bankCatalogState.snapshot.banks.first(where: { $0.personalOwner != nil })
-      else { return }
+      guard !family.isOwner, !portraitUploadInProgress else { return }
+      guard canChangeLedger, !bankCatalogState.showingCachedBanks else {
+        portraitStatus = "Esperando la comprobación de iCloud."
+        return
+      }
+      guard let profilePhotoStorageKey,
+        let photo = UserDefaults.standard.data(forKey: profilePhotoStorageKey)
+      else {
+        portraitStatus = "No hay una foto seleccionada en este perfil."
+        return
+      }
+      guard let bank = bankCatalogState.snapshot.banks.first(where: { $0.personalOwner != nil })
+      else {
+        portraitStatus = "Esperando la alcancía personal."
+        return
+      }
       let stamp = UserDefaults.standard.double(forKey: profilePhotoStorageKey + ".updatedAt")
       if let lastPortraitUpload, lastPortraitUpload.photo == photo,
         lastPortraitUpload.selectedAt == stamp, Date.now.timeIntervalSince(lastPortraitUpload.uploadedAt) < 120
       { return }
-      guard let thumbnail = FamilyBankPortrait.thumbnail(from: photo) else { return }
+      guard let thumbnail = FamilyBankPortrait.thumbnail(from: photo) else {
+        portraitStatus = "No se pudo preparar la miniatura."
+        return
+      }
 
+      portraitStatus = "Enviando la foto a iCloud…"
       portraitUploadInProgress = true
       defer { portraitUploadInProgress = false }
       do {
@@ -350,8 +389,17 @@
           thumbnail, for: bank.id,
           selectedAt: stamp > 0 ? Date(timeIntervalSince1970: stamp) : nil)
         lastPortraitUpload = (stamp, photo, .now)
+        portraitStatus = "Foto comprobada en iCloud."
+        if UserDefaults.standard.data(forKey: profilePhotoStorageKey) != photo {
+          portraitUploadInProgress = false
+          await publishMemberPortrait()
+        }
       } catch {
-        // The next catalog check can retry a photo that was not uploaded.
+        if let cloudError = error as? CKError {
+          portraitStatus = "No se pudo enviar la foto. Código iCloud \(cloudError.code.rawValue)."
+        } else {
+          portraitStatus = "No se pudo enviar la foto. \(error.localizedDescription)"
+        }
       }
     }
 

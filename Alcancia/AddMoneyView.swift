@@ -85,10 +85,10 @@ struct AddMoneyView: View {
         Button {
           Task { await complete() }
         } label: {
-          Label("Completar depósito", systemImage: "checkmark.circle.fill")
+          Label(saving ? "Guardando…" : "Completar depósito", systemImage: "checkmark.circle.fill")
             .frame(maxWidth: .infinity)
         }
-        .disabled(saving || !amount.contains { $0 != "0" })
+        .disabled(saving || showingDetails || !amount.contains { $0 != "0" })
         if let saveError {
           Label(saveError, systemImage: "exclamationmark.circle")
         } else if isDemo {
@@ -116,7 +116,7 @@ struct AddMoneyView: View {
   }
 
   private func complete() async {
-    guard !saving else { return }
+    guard !saving, !showingDetails else { return }
     saving = true
     defer { saving = false }
     do {
@@ -128,7 +128,11 @@ struct AddMoneyView: View {
         try workspace?.save(requestID, selectedMember, .deposit, amount, concept, date)
       }
       saveError = nil
-      showingDetails = true
+      if isDemo {
+        showingDetails = true
+      } else {
+        dismiss()
+      }
     } catch {
       saveError = error.localizedDescription
     }

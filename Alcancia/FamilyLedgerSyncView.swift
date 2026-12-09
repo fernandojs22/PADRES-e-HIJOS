@@ -4,6 +4,8 @@
   struct FamilyLedgerSyncView: View {
     let sync: FamilyLedgerSync
     let family: FamilySharingStore.Membership
+    @Binding var portraitStatus: String
+    let catalogState: FamilyBankCatalogState
     let refresh: () async -> Void
 
     var body: some View {
@@ -38,6 +40,9 @@
             .disabled(sync.checkingManually || sync.resetting)
         }
 
+        Section("Foto de perfil") {
+          Text(family.isOwner ? (catalogState.snapshot.portraitStatus ?? "Aún no se han comprobado las fotos.") : portraitStatus)
+        }
         Section {
           Text("La alcancía personal se vincula automáticamente al confirmar la membresía.")
             .foregroundStyle(.secondary)

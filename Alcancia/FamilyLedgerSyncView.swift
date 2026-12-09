@@ -6,6 +6,8 @@
     let family: FamilySharingStore.Membership
     @Binding var portraitStatus: String
     let catalogState: FamilyBankCatalogState
+    @State private var discardingRejected = false
+    @State private var discardError: String?
     let refresh: () async -> Void
 
     var body: some View {
@@ -43,12 +45,37 @@
         Section("Foto de perfil") {
           Text(family.isOwner ? (catalogState.snapshot.portraitStatus ?? "Aún no se han comprobado las fotos.") : portraitStatus)
         }
+        if !catalogState.pending.isEmpty {
+          Section("Cambios pendientes") {
+            LabeledContent("Guardados en este iPhone", value: "\(catalogState.pending.count)")
+            if let issue = catalogState.issue { Text(issue).foregroundStyle(.secondary) }
+            if catalogState.hasDiscardableChanges {
+              Button("Descartar cambios rechazados", role: .destructive) {
+                discardingRejected = true
+              }
+              .disabled(catalogState.busy)
+            }
+            if let discardError { Text(discardError).foregroundStyle(.secondary) }
+          }
+        }
         Section {
           Text("La alcancía personal se vincula automáticamente al confirmar la membresía.")
             .foregroundStyle(.secondary)
         }
       }
       .navigationTitle("Sincronización")
+      .confirmationDialog("¿Descartar los cambios rechazados?", isPresented: $discardingRejected) {
+        Button("Descartar cambios", role: .destructive) {
+          do {
+            try catalogState.discardRejectedChanges()
+            discardError = nil
+          } catch {
+            discardError = error.localizedDescription
+          }
+        }
+      } message: {
+        Text("Se retirarán los cambios rechazados y los anteriores al reinicio de la familia.")
+      }
       .task { await refresh() }
     }
   }

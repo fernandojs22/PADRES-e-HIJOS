@@ -7,7 +7,29 @@
   @MainActor
   @Observable
   final class FamilyBankCatalogState {
-    private(set) var snapshot = FamilyBankCatalog.Snapshot()
+    private(set) var confirmedSnapshot = FamilyBankCatalog.Snapshot()
+    private(set) var pending: [FamilyBankPendingChange] = []
+    private var sentMemberRequests = Set<UUID>()
+    private var queueReadable = false
+
+    var snapshot: FamilyBankCatalog.Snapshot {
+      var visible = confirmedSnapshot
+      guard let cache else { return visible }
+      guard let generation = confirmedSnapshot.ledgerGeneration else { return visible }
+      for change in pending where change.ledgerGeneration == generation {
+        if case .create(let bank, _) = change.action,
+          !visible.banks.contains(where: { $0.id == bank.id })
+        {
+          visible.banks.append(bank)
+          continue
+        }
+        guard let index = visible.banks.firstIndex(where: { $0.id == change.bankID })
+        else { continue }
+        guard visible.banks[index].rejectedRequests?.contains(change.id) != true else { continue }
+        _ = try? change.apply(to: &visible.banks[index], isOwner: cache.isOwner)
+      }
+      return visible
+    }
     private(set) var busy = false
     private(set) var showingCachedBanks = false
     private var cache: FamilyBankCache?
@@ -17,49 +39,162 @@
     func restoreCache(_ cache: FamilyBankCache) {
       guard self.cache == nil else { return }
       self.cache = cache
-      guard snapshot.banks.isEmpty, let saved = cache.contents(), !saved.banks.isEmpty
-      else { return }
-      snapshot = .init(
-        banks: saved.banks, memberPhotos: saved.memberPhotos, ownerBankID: saved.ownerBankID)
-      showingCachedBanks = true
-    }
-
-    func addConfirmed(_ bank: FamilyBank) {
-      generation += 1
-      let banks = snapshot.banks.filter { $0.id != bank.id } + [bank]
-      let sorted = banks.sorted {
-        $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending
+      do {
+        pending = try cache.pendingChanges()
+        queueReadable = true
+      } catch {
+        issue = "No se pudo abrir la lista de cambios guardados."
       }
-      showConfirmed(.init(banks: sorted, members: snapshot.members))
+      guard confirmedSnapshot.banks.isEmpty, let saved = cache.contents(), !saved.banks.isEmpty
+      else { return }
+      confirmedSnapshot = .init(
+        banks: saved.banks, members: saved.members?.map(\.confirmed) ?? [], memberPhotos: saved.memberPhotos, ownerBankID: saved.ownerBankID,
+        ledgerGeneration: saved.ledgerGeneration)
+      showingCachedBanks = true
     }
 
     func clearCache() {
       generation += 1
       cache?.clear()
-      snapshot = .init()
+      confirmedSnapshot = .init()
       showingCachedBanks = false
     }
 
-    func rename(
-      id: UUID, bankID: String, name: String, catalog: FamilyBankCatalog, isActive: () -> Bool
-    ) async throws -> Bool {
-      guard !busy, !showingCachedBanks, isActive() else { throw FamilyBank.Failure.invalidAccess }
-      busy = true
-      defer { busy = false }
-      guard let bank = try await catalog.rename(id: id, bankID: bankID, name: name)
-      else { return false }
-      if isActive() { applyRenamedBank(bank) }
-      return true
+    func createShared(
+      id: UUID, name: String, currency: String, symbol: String, amount: Int,
+      members: [FamilySharingStore.ConfirmedMember], isActive: () -> Bool
+    ) throws {
+      guard isActive(), let cache, cache.isOwner, queueReadable,
+        let generation = confirmedSnapshot.ledgerGeneration,
+        !name.isEmpty, name.count <= 60, ["DOP", "USD"].contains(currency),
+        FamilyBank.symbols.contains(symbol), (0...100_000_000).contains(amount),
+        !members.isEmpty, members.allSatisfy({ snapshot.members.contains($0) })
+      else { throw FamilyBank.Failure.invalidBank }
+      guard !pending.contains(where: { $0.id == id }) else { return }
+      let initial = FamilyBank.Movement(id: id, amount: amount, concept: "Saldo inicial")
+      let bank = FamilyBank(
+        id: id.uuidString, name: name, currency: currency, personalOwner: nil,
+        movements: amount == 0 ? [] : [initial], symbol: symbol)
+      let updated = pending + [.init(
+        id: id, bankID: bank.id, action: .create(bank, members.map(FamilyBankPendingChange.Member.init)),
+        ledgerGeneration: generation)]
+      try cache.savePendingChanges(updated)
+      pending = updated
     }
 
-    private func applyRenamedBank(_ bank: FamilyBank) {
-      guard let index = snapshot.banks.firstIndex(where: { $0.id == bank.id })
-      else { return }
-      snapshot.banks[index].alias = bank.alias
-      snapshot.banks.sort {
-        $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending
+    func enqueue(_ change: FamilyBankPendingChange, isActive: () -> Bool) throws {
+      guard isActive(), let cache, queueReadable,
+        let generation = confirmedSnapshot.ledgerGeneration,
+        var bank = snapshot.banks.first(where: { $0.id == change.bankID })
+      else { throw FamilyBank.Failure.invalidAccess }
+      guard !pending.contains(where: { $0.id == change.id }) else { return }
+      try change.apply(to: &bank, isOwner: cache.isOwner)
+      var change = change
+      change.ledgerGeneration = generation
+      let updated = pending + [change]
+      try cache.savePendingChanges(updated)
+      pending = updated
+    }
+
+    func record(
+      id: UUID, in bank: FamilyBank, units: String, concept: String, date: Date,
+      expense: Bool, isActive: () -> Bool
+    ) throws {
+      guard let amount = LocalMovementLedger.minorUnits(from: units)
+      else { throw FamilyBank.Failure.invalidBank }
+      try enqueue(.init(id: id, bankID: bank.id, action: .movement(
+        amount: expense ? -amount : amount,
+        concept: concept.trimmingCharacters(in: .whitespacesAndNewlines), date: date)),
+        isActive: isActive)
+    }
+
+    private func sendPending(
+      _ catalog: FamilyBankCatalog, generation: Int, isActive: () -> Bool
+    ) async throws -> Bool {
+      guard let cache, queueReadable, let ledgerGeneration = confirmedSnapshot.ledgerGeneration
+      else { return false }
+      var catalog = catalog
+      catalog.expectedGeneration = ledgerGeneration
+      var projected = confirmedSnapshot.banks
+      var blockedBanks = Set<String>()
+      var sent = false
+      for change in pending {
+        guard isActive(), self.generation == generation, !Task.isCancelled else { return false }
+        guard change.ledgerGeneration == ledgerGeneration else {
+          issue = "Hay cambios pendientes de una versión anterior al reinicio de la familia."
+          continue
+        }
+        guard !blockedBanks.contains(change.bankID) else { continue }
+        if case .create(let draft, _) = change.action,
+          !projected.contains(where: { $0.id == draft.id })
+        {
+          do {
+            try await change.send(to: catalog, bank: draft)
+            projected.append(draft)
+            sent = true
+          } catch let error as FamilyBank.Failure {
+            blockedBanks.insert(change.bankID)
+            issue = "Cambio pendiente de revisión. " + error.localizedDescription
+          }
+          continue
+        }
+        guard let index = projected.firstIndex(where: { $0.id == change.bankID }) else {
+          issue = "Una alcancía de los cambios pendientes ya no está disponible."
+          continue
+        }
+        if let confirmed = confirmedSnapshot.banks.first(where: { $0.id == change.bankID }),
+          change.isConfirmed(in: confirmed)
+        {
+          continue
+        }
+        if projected[index].rejectedRequests?.contains(change.id) == true {
+          blockedBanks.insert(change.bankID)
+          issue = "Un cambio no pudo confirmarse. Revisa los cambios pendientes."
+          continue
+        }
+        do {
+          let beforeChange = projected[index]
+          try change.apply(to: &projected[index], isOwner: cache.isOwner)
+          guard !sentMemberRequests.contains(change.id) else { continue }
+          try await change.send(to: catalog, bank: beforeChange)
+          if !cache.isOwner { sentMemberRequests.insert(change.id) }
+          sent = true
+        } catch let error as FamilyBank.Failure {
+          blockedBanks.insert(change.bankID)
+          issue = "Cambio pendiente de revisión. " + error.localizedDescription
+        }
       }
-      if !showingCachedBanks { storeCurrentCache() }
+      return sent
+    }
+
+    var hasDiscardableChanges: Bool { pending.contains(where: canDiscard) }
+
+    private func canDiscard(_ change: FamilyBankPendingChange) -> Bool {
+      guard let generation = confirmedSnapshot.ledgerGeneration else { return false }
+      return change.ledgerGeneration != generation || confirmedSnapshot.banks.contains {
+        $0.id == change.bankID && $0.rejectedRequests?.contains(change.id) == true
+      }
+    }
+
+    func discardRejectedChanges() throws {
+      guard let cache else { return }
+      let remaining = pending.filter { !canDiscard($0) }
+      try cache.savePendingChanges(remaining)
+      pending = remaining
+      issue = nil
+    }
+
+    private func removeConfirmedChanges() throws {
+      guard let cache, let generation = confirmedSnapshot.ledgerGeneration else { return }
+      let remaining = pending.filter { change in
+        change.ledgerGeneration != generation || !confirmedSnapshot.banks.contains {
+          $0.id == change.bankID && change.isConfirmed(in: $0)
+        }
+      }
+      guard remaining.count != pending.count else { return }
+      try cache.savePendingChanges(remaining)
+      pending = remaining
+      sentMemberRequests.formIntersection(remaining.map(\.id))
     }
 
     func remove(
@@ -90,23 +225,30 @@
           showConfirmed(readable)
         } showPersonal: { bank in
           guard isActive(), generation == startedGeneration else { return }
-          showConfirmed(.init(banks: [bank] + snapshot.banks.filter { $0.personalOwner == nil }))
+          showConfirmed(.init(banks: [bank] + confirmedSnapshot.banks.filter { $0.personalOwner == nil }))
         }
         guard isActive(), generation == startedGeneration else { return }
         showConfirmed(updated)
+        try removeConfirmedChanges()
         issue = nil
+        if try await sendPending(catalog, generation: startedGeneration, isActive: isActive) {
+          let latest = try await catalog.load(showReadable: { _ in }, showPersonal: { _ in })
+          guard isActive(), generation == startedGeneration else { return }
+          showConfirmed(latest)
+          try removeConfirmedChanges()
+        }
       } catch {
         guard isActive(), generation == startedGeneration, !Task.isCancelled else { return }
         let cloudCode = (error as? CKError)?.code
         if FamilyLedgerSync.isConnectionError(error) || cloudCode == .serviceUnavailable
           || cloudCode == .requestRateLimited || cloudCode == .zoneBusy
         {
-          let available = cache?.banksForOfflineDisplay(snapshot.banks) ?? []
-          snapshot = .init(
-            banks: available, memberPhotos: snapshot.memberPhotos, ownerBankID: snapshot.ownerBankID)
+          let available = cache?.banksForOfflineDisplay(confirmedSnapshot.banks) ?? []
+          confirmedSnapshot = .init(
+            banks: available, members: confirmedSnapshot.members,
+            memberPhotos: confirmedSnapshot.memberPhotos, ownerBankID: confirmedSnapshot.ownerBankID,
+            ledgerGeneration: confirmedSnapshot.ledgerGeneration)
           showingCachedBanks = !available.isEmpty
-        } else if !catalog.family.isOwner {
-          clearCache()
         }
         issue = error.localizedDescription
       }
@@ -115,14 +257,17 @@
     private func showConfirmed(_ value: FamilyBankCatalog.Snapshot) {
       var updated = value
       let personalIDs = Set(value.banks.filter { $0.personalOwner != nil }.map(\.id))
-      updated.memberPhotos = (value.memberPhotos ?? snapshot.memberPhotos ?? [:])
+      updated.memberPhotos = (value.memberPhotos ?? confirmedSnapshot.memberPhotos ?? [:])
         .filter { personalIDs.contains($0.key) }
-      updated.ownerBankID = value.ownerBankID ?? snapshot.ownerBankID
-      updated.portraitStatus = value.portraitStatus ?? snapshot.portraitStatus
-      let changed = snapshot.banks != updated.banks || snapshot.memberPhotos != updated.memberPhotos
-        || snapshot.ownerBankID != updated.ownerBankID || snapshot.portraitStatus != updated.portraitStatus
+      updated.ownerBankID = value.ownerBankID ?? confirmedSnapshot.ownerBankID
+      updated.portraitStatus = value.portraitStatus ?? confirmedSnapshot.portraitStatus
+      updated.ledgerGeneration = value.ledgerGeneration ?? confirmedSnapshot.ledgerGeneration
+      let changed = confirmedSnapshot.members != updated.members || confirmedSnapshot.banks != updated.banks || confirmedSnapshot.memberPhotos != updated.memberPhotos
+        || confirmedSnapshot.ownerBankID != updated.ownerBankID
+        || confirmedSnapshot.portraitStatus != updated.portraitStatus
+        || confirmedSnapshot.ledgerGeneration != updated.ledgerGeneration
       if changed || snapshot.members != updated.members {
-        snapshot = updated
+        confirmedSnapshot = updated
       }
       if changed || showingCachedBanks { storeCurrentCache() }
       showingCachedBanks = false
@@ -130,8 +275,10 @@
 
     private func storeCurrentCache() {
       cache?.save(
-        snapshot.banks, memberPhotos: snapshot.memberPhotos ?? [:],
-        ownerBankID: snapshot.ownerBankID)
+        confirmedSnapshot.banks, memberPhotos: confirmedSnapshot.memberPhotos ?? [:],
+        ownerBankID: confirmedSnapshot.ownerBankID,
+        members: confirmedSnapshot.members.map(FamilyBankPendingChange.Member.init),
+        ledgerGeneration: confirmedSnapshot.ledgerGeneration)
     }
 
   }
@@ -140,6 +287,7 @@
     let catalog: FamilyBankCatalog
     let state: FamilyBankCatalogState
     let isActive: () -> Bool
+    let canWrite: () -> Bool
     var legacyDestination: (() -> AnyView)?
     @State private var memberToRemove: FamilySharingStore.ConfirmedMember?
     @State private var creating = false
@@ -158,7 +306,7 @@
             ForEach(state.snapshot.banks) { bank in
               NavigationLink {
                 FamilyBankDetail(
-                  bankID: bank.id, catalog: catalog, state: state, isActive: isActive,
+                  bankID: bank.id, catalog: catalog, state: state, isActive: isActive, canWrite: canWrite,
                   refresh: refresh)
               } label: {
                 FamilyBankVisualCard(
@@ -172,7 +320,7 @@
             if catalog.family.isOwner {
               AddPiggyBankMenu(
                 createTitle: "Crear alcancía compartida",
-                canCreate: !state.snapshot.members.isEmpty && !state.showingCachedBanks,
+                canCreate: !state.snapshot.members.isEmpty && canWrite(),
                 create: { creating = true }, invite: { inviting = true })
               Section("Miembros confirmados") {
                 ForEach(state.snapshot.members) { member in
@@ -206,9 +354,7 @@
       .refreshable { await refresh() }
       .sheet(isPresented: $creating) {
         NavigationStack {
-          FamilyBankCreation(catalog: catalog, members: state.snapshot.members) { bank in
-            if isActive() { state.addConfirmed(bank) }
-          }
+          FamilyBankCreation(state: state, canWrite: canWrite, refresh: refresh)
         }
       }
       .sheet(isPresented: $inviting) {
@@ -294,12 +440,9 @@
     private func destinations(for kind: MovementWorkspace.Kind) -> [MovementBankDestination] {
       var result = state.snapshot.banks.map { bank in
         MovementBankDestination(id: bank.id, name: bank.displayName) { id, units, concept, date in
-          guard canAccess(), let amount = LocalMovementLedger.minorUnits(from: units)
-          else { throw FamilyBankCatalog.Failure.invalidAccess }
-          let updated = try await catalog.addMovement(
-            id: id, to: bank, amount: kind == .expense ? -amount : amount,
-            concept: concept.trimmingCharacters(in: .whitespacesAndNewlines), date: date)
-          if canAccess() { state.addConfirmed(updated) }
+          try state.record(
+            id: id, in: bank, units: units, concept: concept, date: date,
+            expense: kind == .expense, isActive: canAccess)
           Task { await state.refresh(catalog, isActive: canAccess) }
         }
       }
@@ -326,6 +469,7 @@
     let catalog: FamilyBankCatalog
     let state: FamilyBankCatalogState
     let isActive: () -> Bool
+    let canWrite: () -> Bool
 
     var body: some View {
       if isActive() {
@@ -336,6 +480,13 @@
         } else if state.busy && banks.isEmpty {
           ProgressView("Consultando alcancías…")
         } else if banks.isEmpty, let issue = state.issue {
+          Text(issue).font(.footnote).foregroundStyle(.secondary)
+        }
+        if !state.pending.isEmpty {
+          Label("Cambios pendientes de sincronizar: \(state.pending.count)", systemImage: "clock")
+            .font(.footnote).foregroundStyle(.secondary)
+        }
+        if let issue = state.issue, !state.pending.isEmpty {
           Text(issue).font(.footnote).foregroundStyle(.secondary)
         }
         if catalog.family.isOwner {
@@ -359,9 +510,10 @@
           ForEach(banks.filter { $0.personalOwner != nil }) { bank in
             MemberBankBalanceCard(bank: bank)
             NavigationLink {
-              RegisterExpenseView(bankName: bank.displayName, awaitsConfirmation: true) { id, amount, concept, date in
-                try await catalog.submitExpense(
-                  id: id, bank: bank, units: amount, concept: concept, date: date)
+              RegisterExpenseView(bankName: bank.displayName) { id, amount, concept, date in
+                try state.record(id: id, in: bank, units: amount, concept: concept, date: date,
+                                 expense: true, isActive: canWrite)
+                Task { await state.refresh(catalog, isActive: isActive) }
               }
             } label: {
               Label("Anotar un gasto", systemImage: "pencil")
@@ -371,7 +523,6 @@
                             in: RoundedRectangle(cornerRadius: 18))
             }
             .buttonStyle(.plain)
-            .disabled(state.showingCachedBanks)
           }
           let shared = banks.filter { $0.personalOwner == nil }
           if !shared.isEmpty {
@@ -384,7 +535,7 @@
 
     private func bankLink(_ bank: FamilyBank) -> some View {
       NavigationLink {
-        FamilyBankDetail(bankID: bank.id, catalog: catalog, state: state, isActive: isActive) {
+        FamilyBankDetail(bankID: bank.id, catalog: catalog, state: state, isActive: isActive, canWrite: canWrite) {
           await state.refresh(catalog, isActive: isActive)
         }
       } label: {
@@ -451,21 +602,21 @@
 
   private struct FamilyBankCreation: View {
     @Environment(\.dismiss) private var dismiss
-    let catalog: FamilyBankCatalog
-    let members: [FamilySharingStore.ConfirmedMember]
-    let onCreated: (FamilyBank) -> Void
+    let state: FamilyBankCatalogState
+    let canWrite: () -> Bool
+    let refresh: () async -> Void
 
     var body: some View {
+      let members = state.snapshot.members
       let options = members.map {
         CreatePiggyBankView.SharedCreation.Member(id: $0.id.recordName, name: $0.name)
       }
       let creation = CreatePiggyBankView.SharedCreation(members: options) {
         id, name, currency, symbol, amount, selected in
-        let recipients = Set(members.map(\.id).filter { selected.contains($0.recordName) })
-        let bank = try await catalog.createShared(
-          id: id, name: name, currency: currency, symbol: symbol, amount: amount,
-          recipients: recipients)
-        onCreated(bank)
+        let recipients = members.filter { selected.contains($0.id.recordName) }
+        try state.createShared(id: id, name: name, currency: currency, symbol: symbol,
+                               amount: amount, members: recipients, isActive: canWrite)
+        Task { await refresh() }
       }
       CreatePiggyBankView(sharedCreation: creation, onFinish: { dismiss() })
         .toolbar { Button("Cerrar") { dismiss() } }
@@ -477,6 +628,7 @@
     let catalog: FamilyBankCatalog
     let state: FamilyBankCatalogState
     let isActive: () -> Bool
+    let canWrite: () -> Bool
     let refresh: () async -> Void
     var body: some View {
       if isActive(), let bank = state.snapshot.banks.first(where: { $0.id == bankID }) {
@@ -517,19 +669,18 @@
               }
             }
           }
-          .disabled(state.showingCachedBanks)
         } else if bank.personalOwner != nil {
           Section("Acciones") {
             NavigationLink("Anotar un gasto") {
-              RegisterExpenseView(bankName: bank.displayName, awaitsConfirmation: true) {
+              RegisterExpenseView(bankName: bank.displayName) {
                 id, units, concept, date in
-                try await catalog.submitExpense(
-                  id: id, bank: bank, units: units, concept: concept, date: date)
+                try state.record(id: id, in: bank, units: units, concept: concept, date: date,
+                                 expense: true, isActive: canWrite)
+                Task { await state.refresh(catalog, isActive: isActive) }
                 Task { await refresh() }
               }
             }
           }
-          .disabled(state.showingCachedBanks)
         }
         Section("Movimientos") {
           ForEach(bank.movements.reversed()) { movement in
@@ -559,12 +710,8 @@
       _ id: UUID, units: String, concept: String, date: Date, in bank: FamilyBank,
       expense: Bool = false
     ) async throws {
-      guard let amount = LocalMovementLedger.minorUnits(from: units)
-      else { throw FamilyBankCatalog.Failure.invalidBank }
-      let updated = try await catalog.addMovement(
-        id: id, to: bank, amount: expense ? -amount : amount,
-        concept: concept.trimmingCharacters(in: .whitespacesAndNewlines), date: date)
-      if isActive() { state.addConfirmed(updated) }
+      try state.record(id: id, in: bank, units: units, concept: concept, date: date,
+                       expense: expense, isActive: canWrite)
       Task { await refresh() }
     }
   }

@@ -60,6 +60,7 @@
     var deletedGoalIDs: Set<UUID>? = nil
     var alias: String? = nil
     var handledRenameRequests: Set<UUID>? = nil
+    var rejectedRequests: Set<UUID>? = nil
 
     var displayName: String { alias ?? name }
     var balance: Int { movements.reduce(0) { $0 + $1.amount } }
@@ -83,6 +84,31 @@
       }
       alias = value == name ? nil : value
       return true
+    }
+
+    mutating func correct(
+      _ id: UUID, reversalID: UUID, replacement: UInt?, replacementID: UUID, concept: String?,
+      recordedAt: Date = .now
+    ) throws {
+      if movements.contains(where: { $0.id == reversalID && $0.reverses == id }) { return }
+      guard let original = movements.first(where: { $0.id == id }),
+        original.reverses == nil, !movements.contains(where: { $0.reverses == id })
+      else { throw Failure.invalidBank }
+      var changes: [FamilyBank.Movement] = [
+        .init(id: reversalID, amount: -original.amount, concept: "Corrección de " + original.concept,
+              date: recordedAt, reverses: id),
+      ]
+      if let replacement {
+        guard (1...100_000_000).contains(replacement), let concept,
+          !concept.isEmpty, concept.count <= 120
+        else { throw Failure.invalidBank }
+        let amount = Int(replacement) * (original.amount < 0 ? -1 : 1)
+        changes.append(.init(id: replacementID, amount: amount, concept: concept, date: recordedAt))
+      }
+      guard balance + changes.reduce(0, { $0 + $1.amount }) >= 0
+      else { throw Failure.insufficientFunds }
+      movements.append(contentsOf: changes)
+      markReachedGoals()
     }
 
     mutating func markReachedGoals() {
@@ -112,7 +138,9 @@
       }
     }
 
-    mutating func apply(_ change: GoalChange, madeByMember: Bool) throws -> Bool {
+    mutating func apply(
+      _ change: GoalChange, madeByMember: Bool, recordedAt: Date = .now
+    ) throws -> Bool {
       var handled = handledGoalRequests ?? []
       guard handled.insert(change.requestID).inserted else { return false }
 
@@ -155,7 +183,7 @@
         goals[index].completedByMember = madeByMember
         movements.append(.init(
           id: goals[index].id, amount: -target, concept: "Meta completada: " + goals[index].name,
-          date: .now, fromMember: madeByMember))
+          date: recordedAt, fromMember: madeByMember))
       }
       self.goals = goals
       handledGoalRequests = handled

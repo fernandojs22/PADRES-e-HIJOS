@@ -2,9 +2,9 @@
 
 ## Sin publicar
 
-- Durante la comprobación de una sesión recordada, el administrador
-  puede consultar los saldos guardados y el miembro puede consultar
-  su saldo personal y sus últimos movimientos.
+- Las pantallas de ambos roles conservan el acceso a las operaciones del
+  catálogo sin conexión tras confirmar la sesión una vez. Los cambios
+  se guardan localmente y se sincronizan con identificadores estables.
 
 - El diagnóstico de fotos actualiza el estado del miembro y muestra el
   resultado de lectura en el administrador. Pendiente de prueba en iPhone.

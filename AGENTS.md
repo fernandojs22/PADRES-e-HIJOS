@@ -288,14 +288,22 @@ Consultar las [pruebas del módulo 5](README.md#prueba-local-de-metas).
 
 ### Módulo 6 en curso
 
-La comprobación de iCloud no bloquea la consulta de la última copia
-guardada de una sesión recordada si la identidad local coincide. Mostrar
-al administrador los saldos del catálogo de su familia. Mostrar al
-miembro su saldo personal y sus movimientos recientes. Excluir las
-alcancías compartidas de la copia del miembro. Las escrituras requieren acceso
-confirmado. Si la cuenta cambia o iCloud confirma la pérdida de acceso,
-dejar de mostrar esa copia. Una revocación remota solo se conoce al
-volver a contactar iCloud.
+Una sesión recordada con la misma identidad local abre las pantallas
+normales del rol sin esperar iCloud. Para las alcancías del catálogo,
+guardar primero en el iPhone los depósitos, gastos, metas, correcciones,
+nombres y nuevas alcancías compartidas según los permisos de cada rol.
+Mostrar los cambios pendientes en el saldo e historial del dispositivo.
+El miembro escribe únicamente en su alcancía personal. Excluir las
+compartidas de su copia sin conexión.
+
+La cola se aísla por cuenta, familia, rol y generación del historial.
+Revalidar acceso y saldo antes de aplicar el cambio remoto, usar el
+mismo identificador en cada reintento y retirar del pendiente solo
+tras leer su confirmación. Informar si un cambio no puede conciliarse.
+Los avisos del sistema requieren cambios confirmados. Mantener en línea
+las invitaciones, los cambios de miembros, el cierre y el reinicio de la
+familia. Si cambia la cuenta o se confirma la pérdida del acceso,
+retirar la sesión local. La revocación remota se detecta al reconectar.
 
 La primera prueba usa la alcancía personal de Xavier y una cuenta de
 miembro confirmada. La app inicia la vinculación al detectar la aceptación

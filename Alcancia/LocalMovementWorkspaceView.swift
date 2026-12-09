@@ -11,6 +11,7 @@
     let familyStore: Result<ModelContainer, Error>
     let family: FamilySharingStore.Membership
     let store: FamilySharingStore
+    let accountKey: String?
     let canAccess: () -> Bool
     let canDisplay: () -> Bool
     let isSelected: () -> Bool
@@ -19,7 +20,7 @@
       switch familyStore {
       case .success(let container):
         LocalMovementWorkspaceContent(
-          role: role, onExit: onExit, profile: profile, family: family, store: store,
+          role: role, onExit: onExit, profile: profile, family: family, store: store, accountKey: accountKey,
           canAccess: canAccess, canDisplay: canDisplay, isSelected: isSelected)
           .modelContainer(container)
       case .failure:
@@ -56,6 +57,7 @@
     let profile: (@escaping () -> AnyView) -> AnyView
     let family: FamilySharingStore.Membership
     let store: FamilySharingStore
+    let accountKey: String?
     let canAccess: () -> Bool
     let canDisplay: () -> Bool
     let isSelected: () -> Bool
@@ -146,32 +148,20 @@
     }
 
     private func deleteGoal(_ id: UUID) async throws {
-      guard role == .administrator, canChangeLedger, !bankCatalogState.showingCachedBanks,
-        let bank = bankCatalogState.snapshot.banks.first(where: {
-          $0.goals?.contains(where: { $0.id == id && !$0.completed }) == true
-        })
-      else { throw LocalSavingsGoals.Failure.notAllowed }
-      if let updated = try await bankCatalog.changeGoal(
-        .init(requestID: UUID(), goalID: id, action: .delete), in: bank), canDisplay()
-      {
-        bankCatalogState.addConfirmed(updated)
-      }
-      Task { await bankCatalogState.refresh(bankCatalog, isActive: canDisplay) }
+      guard role == .administrator, let bank = bankCatalogState.snapshot.banks.first(where: {
+        $0.goals?.contains(where: { $0.id == id && !$0.completed }) == true
+      }) else { throw LocalSavingsGoals.Failure.notAllowed }
+      _ = try await changeCatalogGoal(.init(requestID: UUID(), goalID: id, action: .delete), bank: bank)
     }
 
     private func changeCatalogGoal(
       _ change: FamilyBank.GoalChange, bank: FamilyBank
     ) async throws -> Bool {
-      guard canChangeLedger, !bankCatalogState.showingCachedBanks
-      else { throw LocalSavingsGoals.Failure.notAllowed }
-      if let updated = try await bankCatalog.changeGoal(change, in: bank), canDisplay() {
-        bankCatalogState.addConfirmed(updated)
-        Task {
-          await bankCatalogState.refresh(bankCatalog, isActive: canDisplay)
-          _ = await deliverNotifications()
-        }
-      }
-      return family.isOwner
+      try bankCatalogState.enqueue(
+        .init(id: change.requestID, bankID: bank.id, action: .goal(change)),
+        isActive: canQueueCatalogChanges)
+      Task { await synchronize() }
+      return true
     }
 
     private var visibleGoals: [SavingsGoal] {
@@ -197,12 +187,13 @@
         bankCatalog: bankCatalogDestination,
         bankCards: {
           AnyView(FamilyBankHomeCards(
-            catalog: bankCatalog, state: bankCatalogState, isActive: canDisplay))
+            catalog: bankCatalog, state: bankCatalogState, isActive: canDisplay,
+            canWrite: canQueueCatalogChanges))
         },
         bankActions: {
           AnyView(FamilyBankHomeActions(
             catalog: bankCatalog, state: bankCatalogState,
-            canAccess: { canChangeLedger && !bankCatalogState.showingCachedBanks },
+            canAccess: canQueueCatalogChanges,
             legacy: workspace))
         },
         bankActivity: {
@@ -231,7 +222,7 @@
           updateSnapshot(records)
         }
         .onAppear {
-          if canDisplay(), let accountKey = store.accountLedgerKey {
+          if canDisplay(), let accountKey {
             bankCatalogState.restoreCache(.init(
               accountKey: accountKey, familyID: family.familyID, isOwner: family.isOwner))
           }
@@ -251,14 +242,18 @@
     }
 
     private var bankCatalog: FamilyBankCatalog {
-      FamilyBankCatalog(store: store, family: family)
+      FamilyBankCatalog(store: store, family: family, expectedAccountKey: accountKey)
     }
 
     private func bankCatalogDestination() -> AnyView {
       AnyView(FamilyBankCatalogView(
-        catalog: bankCatalog, state: bankCatalogState, isActive: canDisplay,
+        catalog: bankCatalog, state: bankCatalogState, isActive: canDisplay, canWrite: canQueueCatalogChanges,
         legacyDestination: workspace.personalBankAvailable
           ? { AnyView(PiggyBankDetailView(member: .xavier)) } : nil))
+    }
+
+    private func canQueueCatalogChanges() -> Bool {
+      canDisplay() && !sync.resetting && !sync.resetPending
     }
 
     private var canChangeLedger: Bool {
@@ -271,7 +266,7 @@
           NavigationLink {
             FamilyBankNamesView(
               catalog: bankCatalog, state: bankCatalogState,
-              canEdit: { canChangeLedger }, isActive: canDisplay)
+              canEdit: canQueueCatalogChanges, isActive: canDisplay)
           } label: {
             Label(family.isOwner ? "Nombres de alcancías" : "Cambiar nombre de mi alcancía",
                   systemImage: "tag")
@@ -304,7 +299,8 @@
               Button("Borrar datos de la familia", systemImage: "trash", role: .destructive) {
                 confirmingReset = true
               }
-              .disabled(!canAccess() || store.closingFamilyID == family.familyID)
+              .disabled(!canAccess() || !bankCatalogState.pending.isEmpty
+                        || store.closingFamilyID == family.familyID)
             }
           } footer: {
             Text("Reinicia los saldos, los movimientos y las metas de esta familia.")
@@ -487,15 +483,15 @@
     private func correct(
       _ entry: MovementWorkspace.Entry, replacement: UInt?, concept: String?
     ) async throws {
-      guard canChangeLedger, role == .administrator else {
-        throw LocalMovementLedger.Failure.notAllowed
-      }
+      guard role == .administrator else { throw LocalMovementLedger.Failure.notAllowed }
       if let bankID = entry.catalogBankID {
-        guard !bankCatalogState.showingCachedBanks else { throw FamilyBank.Failure.invalidAccess }
-        try await bankCatalog.correctMovement(entry.id, in: bankID, replacement: replacement,
-                                              concept: concept)
-        await bankCatalogState.refresh(bankCatalog, isActive: canDisplay)
+        try bankCatalogState.enqueue(.init(
+          id: UUID(), bankID: bankID, action: .correction(
+            original: entry.id, replacement: replacement, replacementID: UUID(), concept: concept)),
+          isActive: canQueueCatalogChanges)
+        Task { await synchronize() }
       } else {
+        guard canChangeLedger else { throw LocalMovementLedger.Failure.notAllowed }
         guard let record = records.first(where: { $0.id == entry.id })
         else { throw LocalMovementLedger.Failure.invalidMovement }
         try LocalMovementLedger(context: context).correct(
@@ -511,7 +507,7 @@
         await notifications.hasAlertPermission()
       else { return false }
       var delivered = false
-      for bank in bankCatalogState.snapshot.banks {
+      for bank in bankCatalogState.confirmedSnapshot.banks {
         for movement in bank.movements where movement.reverses == nil {
           guard canChangeLedger else { return delivered }
           let event: FamilySystemNotifications.Event

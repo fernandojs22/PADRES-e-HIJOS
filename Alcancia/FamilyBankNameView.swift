@@ -58,7 +58,6 @@
     @State private var name: String
     @State private var requestID = UUID()
     @State private var saving = false
-    @State private var sent = false
     @State private var issue: String?
 
     init(
@@ -91,12 +90,8 @@
               .frame(maxWidth: .infinity)
           }
           .disabled(
-            saving || !canEdit() || state.busy || state.showingCachedBanks
+            saving || !canEdit()
               || FamilyBank.validatedName(name) == nil || name == bank.displayName)
-          if state.showingCachedBanks {
-            Text("Espera a que iCloud compruebe el acceso para cambiar el nombre.")
-              .font(.footnote).foregroundStyle(.secondary)
-          }
           if let issue { Text(issue).font(.footnote).foregroundStyle(.secondary) }
         }
       }
@@ -105,11 +100,7 @@
       .tint(Palette.ink)
       .navigationTitle("Cambiar nombre")
       .navigationBarTitleDisplayMode(.inline)
-      .alert("Solicitud enviada", isPresented: $sent) {
-        Button("Entendido") { dismiss() }
-      } message: {
-        Text("Verás el nuevo nombre cuando la app del administrador confirme el cambio.")
-      }
+
     }
 
     @MainActor
@@ -119,13 +110,10 @@
       defer { saving = false }
       do {
         guard canEdit() else { throw FamilyBank.Failure.invalidAccess }
-        let confirmed = try await state.rename(
-          id: requestID, bankID: bank.id, name: name, catalog: catalog, isActive: isActive)
-        if confirmed {
-          dismiss()
-        } else {
-          sent = true
-        }
+        try state.enqueue(.init(id: requestID, bankID: bank.id, action: .rename(name)),
+                          isActive: canEdit)
+        Task { await state.refresh(catalog, isActive: isActive) }
+        dismiss()
       } catch {
         issue = error.localizedDescription
       }

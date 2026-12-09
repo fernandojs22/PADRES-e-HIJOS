@@ -363,14 +363,21 @@
     }
 
     func verifyBankSession(_ family: Membership) async throws -> CKRecord.ID {
+      try await verifyBankSessionState(family).account
+    }
+
+    func verifyBankSessionState(_ family: Membership) async throws
+      -> (account: CKRecord.ID, generation: Int)
+    {
       let revision = accountRevision
       let account = try await container.userRecordID()
       let database = family.isOwner ? container.privateCloudDatabase : container.sharedCloudDatabase
       let record = try await readPersonalSyncFamily(family, database: database)
-      guard try !Self.ledgerState(from: record).pending,
+      let state = try Self.ledgerState(from: record)
+      guard !state.pending,
         try await container.userRecordID() == account, revision == accountRevision
       else { throw Failure.invalidShare }
-      return account
+      return (account, state.number)
     }
 
     func legacyBankMember(
@@ -898,7 +905,7 @@
       memberExpensePending = waitingForPermissions
     }
 
-    private static func ledgerKey(for account: CKRecord.ID) -> String {
+    static func ledgerKey(for account: CKRecord.ID) -> String {
       SHA256.hash(data: Data(account.recordName.utf8))
         .map { String(format: "%02x", $0) }.joined()
     }

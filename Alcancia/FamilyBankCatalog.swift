@@ -11,12 +11,29 @@
       var memberPhotos: [String: Data]? = nil
       var portraitStatus: String? = nil
       var ownerBankID: String? = nil
+      var ledgerGeneration: Int? = nil
     }
 
     typealias Failure = FamilyBank.Failure
 
     let store: FamilySharingStore
     let family: FamilySharingStore.Membership
+    var expectedAccountKey: String? = nil
+    var expectedGeneration: Int? = nil
+
+    private func verifySession() async throws -> CKRecord.ID {
+      try await verifiedSession().account
+    }
+
+    private func verifiedSession() async throws -> (account: CKRecord.ID, generation: Int) {
+      let session = try await store.verifyBankSessionState(family)
+      guard expectedAccountKey == nil
+        || expectedAccountKey == FamilySharingStore.ledgerKey(for: session.account)
+      else { throw Failure.invalidAccess }
+      guard expectedGeneration == nil || expectedGeneration == session.generation
+      else { throw Failure.invalidAccess }
+      return session
+    }
 
     private var database: CKDatabase {
       family.isOwner ? store.container.privateCloudDatabase : store.container.sharedCloudDatabase
@@ -34,9 +51,12 @@
     func load(
       showReadable: (Snapshot) -> Void, showPersonal: (FamilyBank) -> Void
     ) async throws -> Snapshot {
-      let account = try await store.verifyBankSession(family)
+      let session = try await verifiedSession()
+      let account = session.account
       guard family.isOwner else {
-        return try await loadMemberBanks(account: account, showPersonal: showPersonal)
+        var snapshot = try await loadMemberBanks(account: account, showPersonal: showPersonal)
+        snapshot.ledgerGeneration = session.generation
+        return snapshot
       }
 
       async let familyMembers = store.confirmedMembers(in: family)
@@ -121,7 +141,7 @@
       }
       return Snapshot(
         banks: sorted(banks), members: members, memberPhotos: memberPhotos,
-        portraitStatus: portraitStatus, ownerBankID: ownerKey)
+        portraitStatus: portraitStatus, ownerBankID: ownerKey, ledgerGeneration: session.generation)
     }
 
     struct PortraitAccessFailure: LocalizedError {
@@ -147,7 +167,7 @@
       }
       let account: CKRecord.ID
       do {
-        account = try await store.verifyBankSession(family)
+        account = try await verifySession()
       } catch {
         throw PortraitAccessFailure(step: "Comprobación de familia", underlying: error)
       }
@@ -258,7 +278,7 @@
           continue
         }
       }
-      guard try await store.verifyBankSession(family) == account else { throw Failure.invalidAccess }
+      guard try await verifySession() == account else { throw Failure.invalidAccess }
       return Snapshot(banks: sorted(banks))
     }
 
@@ -298,7 +318,7 @@
         FamilyBank.symbols.contains(symbol),
         (0...100_000_000).contains(amount), !recipients.isEmpty
       else { throw Failure.invalidBank }
-      async let session = store.verifyBankSession(family)
+      async let session = verifySession()
       let active = Set(try await store.confirmedMembers(in: family).map(\.id))
       _ = try await session
       guard recipients.isSubset(of: active) else { throw Failure.invalidAccess }
@@ -313,9 +333,9 @@
       id: UUID, bankID: String, name: String
     ) async throws -> FamilyBank? {
       guard let name = FamilyBank.validatedName(name) else { throw Failure.invalidName }
-      let account = try await store.verifyBankSession(family)
+      let account = try await verifySession()
       if family.isOwner {
-        return try await applyRename(name, bankID: bankID)
+        return try await applyRename(name, bankID: bankID, requestID: id)
       }
 
       let key = Self.memberKey(account, familyID: family.familyID)
@@ -339,15 +359,15 @@
 
     @discardableResult
     private func applyRename(
-      _ value: String, bankID: String, memberRequestID: UUID? = nil
+      _ value: String, bankID: String, requestID: UUID, madeByMember: Bool = false
     ) async throws -> FamilyBank {
       guard family.isOwner else { throw Failure.invalidAccess }
-      _ = try await store.verifyBankSession(family)
+      _ = try await verifySession()
       let record = try await database.record(for: bankRecordID(zoneID(bankID)))
       var bank = try decode(record)
-      guard bank.id == bankID, memberRequestID == nil || bank.personalOwner == bankID
+      guard bank.id == bankID, !madeByMember || bank.personalOwner == bankID
       else { throw Failure.invalidAccess }
-      if try bank.rename(to: value, memberRequestID: memberRequestID) {
+      if try bank.rename(to: value, memberRequestID: requestID) {
         try await saveBank(bank, in: record)
       }
       return bank
@@ -357,12 +377,13 @@
       id: UUID, to bank: FamilyBank, amount: Int, concept: String, date: Date? = nil,
       fromMember: Bool? = nil
     ) async throws -> FamilyBank {
-      _ = try await store.verifyBankSession(family)
+      _ = try await verifySession()
       guard family.isOwner, amount != 0, (-100_000_000...100_000_000).contains(amount),
         !concept.isEmpty, concept.count <= 120
       else { throw Failure.invalidBank }
       let record = try await database.record(for: bankRecordID(zoneID(bank.id)))
       var latest = try decode(record)
+      guard latest.rejectedRequests?.contains(id) != true else { throw Failure.invalidBank }
       if let existing = latest.movements.first(where: { $0.id == id }) {
         guard existing.amount == amount, existing.concept == concept else {
           throw Failure.invalidBank
@@ -378,30 +399,17 @@
     }
 
     func correctMovement(
-      _ id: UUID, in bankID: String, replacement: UInt?, concept: String?
+      _ id: UUID, in bankID: String, reversalID: UUID, replacement: UInt?,
+      replacementID: UUID, concept: String?
     ) async throws {
-      _ = try await store.verifyBankSession(family)
+      _ = try await verifySession()
       guard family.isOwner else { throw Failure.invalidAccess }
       let record = try await database.record(for: bankRecordID(zoneID(bankID)))
       var bank = try decode(record)
-      guard bank.id == bankID, let original = bank.movements.first(where: { $0.id == id }),
-        original.reverses == nil, !bank.movements.contains(where: { $0.reverses == id })
-      else { throw Failure.invalidBank }
-      let now = Date.now
-      var changes: [FamilyBank.Movement] = [
-        .init(id: UUID(), amount: -original.amount, concept: "Corrección de " + original.concept,
-              date: now, reverses: id),
-      ]
-      if let replacement {
-        guard (1...100_000_000).contains(replacement), let concept,
-          !concept.isEmpty, concept.count <= 120
-        else { throw Failure.invalidBank }
-        let amount = Int(replacement) * (original.amount < 0 ? -1 : 1)
-        changes.append(.init(id: UUID(), amount: amount, concept: concept, date: now))
-      }
-      guard bank.balance + changes.reduce(0, { $0 + $1.amount }) >= 0
-      else { throw Failure.insufficientFunds }
-      bank.movements.append(contentsOf: changes)
+      guard bank.id == bankID else { throw Failure.invalidBank }
+      try bank.correct(
+        id, reversalID: reversalID, replacement: replacement, replacementID: replacementID,
+        concept: concept)
       try await saveBank(bank, in: record)
     }
 
@@ -415,7 +423,7 @@
     }
 
     func changeGoal(_ change: FamilyBank.GoalChange, in bank: FamilyBank) async throws -> FamilyBank? {
-      let account = try await store.verifyBankSession(family)
+      let account = try await verifySession()
       if family.isOwner {
         return try await applyGoal(change, bankID: bank.id, member: nil)
       } else {
@@ -440,7 +448,7 @@
     private func applyGoal(
       _ change: FamilyBank.GoalChange, bankID: String, member: CKRecord.ID?
     ) async throws -> FamilyBank {
-      _ = try await store.verifyBankSession(family)
+      _ = try await verifySession()
       guard family.isOwner else { throw Failure.invalidAccess }
       let record = try await database.record(for: bankRecordID(zoneID(bankID)))
       var bank = try decode(record)
@@ -448,6 +456,9 @@
       if let member {
         let key = Self.memberKey(member, familyID: family.familyID)
         guard bankID == key, bank.personalOwner == key else { throw Failure.invalidAccess }
+        guard bank.rejectedRequests?.contains(change.requestID) != true else {
+          throw Failure.invalidBank
+        }
       }
       if try bank.apply(change, madeByMember: member != nil) {
         try await saveBank(bank, in: record)
@@ -470,13 +481,13 @@
     }
 
     func submitExpense(
-      id: UUID, bank: FamilyBank, units: String, concept: String, date: Date
+      id: UUID, bank: FamilyBank, amount: Int, concept: String, date: Date
     ) async throws {
-      let account = try await store.verifyBankSession(family)
+      let account = try await verifySession()
       let key = Self.memberKey(account, familyID: family.familyID)
       let name = concept.trimmingCharacters(in: .whitespacesAndNewlines)
       guard !family.isOwner, bank.personalOwner == key, bank.id == key,
-        let amount = LocalMovementLedger.minorUnits(from: units), amount > 0,
+        (1...100_000_000).contains(amount),
         !name.isEmpty, name.count <= 120
       else { throw Failure.invalidBank }
       let zone = try await openMemberInbox(key: key, account: account)
@@ -526,9 +537,10 @@
 
     private func applyMemberRequests(for bank: FamilyBank, member: CKRecord.ID) async throws {
       let zone = zoneID(bank.id + inboxSuffix)
-      var confirmed = Set(bank.movements.map(\.id))
+      let rejected = bank.rejectedRequests ?? []
+      var confirmed = Set(bank.movements.map(\.id)).union(rejected)
       var renamed = bank.handledRenameRequests ?? []
-      var goalsHandled = bank.handledGoalRequests ?? []
+      var goalsHandled = (bank.handledGoalRequests ?? []).union(rejected)
       var token: CKServerChangeToken?
       repeat {
         let page = try await database.recordZoneChanges(
@@ -548,7 +560,7 @@
             id.recordName == "Rename-\(change.id.uuidString)", !renamed.contains(change.id),
             let name = FamilyBank.validatedName(change.name)
           {
-            try await applyRename(name, bankID: bank.id, memberRequestID: change.id)
+            try await applyRename(name, bankID: bank.id, requestID: change.id, madeByMember: true)
             renamed.insert(change.id)
             continue
           }
@@ -557,11 +569,20 @@
             id.recordName == "Goal-\(goal.requestID.uuidString)", !goalsHandled.contains(goal.requestID)
           {
             do {
-              try await applyGoal(goal, bankID: bank.id, member: member)
+              let updated = try await applyGoal(goal, bankID: bank.id, member: member)
+              if updated.handledGoalRequests?.contains(goal.requestID) != true {
+                try await rejectMemberRequest(goal.requestID, bankID: bank.id)
+              }
               goalsHandled.insert(goal.requestID)
             }
-            catch Failure.insufficientFunds { continue }
-            catch Failure.invalidBank { continue }
+            catch Failure.insufficientFunds {
+              try await rejectMemberRequest(goal.requestID, bankID: bank.id)
+              goalsHandled.insert(goal.requestID)
+            }
+            catch Failure.invalidBank {
+              try await rejectMemberRequest(goal.requestID, bankID: bank.id)
+              goalsHandled.insert(goal.requestID)
+            }
             continue
           }
           guard request.recordType == "FamilyBankExpense",
@@ -577,11 +598,21 @@
               date: movement.date, fromMember: true)
             confirmed.insert(movement.id)
           } catch Failure.insufficientFunds {
-            continue
+            try await rejectMemberRequest(movement.id, bankID: bank.id)
+            confirmed.insert(movement.id)
           }
         }
         token = page.moreComing ? page.changeToken : nil
       } while token != nil
+    }
+
+    private func rejectMemberRequest(_ id: UUID, bankID: String) async throws {
+      let record = try await database.record(for: bankRecordID(zoneID(bankID)))
+      var bank = try decode(record)
+      var rejected = bank.rejectedRequests ?? []
+      guard rejected.insert(id).inserted else { return }
+      bank.rejectedRequests = rejected
+      try await saveBank(bank, in: record)
     }
 
     func removeMemberAccess(_ member: CKRecord.ID) async throws {
@@ -677,7 +708,7 @@
         }
       }
       if currentShare == nil || !newRecipients.isEmpty { records.append(share) }
-      if !records.isEmpty { _ = try await store.verifyBankSession(family) }
+      if !records.isEmpty { _ = try await verifySession() }
       let saved: CKShare
       if records.isEmpty {
         saved = share
@@ -769,7 +800,7 @@
         metadata.containerIdentifier == store.container.containerIdentifier,
         metadata.share.recordID.zoneID == zone, metadata.share.publicPermission == .none,
         metadata.participantRole == .privateUser, metadata.participantPermission == permission,
-        try await store.verifyBankSession(family) == account
+        try await verifySession() == account
       else { throw Failure.invalidAccess }
       if metadata.participantStatus == .pending {
         let result = try await store.container.accept([metadata])

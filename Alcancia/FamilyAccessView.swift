@@ -7,6 +7,7 @@
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("lastConfirmedFamily") private var lastConfirmedFamily = ""
     @AppStorage("lastConfirmedFamilyIdentity") private var lastConfirmedFamilyIdentity = Data()
+    @AppStorage("lastConfirmedFamilyZone") private var lastConfirmedFamilyZone = Data()
     @State private var store = FamilySharingStore.shared
     @State private var selectedFamily: FamilySharingStore.Membership?
     @State private var selectedAccount: String?
@@ -16,7 +17,12 @@
     @State private var sessionCheckID = UUID()
     @State private var expenseTrial: ExpenseSharingTrial.InvitationScope?
     @State private var exitRequest: FamilySharingStore.Membership?
-    @State private var savedHome: (selection: FamilySessionSelection, banks: [FamilyBank])?
+    @State private var localSessionAvailable = false
+
+    private struct SavedZone: Codable {
+      let name: String
+      let owner: String
+    }
 
     private var selectedAccessNeedsCheck: Bool {
       guard let selectedFamily, !store.isBusy else { return false }
@@ -25,6 +31,8 @@
     }
 
     private var protectsSession: Bool { sessionNeedsCheck || selectedAccessNeedsCheck }
+
+    private var canUseSession: Bool { !protectsSession || localSessionAvailable }
 
     private var availableInvitation: Binding<FamilySharingStore.Invitation?> {
       Binding {
@@ -36,15 +44,13 @@
 
     var body: some View {
       Group {
-        if protectsSession, let savedHome {
-          savedFamilyHome(banks: savedHome.banks, isOwner: savedHome.selection.isOwner)
-        } else if let selectedFamily, let selectedLedger, expenseTrial == nil {
+        if let selectedFamily, let selectedLedger, expenseTrial == nil {
           confirmedHome(for: selectedFamily, ledger: selectedLedger)
-            .opacity(protectsSession ? 0 : 1)
-            .allowsHitTesting(!protectsSession)
-            .accessibilityHidden(protectsSession)
+            .opacity(canUseSession ? 1 : 0)
+            .allowsHitTesting(canUseSession)
+            .accessibilityHidden(!canUseSession)
             .overlay {
-              if protectsSession { sessionCheckStatus }
+              if !canUseSession { sessionCheckStatus }
             }
         } else {
           NavigationStack {
@@ -93,7 +99,7 @@
         }
       }
       .task(id: sessionCheckID) {
-        restoreSavedHome()
+        restoreLocalSession()
         await verifyRememberedSession()
       }
       .task {
@@ -108,12 +114,12 @@
       }
       .onReceive(NotificationCenter.default.publisher(for: .CKAccountChanged)) { _ in
         Task { @MainActor in
-          savedHome = nil
+          localSessionAvailable = false
           lastConfirmedFamilyIdentity = Data()
           exitRequest = nil
+          store.invalidateAccount()
           if lastConfirmedFamily.isEmpty {
             expenseTrial = nil
-            store.invalidateAccount()
           } else {
             requestSessionCheck()
           }
@@ -121,15 +127,15 @@
         }
       }
       .onReceive(NotificationCenter.default.publisher(for: .NSUbiquityIdentityDidChange)) { _ in
-        restoreSavedHome()
-        if savedHome == nil { requestSessionCheck() }
+        restoreLocalSession()
+        if !localSessionAvailable { requestSessionCheck() }
       }
       .onChange(of: selectedAccessNeedsCheck) { _, needsCheck in
         if needsCheck, !sessionNeedsCheck { requestSessionCheck() }
       }
       .onChange(of: scenePhase) { _, phase in
         guard phase == .active else { return }
-        restoreSavedHome()
+        restoreLocalSession()
         Task { await store.registerBackgroundUpdates() }
         if sessionNeedsCheck {
           if !sessionCheckRunning { requestSessionCheck() }
@@ -139,17 +145,22 @@
       }
     }
 
-    private func restoreSavedHome() {
-      savedHome = nil
+    private func restoreLocalSession() {
+      localSessionAvailable = false
       guard let selection = FamilySessionSelection(storedValue: lastConfirmedFamily),
-        let accountKey = selection.accountKey,
-        store.accountLedgerKey == nil || store.accountLedgerKey == accountKey,
-        matchesSavedICloudIdentity()
+        let account = selection.accountKey,
+        store.accountLedgerKey == nil || store.accountLedgerKey == account,
+        matchesSavedICloudIdentity(),
+        let zone = try? JSONDecoder().decode(SavedZone.self, from: lastConfirmedFamilyZone)
       else { return }
-      let cache = FamilyBankCache(
-        accountKey: accountKey, familyID: selection.familyID, isOwner: selection.isOwner)
-      guard let banks = cache.load(), !banks.isEmpty else { return }
-      savedHome = (selection, banks)
+      let id = CKRecordZone.ID(zoneName: zone.name, ownerName: zone.owner)
+      if selectedFamily == nil {
+        selectedLedger = LocalMovementLedger.familyContainer(
+          accountKey: account, familyID: selection.familyID)
+        selectedAccount = account
+        selectedFamily = .init(id: id, familyID: selection.familyID, isOwner: selection.isOwner)
+      }
+      localSessionAvailable = selectedFamily?.id == id && selectedAccount == account
     }
 
     private func matchesSavedICloudIdentity() -> Bool {
@@ -161,45 +172,12 @@
       return token.isEqual(saved)
     }
 
-    private func savedFamilyHome(banks: [FamilyBank], isOwner: Bool) -> some View {
-      ScrollView {
-        VStack(alignment: .leading, spacing: 20) {
-          Text(isOwner ? "Tus alcancías" : "Mi alcancía")
-            .font(.largeTitle.bold())
-            .accessibilityAddTraits(.isHeader)
-          Label("Últimos datos guardados", systemImage: "clock.arrow.circlepath")
-            .font(.subheadline)
-          Text("Podrás hacer cambios cuando iCloud confirme tu acceso.")
-            .foregroundStyle(.secondary)
-          ForEach(banks) { bank in
-            if isOwner {
-              FamilyBankVisualCard(bank: bank, photo: nil, isOwnerBank: false)
-            } else {
-              MemberBankBalanceCard(bank: bank)
-              ForEach(Array(bank.movements.suffix(5).reversed())) { movement in
-                MovementRow(
-                  symbol: movement.amount > 0 ? "banknote" : "cart",
-                  title: movement.concept, detail: bank.displayName,
-                  amount: MovementWorkspace.amount(movement.amount, currency: bank.currency),
-                  credit: movement.amount > 0)
-              }
-            }
-          }
-          Button("Comprobar ahora", action: requestSessionCheck)
-        }
-        .frame(maxWidth: 600, alignment: .leading)
-        .padding(20)
-      }
-      .foregroundStyle(Palette.ink)
-      .background(Palette.background.ignoresSafeArea())
-    }
-
     private var sessionCheckStatus: some View {
       VStack(spacing: 14) {
         if sessionCheckRunning {
           ProgressView("Comprobando tu acceso a iCloud")
         } else {
-          Text("Conéctate a internet para comprobar tu acceso. Aún no hay una copia disponible para esta sesión.")
+          Text("Conéctate a internet para preparar el acceso sin conexión en este iPhone.")
           Button("Reintentar", action: requestSessionCheck)
         }
       }
@@ -227,15 +205,14 @@
               sessionSettings: settings, onExit: requestExit))
         },
         familyStore: ledger,
-        family: family, store: store,
+        family: family, store: store, accountKey: account,
         canAccess: {
           !protectsSession && !store.isBusy && !store.ledgerAccessNeedsCheck
             && store.accountLedgerKey == account
             && selectedFamily == family && store.memberships.contains(family)
         },
         canDisplay: {
-          !protectsSession && store.accountLedgerKey == account && selectedFamily == family
-            && store.memberships.contains(family)
+          canUseSession && selectedFamily == family && selectedAccount == account
         },
         isSelected: {
           !protectsSession && store.accountLedgerKey == account && selectedFamily == family
@@ -248,6 +225,7 @@
     }
 
     private func requestExit() {
+      guard !protectsSession else { return }
       if let selectedFamily, !selectedFamily.isOwner {
         exitRequest = selectedFamily
       } else {
@@ -260,7 +238,8 @@
       exitRequest = nil
       lastConfirmedFamily = ""
       lastConfirmedFamilyIdentity = Data()
-      savedHome = nil
+      lastConfirmedFamilyZone = Data()
+      localSessionAvailable = false
       sessionNeedsCheck = false
       sessionCheckRunning = false
       selectedFamily = nil
@@ -306,7 +285,9 @@
             return
           }
           if selectedFamily == family, selectedAccount == accountKey {
+            selectedFamily = family
             remember(family, accountKey: accountKey)
+            restoreLocalSession()
           } else {
             open(family)
           }
@@ -333,11 +314,14 @@
       remember(family, accountKey: accountKey)
       selectedAccount = accountKey
       selectedFamily = family
+      restoreLocalSession()
     }
 
     private func remember(_ family: FamilySharingStore.Membership, accountKey: String) {
       lastConfirmedFamily = FamilySessionSelection(
         familyID: family.familyID, isOwner: family.isOwner, accountKey: accountKey).storedValue
+      lastConfirmedFamilyZone = (try? JSONEncoder().encode(SavedZone(
+        name: family.id.zoneName, owner: family.id.ownerName))) ?? Data()
       if let token = FileManager.default.ubiquityIdentityToken {
         lastConfirmedFamilyIdentity = (try? NSKeyedArchiver.archivedData(
           withRootObject: token, requiringSecureCoding: true)) ?? Data()

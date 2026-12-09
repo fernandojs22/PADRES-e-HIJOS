@@ -398,22 +398,35 @@ entra en **Ver la meta > Editar meta > Eliminar meta**. Confirma la
 eliminación. Las metas activas del catálogo registran la eliminación
 para impedir que una solicitud anterior las vuelva a crear.
 
-### Consultar las alcancías sin conexión
+### Usar las alcancías sin conexión
 
-En Debug, abre Inicio con internet una vez en cada rol para confirmar
-la sesión y guardar las alcancías. Activa el modo avión, apaga también el
-Wi‑Fi si permanece activo y vuelve a abrir la app. Mientras se confirma
-el acceso, **Últimos datos guardados** acompaña los saldos de
-administración o el saldo personal y hasta cinco movimientos recientes
-del miembro. Al recuperar la conexión, la app reintenta
-comprobar la sesión y vuelve al Inicio habitual.
+Abre la versión Debug con internet en cada iPhone hasta que cargue Inicio.
+Así se guarda la sesión, el catálogo y la generación del historial. Apaga
+Wi‑Fi y datos móviles y vuelve a abrir. Prueba desde los formularios
+habituales un depósito como administrador y un gasto como miembro. El
+cambio debe aparecer localmente bajo **Cambios pendientes de sincronizar**
+y seguir visible tras cerrar y volver a abrir.
 
-La copia se guarda por cuenta y familia. Para abrirla tras relanzar la
-app, iOS debe entregar la misma identidad local de iCloud que se guardó
-al confirmar la sesión. Si el sistema no entrega esa identidad o no
-queda una copia local, se debe recuperar el acceso en línea. Una
-revocación confirmada retira el acceso. La consulta sin conexión no
-habilita escrituras. El miembro solo ve su alcancía personal.
+Al reconectar, abre la app o toca **Mi perfil > Sincronización > Comprobar
+ahora**. CloudKit revalida los permisos y el saldo. Las operaciones del
+miembro pasan por su buzón y aparecen confirmadas después de que la app del
+administrador las procese. Refresca ambos iPhone y comprueba que cada
+operación aparece una sola vez. Prueba también crear y completar una meta
+y verificar que el gasto asociado solo se aplica una vez.
+
+La cola usa un archivo JSON con escritura atómica en Application Support.
+El catálogo confirmado y los cambios pendientes se guardan por separado.
+El saldo visible se calcula aplicando los pendientes compatibles sobre
+los movimientos confirmados. En **Sincronización** se pueden revisar los
+cambios y descartar los que se rechazaron o quedaron atrás tras un
+reinicio del historial. Si el saldo remoto difiere, la operación puede
+quedar pendiente de revisión.
+
+El flujo cubre las alcancías del catálogo. Las invitaciones y cambios de
+integrantes requieren internet, al igual que cerrar o reiniciar una familia.
+El miembro opera su alcancía personal y no ve las compartidas de otros
+titulares en la copia sin conexión. Si iOS no proporciona la identidad
+local de iCloud, la app solicita comprobar el acceso con internet.
 
 ### Cambiar la foto y el nombre de una alcancía
 

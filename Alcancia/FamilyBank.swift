@@ -22,7 +22,7 @@
     }
 
     struct GoalChange: Codable {
-      enum Action: String, Codable { case create, update, complete }
+      enum Action: String, Codable { case create, update, complete, delete }
 
       let requestID: UUID
       let goalID: UUID
@@ -57,6 +57,7 @@
     var symbol: String? = nil
     var goals: [Goal]? = nil
     var handledGoalRequests: Set<UUID>? = nil
+    var deletedGoalIDs: Set<UUID>? = nil
     var alias: String? = nil
     var handledRenameRequests: Set<UUID>? = nil
 
@@ -119,6 +120,7 @@
       let index = goals.firstIndex { $0.id == change.goalID }
       switch change.action {
       case .create, .update:
+        if deletedGoalIDs?.contains(change.goalID) == true { return false }
         if change.action == .create, index != nil { return false }
         guard let name = change.name?.trimmingCharacters(in: .whitespacesAndNewlines),
           !name.isEmpty, name.count <= SavingsGoalDraft.maximumNameLength,
@@ -135,6 +137,14 @@
           goals[index].target = target
           goals[index].targetDate = change.date
         }
+      case .delete:
+        guard !madeByMember else { throw Failure.invalidAccess }
+        guard let index else { return false }
+        guard !goals[index].completed else { throw Failure.invalidBank }
+        goals.remove(at: index)
+        var deleted = deletedGoalIDs ?? []
+        deleted.insert(change.goalID)
+        deletedGoalIDs = deleted
       case .complete:
         guard let index else { throw Failure.invalidBank }
         guard !goals[index].completed else { return false }

@@ -12,19 +12,23 @@ struct CreateGoalExampleView: View {
   @State private var saving = false
   @State private var confirmed = true
   @State private var error: String?
+  @State private var confirmDelete = false
+  @State private var deleted = false
 
   let piggyBankName: String?
   let bankID: String?
   let editing: SavingsGoal?
   let onExampleEdit: ((SavingsGoalDraft) -> Void)?
+  let onDelete: (() -> Void)?
 
   init(
     piggyBankName: String? = nil, bankID: String? = nil, editing: SavingsGoal? = nil,
-    onExampleEdit: ((SavingsGoalDraft) -> Void)? = nil
+    onDelete: (() -> Void)? = nil, onExampleEdit: ((SavingsGoalDraft) -> Void)? = nil
   ) {
     self.piggyBankName = piggyBankName
     self.bankID = bankID
     self.editing = editing
+    self.onDelete = onDelete
     self.onExampleEdit = onExampleEdit
     _goalName = State(initialValue: editing?.name ?? "")
     _targetAmount = State(initialValue: editing.map { String($0.target / 100) } ?? "")
@@ -95,16 +99,26 @@ struct CreateGoalExampleView: View {
         Button {
           Task { await submit() }
         } label: {
-          let title = editing == nil ? "Guardar meta" : "Guardar cambios"
+          let title = saving ? "Guardando…" : (editing == nil ? "Guardar meta" : "Guardar cambios")
           Label(title, systemImage: "checkmark.circle.fill")
             .font(.headline)
             .frame(maxWidth: .infinity)
         }
-        .disabled(draft == nil || saving)
+        .disabled(draft == nil || saving || showingSummary)
         Text(workspace == nil ? "Demostración: los cambios serán temporales."
           : "Al completar tu meta, registraremos su importe como un gasto.")
           .font(.footnote)
           .foregroundStyle(.secondary)
+      }
+      if let editing, !editing.completed, editing.catalogBankID != nil,
+        workspace?.administrator == true
+      {
+        Section {
+          Button("Eliminar meta", systemImage: "trash", role: .destructive) {
+            confirmDelete = true
+          }
+          .disabled(saving)
+        }
       }
     }
     .scrollContentBackground(.hidden)
@@ -127,6 +141,29 @@ struct CreateGoalExampleView: View {
     } message: {
       Text(confirmed ? goalName : "La meta se actualizará cuando el administrador sincronice.")
     }
+    .alert("¿Eliminar esta meta?", isPresented: $confirmDelete) {
+      Button("Cancelar", role: .cancel) {}
+      Button("Eliminar meta", role: .destructive) {
+        Task {
+          guard let editing, let workspace, !saving else { return }
+          saving = true
+          defer { saving = false }
+          do {
+            try await workspace.delete(editing.id)
+            deleted = true
+          } catch {
+            self.error = error.localizedDescription
+          }
+        }
+      }
+    } message: {
+      Text("La meta se retirará de la alcancía.")
+    }
+    .alert("Meta eliminada", isPresented: $deleted) {
+      Button("Entendido") {
+        if let onDelete { onDelete() } else { dismiss() }
+      }
+    }
     .alert(
       "No pudimos guardar la meta",
       isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })
@@ -138,7 +175,7 @@ struct CreateGoalExampleView: View {
   }
 
   private func submit() async {
-    guard let draft, !saving else { return }
+    guard let draft, !saving, !showingSummary else { return }
     saving = true
     defer { saving = false }
     do {
@@ -154,7 +191,11 @@ struct CreateGoalExampleView: View {
       } else {
         onExampleEdit?(draft)
       }
-      showingSummary = true
+      if workspace != nil && confirmed {
+        dismiss()
+      } else {
+        showingSummary = true
+      }
     } catch {
       self.error = (error as? LocalizedError)?.errorDescription ?? "Vuelve a intentar."
     }

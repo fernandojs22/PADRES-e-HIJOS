@@ -391,6 +391,30 @@ swiftc -D DEBUG Alcancia/FamilyBank.swift Alcancia/LocalMovementLedger.swift \
   && /tmp/cofre-movements-check
 ```
 
+### Eliminar una meta duplicada
+
+En el perfil administrador, abre **Metas**, selecciona la alcancía y
+entra en **Ver la meta > Editar meta > Eliminar meta**. Confirma la
+eliminación. Las metas activas del catálogo registran la eliminación
+para impedir que una solicitud anterior las vuelva a crear.
+
+### Consultar las alcancías sin conexión
+
+En Debug, abre Inicio con internet una vez en cada rol para confirmar
+la sesión y guardar las alcancías. Activa el modo avión, apaga también el
+Wi‑Fi si permanece activo y vuelve a abrir la app. Mientras se confirma
+el acceso, **Últimos datos guardados** acompaña los saldos de
+administración o el saldo personal y hasta cinco movimientos recientes
+del miembro. Al recuperar la conexión, la app reintenta
+comprobar la sesión y vuelve al Inicio habitual.
+
+La copia se guarda por cuenta y familia. Para abrirla tras relanzar la
+app, iOS debe entregar la misma identidad local de iCloud que se guardó
+al confirmar la sesión. Si el sistema no entrega esa identidad o no
+queda una copia local, se debe recuperar el acceso en línea. Una
+revocación confirmada retira el acceso. La consulta sin conexión no
+habilita escrituras. El miembro solo ve su alcancía personal.
+
 ### Cambiar la foto y el nombre de una alcancía
 
 En ambos roles, abre el avatar de Inicio y toca **Mi perfil > Elegir de la
@@ -411,6 +435,14 @@ abre su sesión confirmada. Al cambiarla, vuelve a enviar la miniatura.
 La fecha de selección protege una elección nueva frente a una copia
 anterior. Prueba el recorrido con una imagen de muestra en el XS Max
 y comprueba la tarjeta correspondiente en el iPhone administrador.
+
+Para diagnosticar esta sincronización en Debug, abre **Mi perfil >
+Sincronización** en ambos dispositivos y pulsa **Comprobar ahora** primero
+en el miembro y después en el administrador. El miembro muestra la etapa
+de envío; el administrador indica el número de fotos aceptadas o el error
+de lectura. Una cuenta de cero no distingue entre una foto no enviada y
+una foto descartada por la validación. La comprobación sigue pendiente entre
+los dos iPhone y no modifica los permisos ni muestra datos de las cuentas.
 
 Desde **Mi perfil > Nombres de alcancías**, el administrador selecciona
 una alcancía y guarda su nombre. El miembro abre **Mi perfil > Cambiar

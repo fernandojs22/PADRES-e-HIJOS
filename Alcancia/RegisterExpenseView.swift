@@ -94,11 +94,11 @@ struct RegisterExpenseView: View {
         Button {
           Task { await complete() }
         } label: {
-          Label("Completar gasto", systemImage: "checkmark.circle.fill")
+          Label(saving ? "Guardando…" : "Completar gasto", systemImage: "checkmark.circle.fill")
             .frame(maxWidth: .infinity)
         }
         .disabled(
-          saving || !amount.contains { $0 != "0" }
+          saving || showingDetails || !amount.contains { $0 != "0" }
             || expenseDescription.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         )
         if let saveError {
@@ -132,7 +132,7 @@ struct RegisterExpenseView: View {
   }
 
   private func complete() async {
-    guard !saving else { return }
+    guard !saving, !showingDetails else { return }
     saving = true
     defer { saving = false }
     do {
@@ -144,7 +144,11 @@ struct RegisterExpenseView: View {
         try workspace?.save(requestID, destinationName, .expense, amount, expenseDescription, date)
       }
       saveError = nil
-      showingDetails = true
+      if isDemo || awaitsConfirmation {
+        showingDetails = true
+      } else {
+        dismiss()
+      }
     } catch {
       saveError = error.localizedDescription
     }

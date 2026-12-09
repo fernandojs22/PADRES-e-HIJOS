@@ -939,7 +939,11 @@
       let previousMemberships = memberships
       do {
         diagnosticStep = "Comprobar disponibilidad"
-        guard try await container.accountStatus() == .available else {
+        let availability = try await container.accountStatus()
+        if availability == .temporarilyUnavailable {
+          throw Failure.accountTemporarilyUnavailable
+        }
+        guard availability == .available else {
           throw Failure.accountUnavailable
         }
         diagnosticStep = "Identificar cuenta"
@@ -957,8 +961,12 @@
         ledgerAccessNeedsCheck = false
         succeeded = true
       } catch {
+        let cloudCode = (error as? CKError)?.code
+        let temporarilyUnavailable = (error as? Failure) == .accountTemporarilyUnavailable
+          || FamilyLedgerSync.isConnectionError(error) || cloudCode == .serviceUnavailable
+          || cloudCode == .requestRateLimited || cloudCode == .zoneBusy
         let keepAccessForRetry = keepingMembershipsWhileChecking && revision == accountRevision
-          && accountLedgerKey != nil && FamilyLedgerSync.isConnectionError(error)
+          && accountLedgerKey != nil && temporarilyUnavailable
         ledgerAccessNeedsCheck = keepAccessForRetry
         if keepAccessForRetry {
           memberships = previousMemberships
@@ -1215,7 +1223,7 @@
       if error is ExpenseSharingTrial.Failure { return ExpenseSharingTrial.message(for: error) }
       if let failure = error as? Failure {
         switch failure {
-        case .accountUnavailable:
+        case .accountUnavailable, .accountTemporarilyUnavailable:
           return "Activa iCloud en este iPhone y vuelve a intentar."
         case .accountChanged:
           return "Vuelve a comprobar tu acceso a iCloud."
@@ -1259,6 +1267,7 @@
 
     private enum Failure: Error {
       case accountUnavailable
+      case accountTemporarilyUnavailable
       case accountChanged
       case invalidShare
       case invitationUnavailable

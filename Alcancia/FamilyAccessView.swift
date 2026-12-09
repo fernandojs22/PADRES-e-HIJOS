@@ -6,6 +6,7 @@
   struct FamilySessionView: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("lastConfirmedFamily") private var lastConfirmedFamily = ""
+    @AppStorage("lastConfirmedFamilyIdentity") private var lastConfirmedFamilyIdentity = Data()
     @State private var store = FamilySharingStore.shared
     @State private var selectedFamily: FamilySharingStore.Membership?
     @State private var selectedAccount: String?
@@ -15,6 +16,7 @@
     @State private var sessionCheckID = UUID()
     @State private var expenseTrial: ExpenseSharingTrial.InvitationScope?
     @State private var exitRequest: FamilySharingStore.Membership?
+    @State private var savedHome: (selection: FamilySessionSelection, banks: [FamilyBank])?
 
     private var selectedAccessNeedsCheck: Bool {
       guard let selectedFamily, !store.isBusy else { return false }
@@ -34,7 +36,9 @@
 
     var body: some View {
       Group {
-        if let selectedFamily, let selectedLedger, expenseTrial == nil {
+        if protectsSession, let savedHome {
+          savedFamilyHome(banks: savedHome.banks, isOwner: savedHome.selection.isOwner)
+        } else if let selectedFamily, let selectedLedger, expenseTrial == nil {
           confirmedHome(for: selectedFamily, ledger: selectedLedger)
             .opacity(protectsSession ? 0 : 1)
             .allowsHitTesting(!protectsSession)
@@ -89,6 +93,7 @@
         }
       }
       .task(id: sessionCheckID) {
+        restoreSavedHome()
         await verifyRememberedSession()
       }
       .task {
@@ -103,6 +108,8 @@
       }
       .onReceive(NotificationCenter.default.publisher(for: .CKAccountChanged)) { _ in
         Task { @MainActor in
+          savedHome = nil
+          lastConfirmedFamilyIdentity = Data()
           exitRequest = nil
           if lastConfirmedFamily.isEmpty {
             expenseTrial = nil
@@ -113,11 +120,16 @@
           await store.registerBackgroundUpdates()
         }
       }
+      .onReceive(NotificationCenter.default.publisher(for: .NSUbiquityIdentityDidChange)) { _ in
+        restoreSavedHome()
+        if savedHome == nil { requestSessionCheck() }
+      }
       .onChange(of: selectedAccessNeedsCheck) { _, needsCheck in
         if needsCheck, !sessionNeedsCheck { requestSessionCheck() }
       }
       .onChange(of: scenePhase) { _, phase in
         guard phase == .active else { return }
+        restoreSavedHome()
         Task { await store.registerBackgroundUpdates() }
         if sessionNeedsCheck {
           if !sessionCheckRunning { requestSessionCheck() }
@@ -127,12 +139,67 @@
       }
     }
 
+    private func restoreSavedHome() {
+      savedHome = nil
+      guard let selection = FamilySessionSelection(storedValue: lastConfirmedFamily),
+        let accountKey = selection.accountKey,
+        store.accountLedgerKey == nil || store.accountLedgerKey == accountKey,
+        matchesSavedICloudIdentity()
+      else { return }
+      let cache = FamilyBankCache(
+        accountKey: accountKey, familyID: selection.familyID, isOwner: selection.isOwner)
+      guard let banks = cache.load(), !banks.isEmpty else { return }
+      savedHome = (selection, banks)
+    }
+
+    private func matchesSavedICloudIdentity() -> Bool {
+      guard !lastConfirmedFamilyIdentity.isEmpty,
+        let token = FileManager.default.ubiquityIdentityToken as? NSObject,
+        let saved = try? NSKeyedUnarchiver.unarchivedObject(
+          ofClasses: [token.classForCoder], from: lastConfirmedFamilyIdentity)
+      else { return false }
+      return token.isEqual(saved)
+    }
+
+    private func savedFamilyHome(banks: [FamilyBank], isOwner: Bool) -> some View {
+      ScrollView {
+        VStack(alignment: .leading, spacing: 20) {
+          Text(isOwner ? "Tus alcancías" : "Mi alcancía")
+            .font(.largeTitle.bold())
+            .accessibilityAddTraits(.isHeader)
+          Label("Últimos datos guardados", systemImage: "clock.arrow.circlepath")
+            .font(.subheadline)
+          Text("Podrás hacer cambios cuando iCloud confirme tu acceso.")
+            .foregroundStyle(.secondary)
+          ForEach(banks) { bank in
+            if isOwner {
+              FamilyBankVisualCard(bank: bank, photo: nil, isOwnerBank: false)
+            } else {
+              MemberBankBalanceCard(bank: bank)
+              ForEach(Array(bank.movements.suffix(5).reversed())) { movement in
+                MovementRow(
+                  symbol: movement.amount > 0 ? "banknote" : "cart",
+                  title: movement.concept, detail: bank.displayName,
+                  amount: MovementWorkspace.amount(movement.amount, currency: bank.currency),
+                  credit: movement.amount > 0)
+              }
+            }
+          }
+          Button("Comprobar ahora", action: requestSessionCheck)
+        }
+        .frame(maxWidth: 600, alignment: .leading)
+        .padding(20)
+      }
+      .foregroundStyle(Palette.ink)
+      .background(Palette.background.ignoresSafeArea())
+    }
+
     private var sessionCheckStatus: some View {
       VStack(spacing: 14) {
         if sessionCheckRunning {
           ProgressView("Comprobando tu acceso a iCloud")
         } else {
-          Text("Tu sesión espera la confirmación de iCloud.")
+          Text("Conéctate a internet para comprobar tu acceso. Aún no hay una copia disponible para esta sesión.")
           Button("Reintentar", action: requestSessionCheck)
         }
       }
@@ -192,6 +259,8 @@
       if selectedFamily?.isOwner != false { store.invitation = nil }
       exitRequest = nil
       lastConfirmedFamily = ""
+      lastConfirmedFamilyIdentity = Data()
+      savedHome = nil
       sessionNeedsCheck = false
       sessionCheckRunning = false
       selectedFamily = nil
@@ -269,6 +338,12 @@
     private func remember(_ family: FamilySharingStore.Membership, accountKey: String) {
       lastConfirmedFamily = FamilySessionSelection(
         familyID: family.familyID, isOwner: family.isOwner, accountKey: accountKey).storedValue
+      if let token = FileManager.default.ubiquityIdentityToken {
+        lastConfirmedFamilyIdentity = (try? NSKeyedArchiver.archivedData(
+          withRootObject: token, requiringSecureCoding: true)) ?? Data()
+      } else {
+        lastConfirmedFamilyIdentity = Data()
+      }
     }
   }
 

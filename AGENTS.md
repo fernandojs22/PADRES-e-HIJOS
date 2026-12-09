@@ -288,6 +288,15 @@ Consultar las [pruebas del módulo 5](README.md#prueba-local-de-metas).
 
 ### Módulo 6 en curso
 
+La comprobación de iCloud no bloquea la consulta de la última copia
+guardada de una sesión recordada si la identidad local coincide. Mostrar
+al administrador los saldos del catálogo de su familia. Mostrar al
+miembro su saldo personal y sus movimientos recientes. Excluir las
+alcancías compartidas de la copia del miembro. Las escrituras requieren acceso
+confirmado. Si la cuenta cambia o iCloud confirma la pérdida de acceso,
+dejar de mostrar esa copia. Una revocación remota solo se conoce al
+volver a contactar iCloud.
+
 La primera prueba usa la alcancía personal de Xavier y una cuenta de
 miembro confirmada. La app inicia la vinculación al detectar la aceptación
 de ese miembro en la sesión del administrador. Vincular por identidad
@@ -848,6 +857,25 @@ app cuando el creador haya elegido una opción.
 
 ## Convenciones al comenzar el desarrollo
 
+[usage-log]: logs/llm-usage.md
+[usage-guide]: LLM_USAGE_METRICS.md
+
+- Guardar las herramientas de automatización reutilizables en `tooling/`.
+  Parametrizar rutas y entradas para que puedan ejecutarse desde Terminal y
+  documentar sus dependencias y ejemplos en [el manual](tooling/README.md).
+  Reutilizar o ampliar una herramienta existente antes de crear otro script
+  para reducir trabajo repetido y consumo de tokens.
+- Registrar el uso de modelos por módulo en [el registro de consumo][usage-log]
+  según [la guía de métricas][usage-guide]. Usar el registro local de Codex
+  y `tooling/codex_usage.py` para consultar solo los metadatos y contadores
+  necesarios. Incluir pruebas, correcciones y reintentos en el mismo módulo.
+  Dejar vacíos los valores desconocidos, marcar los acumulados incompletos
+  como `partial` y cerrar el módulo con evidencia verificable.
+- Para los PDF nuevos, guardar el Markdown en `aprendiendo-swift/fuentes/`,
+  generar el documento con `tooling/generate_pdf.py` y revisar las páginas
+  con `tooling/render_pdf.py`. Usar bloques `diff` para los ajustes a
+  código existente y bloques sin `diff` para fragmentos totalmente nuevos.
+  Los scripts específicos de informes anteriores se conservan como referencia.
 - Para cada cambio de código o configuración (incluidos Swift y JSON), crear en
   `aprendiendo-swift/` un PDF que explique en
   español, con claridad profesional y nivel intermedio, qué cambió, por qué,

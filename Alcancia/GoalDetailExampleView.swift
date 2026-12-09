@@ -4,7 +4,8 @@ struct GoalDetailExampleView: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.savingsGoalWorkspace) private var workspace
   @State private var example: SavingsGoal
-  @State private var showingEdit = false
+  @State private var editingGoal: SavingsGoal?
+  @State private var wasDeleted = false
   @State private var showingConfirmation = false
   @State private var showingCompleted = false
   @State private var saving = false
@@ -64,16 +65,19 @@ struct GoalDetailExampleView: View {
     } message: {
       Text(error ?? "")
     }
-    .sheet(isPresented: $showingEdit) {
-      if let goal = currentGoal {
-        NavigationStack {
-          CreateGoalExampleView(editing: goal) { draft in
-            example = SavingsGoal(
-              id: goal.id, bankName: goal.bankName, name: draft.name, available: goal.available,
-              target: draft.target, targetDate: draft.targetDate)
-          }
-          .environment(\.savingsGoalWorkspace, workspace)
+    .sheet(item: $editingGoal, onDismiss: {
+      if wasDeleted { dismiss() }
+    }) { goal in
+      NavigationStack {
+        CreateGoalExampleView(editing: goal, onDelete: {
+          wasDeleted = true
+          editingGoal = nil
+        }) { draft in
+          example = SavingsGoal(
+            id: goal.id, bankName: goal.bankName, name: draft.name, available: goal.available,
+            target: draft.target, targetDate: draft.targetDate)
         }
+        .environment(\.savingsGoalWorkspace, workspace)
       }
     }
   }
@@ -125,7 +129,9 @@ struct GoalDetailExampleView: View {
       }
       if editable && !goal.completed {
         Section {
-          Button { showingEdit = true } label: {
+          Button {
+            editingGoal = goal
+          } label: {
             Label("Editar meta", systemImage: "pencil")
               .font(.headline)
               .frame(maxWidth: .infinity)

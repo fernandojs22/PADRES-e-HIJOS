@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import UIKit
 
 struct FamilyHistoryView: View {
   @Environment(\.movementWorkspace) private var workspace
@@ -140,7 +141,7 @@ struct FamilyHistoryView: View {
                 if sharedOnly || readOnly {
                   FamilyHistoryRow(
                     member: entry.member, bankName: entry.bankName, title: entry.title, amount: entry.amount,
-                    credit: entry.credit
+                    credit: entry.credit, stored: entry.stored
                   )
                 } else {
                   NavigationLink {
@@ -158,7 +159,7 @@ struct FamilyHistoryView: View {
                   } label: {
                     FamilyHistoryRow(
                       member: entry.member, bankName: entry.bankName, title: entry.title, amount: entry.amount,
-                      credit: entry.credit
+                      credit: entry.credit, stored: entry.stored
                     )
                   }
                   .accessibilityHint("Abre el detalle del movimiento")
@@ -216,6 +217,21 @@ private struct FamilyHistoryRow: View {
   let title: String
   let amount: String
   let credit: Bool
+  let stored: MovementWorkspace.Entry?
+  @Environment(\.profilePhotoStorageKey) private var profilePhotoStorageKey
+
+  @ViewBuilder
+  private var avatar: some View {
+    if stored?.isOwnerBank == true, let profilePhotoStorageKey {
+      ProfileAvatar(storageKey: profilePhotoStorageKey, defaultAsset: "Avatar")
+    } else if let data = stored?.portrait, let photo = UIImage(data: data) {
+      Image(uiImage: photo).resizable().scaledToFill()
+    } else if stored != nil {
+      Image(systemName: "person.crop.circle.fill").resizable().scaledToFit()
+    } else {
+      Image(member.avatar).resizable().scaledToFit()
+    }
+  }
 
   var body: some View {
     HStack(spacing: 12) {
@@ -226,9 +242,7 @@ private struct FamilyHistoryRow: View {
           .background(Color.yellow.opacity(0.15), in: Circle())
           .accessibilityHidden(true)
       } else {
-        Image(member.avatar)
-          .resizable()
-          .scaledToFit()
+        avatar
           .frame(width: 44, height: 44)
           .background(Color.purple.opacity(0.13), in: Circle())
           .clipShape(Circle())

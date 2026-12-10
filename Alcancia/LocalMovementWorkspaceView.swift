@@ -196,10 +196,7 @@
             canAccess: canQueueCatalogChanges,
             legacy: workspace))
         },
-        bankActivity: {
-          AnyView(FamilyBankRecentActivity(
-            state: bankCatalogState, administrator: role == .administrator, canDisplay: canDisplay))
-        })
+        administratorName: family.ownerGivenName)
         .background {
           if !family.isOwner, let profilePhotoStorageKey {
             ObservedProfilePhoto(storageKey: profilePhotoStorageKey) {
@@ -471,7 +468,8 @@
             minorUnits: movement.amount, concept: movement.concept,
             date: movement.date ?? .distantPast, fromMember: movement.fromMember == true,
             reverses: movement.reverses, catalogBankID: bank.id, catalogBankName: bank.displayName,
-            currency: bank.currency)
+            currency: bank.currency, portrait: bankCatalogState.snapshot.memberPhotos?[bank.id],
+            isOwnerBank: bankCatalogState.snapshot.ownerBankID == bank.id)
         }
       }
     }

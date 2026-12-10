@@ -13,6 +13,7 @@
       let familyID: UUID
       let isOwner: Bool
       var ownerDisplayName: String?
+      var ownerGivenName: String? = nil
 
       static func == (left: Self, right: Self) -> Bool {
         left.id == right.id && left.familyID == right.familyID && left.isOwner == right.isOwner
@@ -1009,10 +1010,9 @@
       let slot = try await readOwnFamilySlot(in: privateDatabase)
       ownFamilyIsArchived = slot.membership == nil && slot.followsArchive
       closingFamilyID = slot.isClosing ? slot.membership?.familyID : nil
-      if let ownedFamily = slot.membership {
-        confirmed.append(ownedFamily)
+      if var ownedFamily = slot.membership {
         if !slot.isClosing {
-          invitationSummary = await readInvitationSummary(in: ownedFamily, database: privateDatabase)
+          invitationSummary = await readInvitationSummary(in: &ownedFamily, database: privateDatabase)
           do {
             waitingForInvitee = try await reconcileDeferredExpenses(in: ownedFamily)
           } catch {
@@ -1020,6 +1020,7 @@
             ownerNotice = "iCloud aún no completó los permisos de gastos. Vuelve a comprobar."
           }
         }
+        confirmed.append(ownedFamily)
       }
       diagnosticStep = "Consultar zonas compartidas"
       for zone in try await sharedZones where Self.isFamilyZone(zone.zoneID) {
@@ -1113,11 +1114,12 @@
       return record
     }
 
-    private func readInvitationSummary(in family: Membership, database: CKDatabase) async
+    private func readInvitationSummary(in family: inout Membership, database: CKDatabase) async
       -> InvitationSummary
     {
       do {
         let share = try await readOwnedShare(in: family.id, database: database)
+        family.ownerGivenName = share?.owner.userIdentity.nameComponents?.givenName
         let guests = share?.participants.filter { $0.role == .privateUser } ?? []
         let accepted = guests.filter { $0.acceptanceStatus == .accepted }
         var notices = MemberAcceptanceNotices.load(for: family.familyID)

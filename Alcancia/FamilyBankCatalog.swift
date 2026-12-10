@@ -160,8 +160,8 @@
     }
 
     func submitMemberPortrait(
-      _ thumbnail: Data, for bankID: String, selectedAt: Date?
-    ) async throws {
+      _ thumbnail: Data, selectedAt: Date?
+    ) async throws -> Bool {
       guard !family.isOwner, FamilyBankPortrait.accepts(thumbnail) else {
         throw PortraitAccessFailure(step: "Preparación de la foto", underlying: Failure.invalidAccess)
       }
@@ -172,9 +172,6 @@
         throw PortraitAccessFailure(step: "Comprobación de familia", underlying: error)
       }
       let key = Self.memberKey(account, familyID: family.familyID)
-      guard key == bankID else {
-        throw PortraitAccessFailure(step: "Vínculo de la alcancía", underlying: Failure.invalidAccess)
-      }
 
       let zone: CKRecordZone.ID
       do {
@@ -182,27 +179,17 @@
       } catch {
         throw PortraitAccessFailure(step: "Acceso al buzón", underlying: error)
       }
-      let recordID = portraitID(in: zone)
-      let record: CKRecord
-      let previous: CKRecord?
-      do {
-        previous = try await optionalRecord(recordID)
-      } catch {
-        throw PortraitAccessFailure(step: "Lectura de la foto anterior", underlying: error)
+      let version = selectedAt?.timeIntervalSince1970.bitPattern ?? 0
+      let digest = SHA256.hash(data: thumbnail).map { String(format: "%02x", $0) }.joined()
+      let recordID = CKRecord.ID(recordName: "ProfilePhoto-\(version)-\(digest)", zoneID: zone)
+      if let previous = try await optionalRecord(recordID) {
+        guard previous.recordType == "FamilyBankProfilePhoto",
+          previous["thumbnail"] as? Data == thumbnail,
+          previous["selectedAt"] as? Date == selectedAt
+        else { throw PortraitAccessFailure(step: "Versión de la foto", underlying: Failure.invalidAccess) }
+        return true
       }
-      if let existing = previous {
-        guard existing.recordType == "FamilyBankProfilePhoto",
-          existing.creatorUserRecordID == account, existing.lastModifiedUserRecordID == account
-        else {
-          throw PortraitAccessFailure(step: "Autoría de la foto", underlying: Failure.invalidAccess)
-        }
-        let previousDate = existing["selectedAt"] as? Date ?? existing.modificationDate
-        guard FamilyBankPortrait.shouldPublish(selectedAt: selectedAt, over: previousDate)
-        else { return }
-        record = existing
-      } else {
-        record = CKRecord(recordType: "FamilyBankProfilePhoto", recordID: recordID)
-      }
+      let record = CKRecord(recordType: "FamilyBankProfilePhoto", recordID: recordID)
       record["thumbnail"] = thumbnail
       record["selectedAt"] = selectedAt
       do {
@@ -210,34 +197,49 @@
       } catch {
         throw PortraitAccessFailure(step: "Guardar foto en iCloud", underlying: error)
       }
+      return true
     }
 
     private func readMemberPortraits(
       _ members: [FamilySharingStore.ConfirmedMember], in zones: Set<CKRecordZone.ID>
     ) async throws -> [String: Data] {
-      let sources = members.compactMap { member -> (CKRecord.ID, String, CKRecord.ID)? in
+      var photos: [String: Data] = [:]
+      for member in members {
         let key = Self.memberKey(member.id, familyID: family.familyID)
         let zone = zoneID(key + inboxSuffix)
-        return zones.contains(zone) ? (member.id, key, portraitID(in: zone)) : nil
-      }
-      let records = try await fetchRecords(sources.map { $0.2 })
-      var photos: [String: Data] = [:]
-      for (member, bankID, id) in sources {
-        do {
-          guard let record = try records[id]?.get(), record.recordType == "FamilyBankProfilePhoto",
-            record.creatorUserRecordID == member, record.lastModifiedUserRecordID == member,
-            let data = record["thumbnail"] as? Data, FamilyBankPortrait.accepts(data)
-          else { continue }
-          photos[bankID] = data
-        } catch let error as CKError where error.code == .unknownItem || error.code == .zoneNotFound {
-          continue
-        }
+        guard zones.contains(zone) else { continue }
+        photos[key] = try await latestPortrait(in: zone, from: member.id)
       }
       return photos
     }
 
-    private func portraitID(in zone: CKRecordZone.ID) -> CKRecord.ID {
-      CKRecord.ID(recordName: "ProfilePhoto", zoneID: zone)
+    private func latestPortrait(in zone: CKRecordZone.ID, from author: CKRecord.ID) async throws
+      -> Data?
+    {
+      var token: CKServerChangeToken?
+      var latest: (date: Date, created: Date, name: String, data: Data)?
+      repeat {
+        let page = try await database.recordZoneChanges(
+          inZoneWith: zone, since: token, desiredKeys: ["thumbnail", "selectedAt"], resultsLimit: 100)
+        for (id, result) in page.modificationResultsByID
+          where id.recordName == "ProfilePhoto" || id.recordName.hasPrefix("ProfilePhoto-")
+        {
+          let record = try result.get().record
+          guard record.recordType == "FamilyBankProfilePhoto",
+            record.creatorUserRecordID == author, record.lastModifiedUserRecordID == author,
+            let data = record["thumbnail"] as? Data, FamilyBankPortrait.accepts(data)
+          else { continue }
+          let created = record.creationDate ?? .distantPast
+          let date = record["selectedAt"] as? Date
+            ?? (id.recordName == "ProfilePhoto" ? record.modificationDate : nil) ?? .distantPast
+          if let current = latest,
+            (date, created, id.recordName) <= (current.date, current.created, current.name)
+          { continue }
+          latest = (date, created, id.recordName, data)
+        }
+        token = page.moreComing ? page.changeToken : nil
+      } while token != nil
+      return latest?.data
     }
 
     private func loadMemberBanks(

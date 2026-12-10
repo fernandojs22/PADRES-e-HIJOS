@@ -285,7 +285,6 @@
               catalogState: bankCatalogState,
               refresh: {
                 await synchronize(manual: true)
-                if !family.isOwner { await publishMemberPortrait() }
               })
           } label: {
             Label("Sincronización", systemImage: "icloud")
@@ -338,8 +337,8 @@
       let previousGoals = goalSnapshot.goals
       let previousSpending = sync.memberLocalSpending
       let previousBanks = bankCatalogState.snapshot.banks
+      if !family.isOwner { Task { await publishMemberPortrait() } }
       await bankCatalogState.refresh(bankCatalog, isActive: canDisplay)
-      if !family.isOwner && !manual { Task { await publishMemberPortrait() } }
       let catalogNotified = canChangeLedger ? await deliverCatalogNotifications() : false
       await sync.synchronize(
         family: family, store: store, context: context, manual: manual, isSelected: isSelected)
@@ -353,7 +352,7 @@
 
     private func publishMemberPortrait() async {
       guard !family.isOwner, !portraitUploadInProgress else { return }
-      guard canChangeLedger, !bankCatalogState.showingCachedBanks else {
+      guard canDisplay(), !sync.resetting, !sync.resetPending else {
         portraitStatus = "Esperando la comprobación de iCloud."
         return
       }
@@ -361,11 +360,6 @@
         let photo = UserDefaults.standard.data(forKey: profilePhotoStorageKey)
       else {
         portraitStatus = "No hay una foto seleccionada en este perfil."
-        return
-      }
-      guard let bank = bankCatalogState.snapshot.banks.first(where: { $0.personalOwner != nil })
-      else {
-        portraitStatus = "Esperando la alcancía personal."
         return
       }
       let stamp = UserDefaults.standard.double(forKey: profilePhotoStorageKey + ".updatedAt")
@@ -381,11 +375,13 @@
       portraitUploadInProgress = true
       defer { portraitUploadInProgress = false }
       do {
-        try await bankCatalog.submitMemberPortrait(
-          thumbnail, for: bank.id,
+        let published = try await bankCatalog.submitMemberPortrait(
+          thumbnail,
           selectedAt: stamp > 0 ? Date(timeIntervalSince1970: stamp) : nil)
         lastPortraitUpload = (stamp, photo, .now)
-        portraitStatus = "Foto comprobada en iCloud."
+        portraitStatus = published
+          ? "La foto de este iPhone coincide con la de iCloud."
+          : "iCloud conserva otra foto más reciente. Vuelve a elegir esta foto si quieres reemplazarla."
         if UserDefaults.standard.data(forKey: profilePhotoStorageKey) != photo {
           portraitUploadInProgress = false
           await publishMemberPortrait()

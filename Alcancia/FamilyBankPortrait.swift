@@ -19,11 +19,15 @@
           kCGImageSourceCreateThumbnailFromImageAlways: true,
           kCGImageSourceCreateThumbnailWithTransform: true,
           kCGImageSourceThumbnailMaxPixelSize: maximumPixels,
-        ] as CFDictionary),
-        let thumbnail = UIImage(cgImage: image).jpegData(compressionQuality: 0.68),
-        accepts(thumbnail)
+        ] as CFDictionary)
       else { return nil }
-      return thumbnail
+      let avatar = UIImage(cgImage: image)
+      for quality: CGFloat in [0.68, 0.5, 0.35, 0.2] {
+        if let thumbnail = avatar.jpegData(compressionQuality: quality), accepts(thumbnail) {
+          return thumbnail
+        }
+      }
+      return nil
     }
 
     static func accepts(_ thumbnail: Data) -> Bool {

@@ -214,18 +214,19 @@
     func remove(
       _ member: FamilySharingStore.ConfirmedMember, from catalog: FamilyBankCatalog,
       isActive: () -> Bool
-    ) async {
-      guard !busy, isActive() else { return }
+    ) async throws {
+      let key = FamilyBankCatalog.memberKey(member.id, familyID: catalog.family.familyID)
+      guard !busy, isActive(), catalog.family.isOwner,
+        !pending.contains(where: { $0.bankID == key })
+      else { throw FamilyBank.Failure.invalidAccess }
       busy = true
-      do {
-        try await catalog.store.removeBankMember(member, in: catalog.family)
-      } catch {
-        busy = false
-        issue = error.localizedDescription
-        return
-      }
-      busy = false
-      await refresh(catalog, isActive: isActive)
+      defer { busy = false }
+      try await catalog.store.removeBankMember(member, in: catalog.family)
+      guard isActive() else { return }
+      var updated = confirmedSnapshot
+      updated.members.removeAll { $0.id == member.id }
+      updated.banks.removeAll { $0.id == key }
+      showConfirmed(updated)
     }
 
     func refresh(_ catalog: FamilyBankCatalog, isActive: () -> Bool) async {
@@ -303,7 +304,6 @@
     let isActive: () -> Bool
     let canWrite: () -> Bool
     var legacyDestination: (() -> AnyView)?
-    @State private var memberToRemove: FamilySharingStore.ConfirmedMember?
     @State private var creating = false
     @State private var inviting = false
 
@@ -336,17 +336,6 @@
                 createTitle: "Crear alcancía compartida",
                 canCreate: !state.snapshot.members.isEmpty && canWrite(),
                 create: { creating = true }, invite: { inviting = true })
-              Section("Miembros confirmados") {
-                ForEach(state.snapshot.members) { member in
-                  Button(role: .destructive) {
-                    memberToRemove = member
-                  } label: {
-                    Label("Retirar a \(member.name)", systemImage: "person.crop.circle.badge.minus")
-                  }
-                  .disabled(state.busy)
-                }
-              }
-              .cardStyle()
             }
           }
           if state.showingCachedBanks {
@@ -376,23 +365,7 @@
           inviting = false
         }
       }
-      .alert(
-        "¿Retirar a este miembro?",
-        isPresented: Binding(get: { memberToRemove != nil }, set: { if !$0 { memberToRemove = nil } }),
-        presenting: memberToRemove
-      ) { member in
-        Button("Cancelar", role: .cancel) {}
-        Button("Retirar miembro", role: .destructive) {
-          Task {
-            await state.remove(member, from: catalog, isActive: isActive)
-          }
-        }
-      } message: { member in
-        Text(
-          "\(member.name) perderá el acceso a su alcancía y a las compartidas de esta familia. "
-            + "Su alcancía personal se retirará de la familia."
-        )
-      }
+
     }
 
     private func refresh() async {
@@ -522,7 +495,7 @@
           await state.refresh(catalog, isActive: isActive)
         }
       } label: {
-        if !catalog.family.isOwner, bank.personalOwner != nil {
+        if !catalog.family.isOwner {
           MemberBankBalanceCard(bank: bank)
         } else {
           FamilyBankVisualCard(
@@ -537,22 +510,43 @@
   struct MemberBankBalanceCard: View {
     let bank: FamilyBank
 
-    var body: some View {
-      HStack {
-        VStack(alignment: .leading, spacing: 8) {
-          Text("Dinero que tienes").font(.headline)
-          Text(MovementWorkspace.amount(bank.balance, currency: bank.currency))
-            .font(.largeTitle.bold()).minimumScaleFactor(0.7)
-        }
-        Spacer(minLength: 0)
-        Image("Mascot").resizable().scaledToFit().frame(width: 120, height: 120)
-          .accessibilityHidden(true)
-      }
-      .padding(20).frame(maxWidth: .infinity, alignment: .leading)
-      .background(Palette.mint,
-                  in: RoundedRectangle(cornerRadius: 24))
-    }
+    private var shared: Bool { bank.personalOwner == nil }
 
+    var body: some View {
+      HStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
+          Text(shared ? bank.displayName : "Dinero que tienes")
+            .font(.headline)
+            .lineLimit(2, reservesSpace: true)
+            .minimumScaleFactor(0.75)
+          Text(MovementWorkspace.amount(bank.balance, currency: bank.currency))
+            .font(.largeTitle.bold())
+            .lineLimit(1)
+            .minimumScaleFactor(0.35)
+            .layoutPriority(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        Group {
+          if shared {
+            Image(systemName: bank.symbol ?? "sun.max.fill")
+              .font(.system(size: 32, weight: .semibold))
+              .foregroundStyle(.orange)
+              .frame(width: 62, height: 62)
+              .background(.yellow.opacity(0.18), in: Circle())
+          } else {
+            Image("Mascot").resizable().scaledToFit()
+          }
+        }
+        .frame(width: 72, height: 72)
+        .accessibilityHidden(true)
+      }
+      .padding(18)
+      .frame(maxWidth: .infinity, minHeight: 144, alignment: .leading)
+      .background(shared ? Color.white : Palette.mint, in: RoundedRectangle(cornerRadius: 24))
+      .overlay(alignment: .topTrailing) {
+        if shared { SharedPiggyBankBadge().padding(8) }
+      }
+    }
   }
 
   struct FamilyBankVisualCard: View {
@@ -613,6 +607,7 @@
   private struct FamilyBankDetail: View {
     @Environment(\.dismiss) private var dismiss
     @State private var confirmingRemoval = false
+    @State private var memberToRemove: FamilySharingStore.ConfirmedMember?
     @State private var removing = false
     @State private var removalError: String?
     let bankID: String
@@ -626,6 +621,13 @@
         detail(for: bank)
       } else {
         ContentUnavailableView("Alcancía no disponible", systemImage: "tray")
+      }
+    }
+
+    private func memberOwner(of bank: FamilyBank) -> FamilySharingStore.ConfirmedMember? {
+      guard catalog.family.isOwner, let owner = bank.personalOwner else { return nil }
+      return state.snapshot.members.first {
+        FamilyBankCatalog.memberKey($0.id, familyID: catalog.family.familyID) == owner
       }
     }
 
@@ -682,6 +684,15 @@
         } label: {
           Label("Ver historial completo", systemImage: "clock.arrow.circlepath")
         }
+        if let member = memberOwner(of: bank) {
+          Section {
+            Button("Retirar a \(member.name)", role: .destructive) {
+              memberToRemove = member
+            }
+            .disabled(removing || state.busy || !canWrite()
+                      || state.pending.contains { $0.bankID == bankID })
+          }
+        }
         if catalog.family.isOwner && bank.personalOwner == nil {
           Section {
             Button("Eliminar alcancía compartida", role: .destructive) {
@@ -709,12 +720,36 @@
       } message: {
         Text("Se borrarán el historial y las metas de esta alcancía y dejará de aparecer para sus miembros.")
       }
-      .alert("No se pudo eliminar la alcancía", isPresented: Binding(
+      .confirmationDialog(
+        "¿Retirar a este miembro?",
+        isPresented: Binding(get: { memberToRemove != nil }, set: { if !$0 { memberToRemove = nil } }),
+        presenting: memberToRemove
+      ) { member in
+        Button("Retirar miembro", role: .destructive) {
+          Task { await removeMember(member) }
+        }
+      } message: { member in
+        Text("Se eliminará la alcancía personal de \(member.name) y perderá acceso a la familia.")
+      }
+      .alert("No se pudo completar la acción", isPresented: Binding(
         get: { removalError != nil }, set: { if !$0 { removalError = nil } })
       ) {
         Button("Entendido", role: .cancel) { removalError = nil }
       } message: {
         Text(removalError ?? "")
+      }
+    }
+
+    private func removeMember(_ member: FamilySharingStore.ConfirmedMember) async {
+      guard !removing else { return }
+      removing = true
+      defer { removing = false }
+      do {
+        try await state.remove(member, from: catalog, isActive: canWrite)
+        dismiss()
+        Task { await refresh() }
+      } catch {
+        removalError = error.localizedDescription
       }
     }
 

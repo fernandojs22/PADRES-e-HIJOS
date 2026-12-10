@@ -44,7 +44,7 @@ struct HomeView: View {
           .tag(Destination.piggyBanks)
       }
       NavigationStack { SavingsGoalsView(administrator: role == .administrator) }
-        .tabItem { Label("Metas", systemImage: role == .administrator ? "target" : "star") }
+        .tabItem { Label("Metas", systemImage: "target") }
         .tag(Destination.goals)
     }
     .tint(Palette.ink)

@@ -43,6 +43,7 @@
 
     func schedule(
       _ event: Event, id: String, reportExisting: Bool = true,
+      preview: String? = nil,
       canDeliver: () -> Bool = { true }
     ) async -> Bool {
       let identifier = "\(event.rawValue).\(id)"
@@ -55,6 +56,7 @@
 
       let content = UNMutableNotificationContent()
       content.title = event.title
+      if let preview { content.body = preview }
       content.sound = .default
       let request = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
       do {

@@ -14,7 +14,7 @@ verificables para este proyecto.
 | T1 | Herramientas para PDF | Generación y revisión reutilizables | Generar y revisar el manual y un informe | Codex |  | gpt-6.2-sol / medium | 1 | 2.4 min | 2.4 min | 1,488,014 (1,477,632 de caché) | 5,235 |  | Done | Manual 126 y ambos comandos verificados. Turno `01a25c0d-76b2-7cc2-ad12-46c5ae2306d2`. |
 | T2 | Registro de consumo LLM | Extractor y registro por módulo | Extraer las métricas y registrar evidencia | Codex |  | gpt-6.2-sol / medium | 1 | 2.1 min | 2.1 min | 1,227,876 (1,220,096 de caché) | 3,942 |  | Done | Extractor probado con turno cerrado y activo. Manual 127. Turno `01a25c13-872a-7252-aaf2-55f91187f5d8`. |
 | M6 | Sincronización y uso sin internet | Sincronización, retratos y alcancías compartidas | Aceptación de cierre en Debug | Codex | | gpt-6.1-terra / medium, gpt-6.2-sol / low, gpt-6.2-sol / medium | 12 (partial) | | | 32,488,205 (31,907,200 de caché) (partial) | 51,420 (partial) | | Done | Cierre confirmado por el creador. Los turnos medidos se enumeran abajo. |
-| T3 | Ajustes de pantallas de ambos roles | Inicio, carrusel, historial y saludo | Compilar y revisar en iPhone | Codex | | gpt-6.2-sol / medium | 1 | | | 3,124,407 (3,114,240 de caché) (partial) | 4,208 (partial) | | In review | PDF 132. Turno `01a2617f-377d-7ae0-8044-950070170b25`; medición abierta. |
+| T3 | Ajustes de pantallas de ambos roles | Inicio, historial, carrusel, avisos y retiro | Compilar y revisar en iPhone | Codex | | gpt-6.2-sol / medium | 2 | | | 7,693,455 (7,667,200 de caché) (partial) | 10,253 (partial) | | In review | PDFs 132 y 133. Turnos `01a2617f-377d-7ae0-8044-950070170b25`, `01a26190-ee68-7483-bd21-2f2b6fec035e`; medición abierta. |
 
 ### Cobertura de M6
 

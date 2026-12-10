@@ -47,6 +47,7 @@
     @State private var bankCatalogState = FamilyBankCatalogState()
     @State private var portraitUploadInProgress = false
     @State private var portraitStatus = "Aún no se ha comprobado."
+    @State private var greetingName = ""
     @State private var lastPortraitUpload: (selectedAt: Double, photo: Data, uploadedAt: Date)?
     @State private var remoteObserverID = UUID()
     @State private var confirmingReset = false
@@ -196,7 +197,7 @@
             canAccess: canQueueCatalogChanges,
             legacy: workspace))
         },
-        administratorName: family.ownerGivenName)
+        administratorName: greetingName.isEmpty ? family.ownerGivenName : greetingName)
         .background {
           if !family.isOwner, let profilePhotoStorageKey {
             ObservedProfilePhoto(storageKey: profilePhotoStorageKey) {
@@ -219,6 +220,9 @@
           updateSnapshot(records)
         }
         .onAppear {
+          if family.isOwner, let accountKey {
+            greetingName = UserDefaults.standard.string(forKey: "administrator.greeting.\(accountKey)") ?? ""
+          }
           if canDisplay(), let accountKey {
             bankCatalogState.restoreCache(.init(
               accountKey: accountKey, familyID: family.familyID, isOwner: family.isOwner))
@@ -270,6 +274,18 @@
           }
         }
         Section("Preferencias") {
+          if family.isOwner, let accountKey {
+            TextField("Nombre para el saludo", text: Binding(
+              get: { greetingName },
+              set: { value in
+                greetingName = String(value.prefix(40))
+                UserDefaults.standard.set(
+                  greetingName.trimmingCharacters(in: .whitespacesAndNewlines),
+                  forKey: "administrator.greeting.\(accountKey)")
+              }))
+              .textContentType(.givenName)
+              .textInputAutocapitalization(.words)
+          }
           FamilyNotificationPermissionButton {
             Task {
               await deliverNotifications()
@@ -512,9 +528,20 @@
           } else {
             continue
           }
+          let completedGoal = bank.goals?.first {
+            $0.id == movement.id && $0.completedByMember
+          }
+          let preview: String
+          if let completedGoal, event == .memberExpense {
+            preview = "Se completó la meta «\(completedGoal.name)» en la alcancía de \(bank.displayName)."
+          } else if event == .memberExpense {
+            preview = "Se registró un gasto en la alcancía de \(bank.displayName)."
+          } else {
+            preview = "Se registró un depósito en «\(bank.displayName)»."
+          }
           let posted = await notifications.schedule(
             event, id: bank.id + "." + movement.id.uuidString, reportExisting: false,
-            canDeliver: { canChangeLedger })
+            preview: preview, canDeliver: { canChangeLedger })
           delivered = delivered || posted
         }
         if role == .member, bank.personalOwner != nil {
@@ -523,12 +550,16 @@
             let id = bank.id + "." + goal.id.uuidString
             if goal.reached {
               let posted = await notifications.schedule(
-                .goalReached, id: id, reportExisting: false, canDeliver: { canChangeLedger })
+                .goalReached, id: id, reportExisting: false,
+                preview: "«\(goal.name)» en «\(bank.displayName)».",
+                canDeliver: { canChangeLedger })
               delivered = delivered || posted
             }
             if goal.completedByMember {
               let posted = await notifications.schedule(
-                .goalCompleted, id: id, reportExisting: false, canDeliver: { canChangeLedger })
+                .goalCompleted, id: id, reportExisting: false,
+                preview: "Completaste «\(goal.name)» en «\(bank.displayName)».",
+                canDeliver: { canChangeLedger })
               delivered = delivered || posted
             }
           }
@@ -553,6 +584,7 @@
         if role == .administrator && entry.kind == .expense && entry.fromMember {
           let posted = await notifications.schedule(
             .memberExpense, id: entry.id.uuidString, reportExisting: false,
+            preview: "Se registró un gasto en «\(entry.bank?.rawValue ?? "Alcancía")».",
             canDeliver: { canChangeLedger })
           delivered = delivered || posted
         } else if role == .member && entry.kind == .deposit
@@ -560,6 +592,7 @@
         {
           let posted = await notifications.schedule(
             .depositReceived, id: entry.id.uuidString, reportExisting: false,
+            preview: "Se registró un depósito en «\(entry.bank?.rawValue ?? "Alcancía")».",
             canDeliver: { canChangeLedger })
           delivered = delivered || posted
         }
@@ -570,12 +603,14 @@
           if goal.firstReachedAt != nil {
             let posted = await notifications.schedule(
               .goalReached, id: goal.id.uuidString, reportExisting: false,
+              preview: "«\(goal.name)» en «\(goal.bank?.rawValue ?? "Alcancía")».",
               canDeliver: { canChangeLedger })
             delivered = delivered || posted
           }
           if goal.completedByMember && canChangeLedger {
             let posted = await notifications.schedule(
               .goalCompleted, id: goal.id.uuidString, reportExisting: false,
+              preview: "«\(goal.name)» en «\(goal.bank?.rawValue ?? "Alcancía")».",
               canDeliver: { canChangeLedger })
             delivered = delivered || posted
           }

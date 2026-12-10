@@ -130,8 +130,9 @@ como señales para consultar los cambios y verificar sus estados. Evitar
 prometer entrega inmediata. Estos avisos no son criterio de cierre del
 módulo 3. La implementación inicial usa notificaciones locales del sistema
 en Debug. Pedir permiso para mostrar banners y sonido, y respetar la
-configuración de iOS. Mantener los textos genéricos en la pantalla
-bloqueada, sin nombres ni importes. No usar una sección «Avisos» dentro
+configuración de iOS. Mantener el título genérico. Incluir el nombre de
+la alcancía y, si corresponde, la meta en el cuerpo, visible según la
+configuración de vistas previas de iOS. Omitir importes. No usar una sección «Avisos» dentro
 de la app para estos eventos. La entrega remota queda pendiente.
 
 En el módulo 4, probar localmente los avisos al administrador por un nuevo

@@ -645,6 +645,16 @@
       }
     }
 
+    func removeSharedBank(_ bankID: String) async throws {
+      guard family.isOwner, UUID(uuidString: bankID) != nil else { throw Failure.invalidAccess }
+      _ = try await verifySession()
+      let zone = zoneID(bankID)
+      guard let bank = try await readBank(in: zone) else { return }
+      guard bank.id == bankID, bank.personalOwner == nil else { throw Failure.invalidAccess }
+      _ = try await verifySession()
+      try await deleteZone(zone)
+    }
+
     func removeAllBanks() async throws {
       guard family.isOwner else { throw Failure.invalidAccess }
       for zone in try await zones() { try await deleteZone(zone) }

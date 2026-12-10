@@ -462,6 +462,29 @@ y el permiso del buzón privado.
 El 10 de diciembre de 2026 se verificó que la foto elegida en el XS Max
 apareció en la tarjeta de Xavier del iPhone administrador.
 
+#### Eliminar una alcancía compartida
+
+Como administrador, abre **Alcancías**, entra en una compartida y toca
+**Eliminar alcancía compartida**. Sincroniza primero sus cambios pendientes.
+Al confirmar, se eliminan su historial y sus metas, y los miembros dejan
+de verla cuando vuelven a sincronizar. Este paso requiere conexión.
+
+El creador confirmó la prueba de borrado desde el iPhone administrador.
+
+#### Verificación final de sincronización en Debug
+
+Para repetir la comprobación, instala la misma versión Debug en ambos
+iPhone, usa el mismo contenedor de CloudKit en **Development** y abre
+la sesión confirmada de cada rol. Usa una alcancía compartida de prueba
+para comprobar la creación, su aparición en el iPhone del miembro y su
+borrado desde el administrador. Si la lista conserva una copia anterior,
+abre **Mi perfil > Sincronización > Comprobar ahora** en el miembro.
+
+La prueba de borrado fue confirmada por el creador y forma parte de la
+evidencia de cierre técnico del [módulo 6][module-6-status].
+
+[module-6-status]: AGENTS.md#módulo-6-cerrado-en-debug
+
 #### Cambiar el nombre de una alcancía
 
 Desde **Mi perfil > Nombres de alcancías**, el administrador selecciona

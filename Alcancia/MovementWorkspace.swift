@@ -21,6 +21,8 @@ struct MovementWorkspace {
     var catalogBankID: String?
     var catalogBankName: String?
     var currency: String?
+    var portrait: Data? = nil
+    var isOwnerBank = false
 
     var bankID: String { catalogBankID ?? bank.name }
     var bankName: String { catalogBankName ?? bank.name }

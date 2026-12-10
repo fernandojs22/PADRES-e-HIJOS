@@ -23,16 +23,15 @@ struct HomeView: View {
   var bankCatalog: (() -> AnyView)?
   var bankCards: (() -> AnyView)?
   var bankActions: (() -> AnyView)?
-  var bankActivity: (() -> AnyView)?
+  var administratorName: String?
   @State private var selectedTab: Destination = .home
 
   var body: some View {
     TabView(selection: $selectedTab) {
       NavigationStack {
         DashboardView(
-          role: role, onExit: onExit, profile: profile, bankCatalog: bankCatalog,
-          bankCards: bankCards, bankActions: bankActions, bankActivity: bankActivity,
-          onShowGoals: { selectedTab = .goals })
+          role: role, onExit: onExit, profile: profile, bankCards: bankCards,
+          bankActions: bankActions, administratorName: administratorName)
       }
       .tabItem { Label("Inicio", systemImage: "house") }
       .tag(Destination.home)
@@ -193,11 +192,21 @@ private struct DashboardView: View {
   let role: AppRole
   let onExit: () -> Void
   let profile: (() -> AnyView)?
-  let bankCatalog: (() -> AnyView)?
   let bankCards: (() -> AnyView)?
   let bankActions: (() -> AnyView)?
-  let bankActivity: (() -> AnyView)?
-  let onShowGoals: () -> Void
+  let administratorName: String?
+
+  private var administratorGreeting: String {
+    let hour = Calendar.current.component(.hour, from: .now)
+    let greeting: String
+    switch hour {
+    case 5..<12: greeting = "Buenos días"
+    case 12..<19: greeting = "Buenas tardes"
+    default: greeting = "Buenas noches"
+    }
+    let name = workspace == nil ? "Fernando" : administratorName
+    return name.map { "\(greeting), \($0)" } ?? greeting
+  }
 
   private var featuredGoal: SavingsGoal? {
     if let goalWorkspace {
@@ -238,7 +247,7 @@ private struct DashboardView: View {
   private var administratorContent: some View {
     VStack(alignment: .leading, spacing: 24) {
       HStack(alignment: .top, spacing: 12) {
-        Text("Buenas tardes, Fernando")
+        Text(administratorGreeting)
           .font(.largeTitle.bold())
           .frame(maxWidth: .infinity, alignment: .leading)
         NavigationLink {
@@ -307,11 +316,9 @@ private struct DashboardView: View {
             .background(Palette.coral, in: RoundedRectangle(cornerRadius: 18))
         }
       }
-      if goalWorkspace != nil { goalsShortcut("Ver metas de ahorro") }
       SectionTitle(title: "Actividad reciente")
-      if let bankActivity { bankActivity() }
       if let workspace {
-        recentMovements(workspace.entries, showBank: true)
+        recentMovements(workspace.historyEntries, showBank: true)
       } else {
         VStack(spacing: 0) {
           MovementRow(
@@ -414,7 +421,6 @@ private struct DashboardView: View {
           }
           .buttonStyle(.plain)
         }
-        if goalWorkspace != nil { goalsShortcut("Ver mis metas") }
         Text("Las metas no reservan dinero.").font(.footnote).foregroundStyle(.secondary)
         if workspace == nil {
           SectionTitle(title: "Otras alcancías")
@@ -422,13 +428,6 @@ private struct DashboardView: View {
         }
       }
       if let bankCards { bankCards() }
-      if let bankCatalog {
-        NavigationLink {
-          bankCatalog()
-        } label: {
-          Label("Ver mis alcancías", systemImage: "star").cardStyle()
-        }
-      }
       if workspace?.personalBankAvailable == false {
         SectionTitle(title: "Mi meta")
         if let goal = featuredGoal {
@@ -445,12 +444,10 @@ private struct DashboardView: View {
             Label("Crear mi meta", systemImage: "plus.circle").cardStyle()
           }
         }
-        goalsShortcut("Ver mis metas")
       }
       SectionTitle(title: "Movimientos recientes")
-      if let bankActivity { bankActivity() }
       if let workspace {
-        recentMovements(workspace.entries(for: .xavier), showBank: false)
+        recentMovements(workspace.historyEntries.filter { !$0.shared }, showBank: false)
       } else {
         VStack(spacing: 0) {
           MovementRow(
@@ -482,19 +479,6 @@ private struct DashboardView: View {
     }
   }
 
-  private func goalsShortcut(_ title: String) -> some View {
-    Button(action: onShowGoals) {
-      HStack {
-        Label(title, systemImage: "target")
-          .font(.headline)
-        Spacer()
-        Image(systemName: "chevron.right").accessibilityHidden(true)
-      }
-      .cardStyle()
-    }
-    .buttonStyle(.plain)
-  }
-
   private func recentMovements(_ entries: [MovementWorkspace.Entry], showBank: Bool) -> some View {
     VStack(spacing: 0) {
       if entries.isEmpty {
@@ -504,7 +488,7 @@ private struct DashboardView: View {
         MovementRow(
           symbol: entry.kind == .deposit ? "banknote" : "cart",
           title: entry.concept,
-          detail: showBank ? entry.bank.name : entry.date.formatted(date: .abbreviated, time: .omitted),
+          detail: showBank ? entry.bankName : entry.date.formatted(date: .abbreviated, time: .omitted),
           amount: entry.amount, credit: entry.minorUnits > 0)
         if entry.id != entries.prefix(2).last?.id {
           Divider()

@@ -286,7 +286,13 @@ como miembro son independientes y se deduplican por meta y evento. La
 sincronización de metas entre cuentas y sus avisos remotos van al módulo 6.
 Consultar las [pruebas del módulo 5](README.md#prueba-local-de-metas).
 
-### Módulo 6 en curso
+### Módulo 6 cerrado en Debug
+
+El creador confirmó la prueba de borrado de una alcancía compartida desde
+el iPhone administrador. Con esa confirmación se cierra el módulo en
+Debug. El [README conserva el procedimiento técnico de verificación](README.md#verificación-final-de-sincronización-en-debug).
+La matriz de regresión sin conexión y las pruebas de entrega de
+avisos con la app cerrada se mantienen en el módulo 9.
 
 Una sesión recordada con la misma identidad local abre las pantallas
 normales del rol sin esperar iCloud. Para las alcancías del catálogo,
@@ -864,6 +870,12 @@ existentes. Las alternativas de iconos se guardan en `design/assets/icons/` y
 app cuando el creador haya elegido una opción.
 
 ## Convenciones al comenzar el desarrollo
+
+- Usar `README.md` para configurar, ejecutar, verificar y resolver problemas
+  de la app. Usar `AGENTS.md` como memoria del proyecto: planificación,
+  decisiones, definiciones, estado y pendientes de los módulos. Al cerrar un
+  módulo, registrar el estado en la memoria y enlazar el procedimiento o
+  la evidencia técnica desde el README.
 
 [usage-log]: logs/llm-usage.md
 [usage-guide]: LLM_USAGE_METRICS.md

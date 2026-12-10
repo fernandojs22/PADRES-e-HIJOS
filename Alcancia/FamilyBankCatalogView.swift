@@ -197,6 +197,20 @@
       sentMemberRequests.formIntersection(remaining.map(\.id))
     }
 
+    func removeSharedBank(
+      _ bankID: String, catalog: FamilyBankCatalog, isActive: () -> Bool
+    ) async throws {
+      guard isActive(), !busy, !pending.contains(where: { $0.bankID == bankID })
+      else { throw FamilyBank.Failure.invalidAccess }
+      busy = true
+      defer { busy = false }
+      try await catalog.removeSharedBank(bankID)
+      guard isActive() else { return }
+      var updated = confirmedSnapshot
+      updated.banks.removeAll { $0.id == bankID }
+      showConfirmed(updated)
+    }
+
     func remove(
       _ member: FamilySharingStore.ConfirmedMember, from catalog: FamilyBankCatalog,
       isActive: () -> Bool
@@ -386,34 +400,6 @@
     }
   }
 
-  struct FamilyBankRecentActivity: View {
-    let state: FamilyBankCatalogState
-    let administrator: Bool
-    let canDisplay: () -> Bool
-
-    var body: some View {
-      if canDisplay() {
-        let banks = state.snapshot.banks.filter { administrator || $0.personalOwner != nil }
-        let recent = banks.flatMap { bank in
-          bank.movements.reversed().map { (bank, $0) }
-        }.sorted { ($0.1.date ?? .distantPast) > ($1.1.date ?? .distantPast) }
-          .prefix(3)
-        if !recent.isEmpty {
-          VStack(spacing: 0) {
-            ForEach(Array(recent), id: \.1.id) { bank, movement in
-              MovementRow(
-                symbol: movement.amount > 0 ? "banknote" : "cart",
-                title: movement.concept, detail: bank.displayName,
-                amount: MovementWorkspace.amount(movement.amount, currency: bank.currency),
-                credit: movement.amount > 0)
-            }
-          }
-          .cardStyle()
-        }
-      }
-    }
-  }
-
   struct FamilyBankHomeActions: View {
     let catalog: FamilyBankCatalog
     let state: FamilyBankCatalogState
@@ -489,10 +475,14 @@
         if let issue = state.issue, !state.pending.isEmpty {
           Text(issue).font(.footnote).foregroundStyle(.secondary)
         }
-        if catalog.family.isOwner {
+        let ordered = catalog.family.isOwner ? banks
+          : banks.filter { $0.personalOwner != nil } + banks.filter { $0.personalOwner == nil }
+        if ordered.count == 1, let bank = ordered.first {
+          bankLink(bank)
+        } else if !ordered.isEmpty {
           ScrollView(.horizontal) {
             HStack(spacing: 12) {
-              ForEach(banks) { bank in
+              ForEach(ordered) { bank in
                 bankLink(bank)
                   .containerRelativeFrame(.horizontal) { width, _ in width * 0.84 }
               }
@@ -502,13 +492,11 @@
           .scrollTargetBehavior(.viewAligned)
           .accessibilityLabel("Alcancías de la familia")
           .scrollIndicators(.hidden)
-          if banks.count > 1 {
-            Text("Desliza para ver más alcancías")
-              .font(.footnote).foregroundStyle(.secondary)
-          }
-        } else {
-          ForEach(banks.filter { $0.personalOwner != nil }) { bank in
-            MemberBankBalanceCard(bank: bank)
+          Text("Desliza para ver más alcancías")
+            .font(.footnote).foregroundStyle(.secondary)
+        }
+        if !catalog.family.isOwner {
+          ForEach(ordered.filter { $0.personalOwner != nil }) { bank in
             NavigationLink {
               RegisterExpenseView(bankName: bank.displayName) { id, amount, concept, date in
                 try state.record(id: id, in: bank, units: amount, concept: concept, date: date,
@@ -524,11 +512,6 @@
             }
             .buttonStyle(.plain)
           }
-          let shared = banks.filter { $0.personalOwner == nil }
-          if !shared.isEmpty {
-            Text("Otras alcancías").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-            ForEach(shared, content: bankLink)
-          }
         }
       }
     }
@@ -539,9 +522,13 @@
           await state.refresh(catalog, isActive: isActive)
         }
       } label: {
-        FamilyBankVisualCard(
-          bank: bank, photo: state.snapshot.memberPhotos?[bank.id],
-          isOwnerBank: state.snapshot.ownerBankID == bank.id)
+        if !catalog.family.isOwner, bank.personalOwner != nil {
+          MemberBankBalanceCard(bank: bank)
+        } else {
+          FamilyBankVisualCard(
+            bank: bank, photo: state.snapshot.memberPhotos?[bank.id],
+            isOwnerBank: state.snapshot.ownerBankID == bank.id)
+        }
       }
       .buttonStyle(.plain)
     }
@@ -624,6 +611,10 @@
   }
 
   private struct FamilyBankDetail: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var confirmingRemoval = false
+    @State private var removing = false
+    @State private var removalError: String?
     let bankID: String
     let catalog: FamilyBankCatalog
     let state: FamilyBankCatalogState
@@ -682,12 +673,6 @@
             }
           }
         }
-        Section("Movimientos") {
-          ForEach(bank.movements.reversed()) { movement in
-            LabeledContent(movement.concept, value:
-              MovementWorkspace.amount(movement.amount, currency: bank.currency))
-          }
-        }
         NavigationLink {
           if !catalog.family.isOwner && bank.personalOwner != nil {
             PersonalHistoryView()
@@ -697,6 +682,19 @@
         } label: {
           Label("Ver historial completo", systemImage: "clock.arrow.circlepath")
         }
+        if catalog.family.isOwner && bank.personalOwner == nil {
+          Section {
+            Button("Eliminar alcancía compartida", role: .destructive) {
+              confirmingRemoval = true
+            }
+            .disabled(removing || state.busy || !canWrite()
+                      || state.pending.contains { $0.bankID == bankID })
+            if state.pending.contains(where: { $0.bankID == bankID }) {
+              Text("Sincroniza los cambios pendientes antes de eliminarla.")
+                .foregroundStyle(.secondary)
+            }
+          }
+        }
       }
       .scrollContentBackground(.hidden)
       .background(Palette.background.ignoresSafeArea())
@@ -704,6 +702,33 @@
       .navigationTitle(bank.displayName)
       .navigationBarTitleDisplayMode(.inline)
       .refreshable { await refresh() }
+      .confirmationDialog("¿Eliminar esta alcancía?", isPresented: $confirmingRemoval) {
+        Button("Eliminar alcancía", role: .destructive) {
+          Task { await removeSharedBank() }
+        }
+      } message: {
+        Text("Se borrarán el historial y las metas de esta alcancía y dejará de aparecer para sus miembros.")
+      }
+      .alert("No se pudo eliminar la alcancía", isPresented: Binding(
+        get: { removalError != nil }, set: { if !$0 { removalError = nil } })
+      ) {
+        Button("Entendido", role: .cancel) { removalError = nil }
+      } message: {
+        Text(removalError ?? "")
+      }
+    }
+
+    private func removeSharedBank() async {
+      guard !removing else { return }
+      removing = true
+      defer { removing = false }
+      do {
+        try await state.removeSharedBank(bankID, catalog: catalog, isActive: canWrite)
+        dismiss()
+        Task { await refresh() }
+      } catch {
+        removalError = error.localizedDescription
+      }
     }
 
     private func record(

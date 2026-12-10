@@ -22,6 +22,7 @@
     private struct SavedZone: Codable {
       let name: String
       let owner: String
+      var givenName: String? = nil
     }
 
     private var selectedAccessNeedsCheck: Bool {
@@ -158,7 +159,8 @@
         selectedLedger = LocalMovementLedger.familyContainer(
           accountKey: account, familyID: selection.familyID)
         selectedAccount = account
-        selectedFamily = .init(id: id, familyID: selection.familyID, isOwner: selection.isOwner)
+        selectedFamily = .init(id: id, familyID: selection.familyID, isOwner: selection.isOwner,
+                               ownerGivenName: zone.givenName)
       }
       localSessionAvailable = selectedFamily?.id == id && selectedAccount == account
     }
@@ -321,7 +323,7 @@
       lastConfirmedFamily = FamilySessionSelection(
         familyID: family.familyID, isOwner: family.isOwner, accountKey: accountKey).storedValue
       lastConfirmedFamilyZone = (try? JSONEncoder().encode(SavedZone(
-        name: family.id.zoneName, owner: family.id.ownerName))) ?? Data()
+        name: family.id.zoneName, owner: family.id.ownerName, givenName: family.ownerGivenName))) ?? Data()
       if let token = FileManager.default.ubiquityIdentityToken {
         lastConfirmedFamilyIdentity = (try? NSKeyedArchiver.archivedData(
           withRootObject: token, requiringSecureCoding: true)) ?? Data()

@@ -435,27 +435,34 @@ fototeca**. iOS entrega la imagen elegida. Una copia reducida queda en ese
 iPhone, por cuenta, familia y rol. Inicio y Mi perfil muestran la nueva
 foto. Si cancelas o falla la carga, conservas la foto anterior.
 
-Las tarjetas del administrador muestran la foto elegida en su propia
-alcancía y las miniaturas publicadas por sus miembros. La app prepara en
-el dispositivo del miembro un JPEG de hasta 176 píxeles y lo actualiza
-en su buzón privado, mediante el registro `FamilyBankProfilePhoto`.
-El administrador verifica tanto al creador como al último editor del
-registro. Cuando no hay una foto disponible, la tarjeta personal muestra
-un icono de perfil. Se conserva el símbolo propio de las compartidas.
+#### Configuración y autoría de las fotos en CloudKit
 
-La app intenta publicar la foto que el miembro ya tiene guardada cuando
-abre su sesión confirmada. Al cambiarla, vuelve a enviar la miniatura.
-La fecha de selección protege una elección nueva frente a una copia
-anterior. Prueba el recorrido con una imagen de muestra en el XS Max
-y comprueba la tarjeta correspondiente en el iPhone administrador.
+En Debug, instala la versión actual en ambos iPhone con el mismo contenedor
+y entorno **Development**. Usa una cuenta de iCloud distinta para cada rol
+y confirma la membresía antes de probar. El miembro necesita permiso de
+escritura en su buzón privado, que la app prepara al vincular su alcancía.
+El historial que recibe el miembro conserva el permiso de solo lectura.
 
-Para diagnosticar esta sincronización en Debug, abre **Mi perfil >
-Sincronización** en ambos dispositivos y pulsa **Comprobar ahora** primero
-en el miembro y después en el administrador. El miembro muestra la etapa
-de envío; el administrador indica el número de fotos aceptadas o el error
-de lectura. Una cuenta de cero no distingue entre una foto no enviada y
-una foto descartada por la validación. La comprobación sigue pendiente entre
-los dos iPhone y no modifica los permisos ni muestra datos de las cuentas.
+La app prepara un JPEG de hasta 176 píxeles y 32 000 bytes. El registro
+`FamilyBankProfilePhoto` guarda la miniatura en `thumbnail` y la fecha de
+selección en `selectedAt`. Cada selección usa un identificador
+`ProfilePhoto-<versión>-<huella>`, estable al reintentar. Así se puede
+publicar una imagen sin editar la anterior. El administrador comprueba que
+CloudKit atribuya tanto la creación como la última edición al miembro
+confirmado y muestra la versión válida más reciente. También puede leer
+el registro anterior `ProfilePhoto`.
+
+Si aparece **Autoría de la foto** en una versión anterior, actualiza ambos
+iPhone. Abre **Mi perfil > Sincronización > Comprobar ahora** primero en
+el miembro y luego en el administrador. Revisa la tarjeta: **Fotos de
+miembros recibidas: 1** cuenta una foto válida, pero por sí solo no indica
+qué versión se leyó. Si aparece **Acceso al buzón**, comprueba la membresía
+y el permiso del buzón privado.
+
+El 10 de diciembre de 2026 se verificó que la foto elegida en el XS Max
+apareció en la tarjeta de Xavier del iPhone administrador.
+
+#### Cambiar el nombre de una alcancía
 
 Desde **Mi perfil > Nombres de alcancías**, el administrador selecciona
 una alcancía y guarda su nombre. El miembro abre **Mi perfil > Cambiar

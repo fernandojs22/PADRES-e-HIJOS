@@ -7,6 +7,7 @@ struct GoalDetailExampleView: View {
   @State private var editingGoal: SavingsGoal?
   @State private var wasDeleted = false
   @State private var showingConfirmation = false
+  @State private var confirmingDeletion = false
   @State private var showingCompleted = false
   @State private var saving = false
   @State private var confirmed = true
@@ -58,12 +59,30 @@ struct GoalDetailExampleView: View {
       Text(workspace == nil ? "Completaste el ejemplo." : completedExpense)
     }
     .alert(
-      "No pudimos completar la meta",
+      "No pudimos actualizar la meta",
       isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })
     ) {
       Button("Entendido", role: .cancel) {}
     } message: {
       Text(error ?? "")
+    }
+    .alert("¿Eliminar esta meta?", isPresented: $confirmingDeletion) {
+      Button("Cancelar", role: .cancel) {}
+      Button("Eliminar meta", role: .destructive) {
+        Task {
+          guard let workspace, !saving else { return }
+          saving = true
+          defer { saving = false }
+          do {
+            try await workspace.delete(example.id)
+            dismiss()
+          } catch {
+            self.error = error.localizedDescription
+          }
+        }
+      }
+    } message: {
+      Text("Se quitará la meta. El gasto registrado al completarla seguirá en el historial.")
     }
     .sheet(item: $editingGoal, onDismiss: {
       if wasDeleted { dismiss() }
@@ -147,6 +166,14 @@ struct GoalDetailExampleView: View {
           if !goal.canComplete {
             Text("Podrás completar esta meta cuando tengas suficiente dinero disponible.")
           }
+        }
+      }
+      if goal.completed, workspace?.administrator == true {
+        Section {
+          Button("Eliminar meta", systemImage: "trash", role: .destructive) {
+            confirmingDeletion = true
+          }
+          .disabled(saving)
         }
       }
       Section {

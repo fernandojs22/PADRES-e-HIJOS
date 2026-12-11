@@ -178,7 +178,6 @@
       case .delete:
         guard !madeByMember else { throw Failure.invalidAccess }
         guard let index else { return false }
-        guard !goals[index].completed else { throw Failure.invalidBank }
         goals.remove(at: index)
         var deleted = deletedGoalIDs ?? []
         deleted.insert(change.goalID)

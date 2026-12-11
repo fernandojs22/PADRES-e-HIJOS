@@ -25,6 +25,7 @@
     enum Action: Codable {
       case create(FamilyBank, [Member])
       case movement(amount: Int, concept: String, date: Date)
+      case contribution(FamilyBankCatalog.Contribution)
       case goal(FamilyBank.GoalChange)
       case rename(String)
       case allowance(FamilyBank.WeeklyAllowance?)
@@ -37,11 +38,16 @@
     var ledgerGeneration: Int? = nil
     var createdAt: Date? = .now
 
+    var contributionGrant: String? {
+      guard case .contribution(let request) = action else { return nil }
+      return request.grant
+    }
+
     func isConfirmed(in bank: FamilyBank) -> Bool {
       switch action {
       case .create:
         return bank.id == bankID
-      case .movement, .correction:
+      case .movement, .contribution, .correction:
         return bank.movements.contains { $0.id == id }
       case .goal:
         return bank.handledGoalRequests?.contains(id) == true
@@ -53,7 +59,8 @@
     }
 
     func apply(to bank: inout FamilyBank, isOwner: Bool) throws {
-      guard bank.id == bankID, isOwner || bank.personalOwner == bankID
+      guard bank.id == bankID,
+        isOwner || bank.personalOwner == bankID || (bank.personalOwner == nil && contributionGrant != nil)
       else { throw FamilyBank.Failure.invalidAccess }
       guard !isConfirmed(in: bank) else { return }
       switch action {
@@ -66,6 +73,14 @@
         guard bank.balance + amount >= 0 else { throw FamilyBank.Failure.insufficientFunds }
         bank.movements.append(.init(
           id: id, amount: amount, concept: concept, date: date, fromMember: !isOwner))
+        bank.markReachedGoals()
+      case .contribution(let request):
+        let movement = request.movement
+        guard !isOwner, request.bankID == bank.id, request.isValid,
+          bank.personalOwner == nil || movement.amount > 0
+        else { throw FamilyBank.Failure.invalidAccess }
+        guard bank.balance + movement.amount >= 0 else { throw FamilyBank.Failure.insufficientFunds }
+        bank.movements.append(movement)
         bank.markReachedGoals()
       case .goal(let change):
         guard try bank.apply(change, madeByMember: !isOwner, recordedAt: createdAt ?? .distantPast)
@@ -102,6 +117,8 @@
           try await catalog.submitExpense(
             id: id, bank: bank, amount: -amount, concept: concept, date: date)
         }
+      case .contribution(let request):
+        try await catalog.submitContribution(request)
       case .goal(let change):
         _ = try await catalog.changeGoal(change, in: bank)
       case .rename(let name):

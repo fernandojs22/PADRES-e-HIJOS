@@ -82,18 +82,20 @@
       case goal(SharedSavingsGoal)
       case expense(LedgerReplicaMovement)
       case completion(MemberGoalCompletion)
+      case contribution(FamilyBankCatalog.Contribution)
 
       var name: String {
         switch self {
         case .goal(let goal): return "Goal-" + goal.id.uuidString
         case .expense(let expense): return "Expense-" + expense.id.uuidString
         case .completion(let request): return "Completion-" + request.goal.id.uuidString
+        case .contribution(let request): return "Contribution-" + request.movement.id.uuidString
         }
       }
 
       var debit: LedgerReplicaMovement? {
         switch self {
-        case .goal: return nil
+        case .goal, .contribution: return nil
         case .expense(let expense): return expense
         case .completion(let completion): return completion.expense
         }
@@ -230,6 +232,21 @@
       }
     }
 
+    func submitContribution(
+      _ request: FamilyBankCatalog.Contribution, family: FamilySharingStore.Membership,
+      store: FamilySharingStore, canAccess: () -> Bool
+    ) async throws {
+      let state = try await store.verifyBankSessionState(family)
+      guard !family.isOwner, canAccess(), request.bankID == LocalPiggyBank.personal.rawValue,
+        request.generation == state.generation, request.isValid, request.movement.amount > 0,
+        try await store.contributionGrant(for: state.account, in: family) == request.grant,
+        let inbox = try await store.personalSyncScope(
+          for: family, channel: .inbox, generation: .init(number: state.generation, pending: false)),
+        inbox.member == state.account, canAccess()
+      else { throw FamilyBank.Failure.invalidAccess }
+      try await Self.submit([.contribution(request)], in: inbox, canAccess: canAccess)
+    }
+
     private func exchange(
       family: FamilySharingStore.Membership, store: FamilySharingStore, context: ModelContext,
       generation: Generation, canAccess: () -> Bool
@@ -258,6 +275,27 @@
           try LocalSavingsGoals(context: context, role: .administrator)
             .importMemberCreations(goals)
           memberGoalCount = goals.count
+          let contributions = requests.compactMap { item -> FamilyBankCatalog.Contribution? in
+            if case .contribution(let request) = item { return request }
+            return nil
+          }
+          if !contributions.isEmpty,
+            let grant = try await store.contributionGrant(for: inbox.member, in: family)
+          {
+            guard canAccess(), !Task.isCancelled,
+              try await store.verifyBankSessionState(family).generation == generation.number
+            else { return false }
+            for request in contributions where request.grant == grant && request.isValid
+              && request.generation == generation.number
+              && request.bankID == LocalPiggyBank.personal.rawValue && request.movement.amount > 0
+            {
+              do {
+                try ledger.confirmCotitularDeposit(request.movement)
+              } catch LocalMovementLedger.Failure.conflict {
+                continue
+              }
+            }
+          }
           let debits = requests.compactMap { request in request.debit.map { ($0, request) } }
             .sorted { ($0.0.recordedAt, $0.0.id.uuidString) < ($1.0.recordedAt, $1.0.id.uuidString) }
           var rejected = 0

@@ -16,6 +16,7 @@
     private(set) var modifiedAt: Date?
     private(set) var lastSharedVersion: Data?
     private(set) var authoredByMember: Bool?
+    private(set) var deletedAt: Date?
 
     var bank: LocalPiggyBank? { LocalPiggyBank(rawValue: bankName) }
 
@@ -49,6 +50,11 @@
       advanceRevision(at: date)
     }
 
+    fileprivate func remove() {
+      advanceRevision(at: .now)
+      deletedAt = modifiedAt
+    }
+
     fileprivate func applyShared(_ goal: SharedSavingsGoal) throws {
       let version = try JSONEncoder().encode(goal)
       name = goal.name
@@ -58,6 +64,7 @@
       completedAt = goal.completedAt
       modifiedAt = goal.modifiedAt
       authoredByMember = goal.authoredByMember
+      deletedAt = goal.deletedAt
       lastSharedVersion = version
     }
 
@@ -94,6 +101,7 @@
     let modifiedAt: Date
     let completedAt: Date?
     let authoredByMember: Bool?
+    let deletedAt: Date?
 
     init(_ goal: LocalSavingsGoal, asMemberCreation: Bool = false) {
       id = goal.id
@@ -104,6 +112,7 @@
       modifiedAt = goal.modifiedAt ?? goal.createdAt
       completedAt = asMemberCreation ? nil : goal.completedAt
       authoredByMember = asMemberCreation ? true : goal.authoredByMember
+      deletedAt = asMemberCreation ? nil : goal.deletedAt
     }
 
     var draft: SavingsGoalDraft {
@@ -117,6 +126,7 @@
           goal.name.count <= SavingsGoalDraft.maximumNameLength,
           (1...SavingsGoalDraft.maximumTarget).contains(goal.target),
           goal.modifiedAt >= goal.createdAt,
+          goal.deletedAt == nil || goal.deletedAt == goal.modifiedAt,
           result.updateValue(goal, forKey: goal.id) == nil
         else { throw LocalSavingsGoals.Failure.invalidGoal }
       }
@@ -127,7 +137,9 @@
       self == previous || (
         id == previous.id && createdAt == previous.createdAt && modifiedAt > previous.modifiedAt
           && authoredByMember == previous.authoredByMember
-          && previous.completedAt == nil)
+          && previous.deletedAt == nil
+          && (previous.completedAt == nil || (
+            deletedAt != nil && completedAt == previous.completedAt)))
     }
   }
 
@@ -183,7 +195,7 @@
     static func memberCreations(in context: ModelContext) throws -> [SharedSavingsGoal] {
       let bank = LocalPiggyBank.personal.rawValue
       let query = FetchDescriptor<LocalSavingsGoal>(
-        predicate: #Predicate { $0.bankName == bank && $0.lastSharedVersion == nil })
+        predicate: #Predicate { $0.bankName == bank && $0.lastSharedVersion == nil && $0.deletedAt == nil })
       return try context.fetch(query).map { SharedSavingsGoal($0, asMemberCreation: true) }
     }
 
@@ -191,7 +203,7 @@
       let goals = try context.fetch(FetchDescriptor<LocalSavingsGoal>())
       let byID = Dictionary(uniqueKeysWithValues: goals.map { ($0.id, $0) })
       return try LocalMovementLedger(context: context).memberGoalDebits().compactMap { expense in
-        guard let goal = byID[expense.id], goal.completedByMember, goal.completedAt != nil
+        guard let goal = byID[expense.id], goal.completedByMember, goal.completedAt != nil, goal.deletedAt == nil
         else { return nil }
         return MemberGoalCompletion(goal: SharedSavingsGoal(goal), expense: expense)
       }
@@ -202,7 +214,7 @@
       let received = request.goal
       let expense = request.expense
       guard let completed = received.completedAt, expense.id == received.id,
-        let goal = try find(received.id), goal.bank == .personal,
+        let goal = try find(received.id), goal.bank == .personal, goal.deletedAt == nil,
         goal.name == received.name, goal.createdAt == received.createdAt,
         (1...SavingsGoalDraft.maximumTarget).contains(goal.target),
         received.target == goal.target, expense.minorUnits == -goal.target,
@@ -221,7 +233,7 @@
       let own = try context.fetch(FetchDescriptor<LocalSavingsGoal>())
       let byID = Dictionary(uniqueKeysWithValues: own.map { ($0.id, $0) })
       let new = try submitted.filter { value in
-        guard value.authoredByMember == true, value.completedAt == nil
+        guard value.authoredByMember == true, value.completedAt == nil, value.deletedAt == nil
         else { throw Failure.invalidGoal }
         guard let existing = byID[value.id] else { return true }
         guard existing.bank == .personal, existing.authoredByMember == true,
@@ -251,6 +263,17 @@
       for received in shared {
         if let existing = byID[received.id] {
           guard existing.bank == .personal else { throw Failure.conflict }
+          if received.deletedAt != nil {
+            if let data = existing.lastSharedVersion {
+              let previous = try JSONDecoder().decode(SharedSavingsGoal.self, from: data)
+              guard received.preserves(previous) else { throw Failure.conflict }
+            } else {
+              guard received.authoredByMember == true, existing.createdAt == received.createdAt
+              else { throw Failure.conflict }
+            }
+            try existing.applyShared(received)
+            continue
+          }
           guard let data = existing.lastSharedVersion else {
             guard received.authoredByMember == true, existing.createdAt == received.createdAt
             else { throw Failure.conflict }
@@ -297,6 +320,13 @@
       let goal = LocalSavingsGoal(id: id, bank: bank, draft: draft)
       goal.reach(with: balance, at: .now)
       context.insert(goal)
+      try commit()
+    }
+
+    func delete(id: UUID) throws {
+      guard role == .administrator, let goal = try find(id) else { throw Failure.notAllowed }
+      guard goal.deletedAt == nil else { return }
+      goal.remove()
       try commit()
     }
 
@@ -365,7 +395,7 @@
     }
 
     private func writableGoal(_ id: UUID) throws -> (LocalSavingsGoal, LocalPiggyBank) {
-      guard let goal = try find(id), let bank = goal.bank else { throw Failure.notFound }
+      guard let goal = try find(id), goal.deletedAt == nil, let bank = goal.bank else { throw Failure.notFound }
       try requireWrite(to: bank)
       return (goal, bank)
     }

@@ -246,6 +246,19 @@ invitaciones** en el iPhone del administrador y revisa el permiso del
 participante en el panel de Apple. Si iCloud aún no confirma el acceso, vuelve
 a tocar **Unirme a la familia** desde el enlace original. Tras una aceptación
 confirmada, usa **Recuperar acceso** para volver a consultar la familia.
+Si la invitación ya aparece como aceptada, el miembro usa **Comprobar mi
+acceso** con su cuenta de iCloud y la misma compilación Debug. La familia
+puede abrirse al verificar la membresía privada, aunque el buzón de gastos
+anterior aún esté pendiente. Si iCloud encuentra la zona pero no confirma
+su acceso, la app lo indica por separado.
+
+Si una versión anterior dejó a un miembro con **Puede editar** o como
+cotitular, abre la app actualizada en el iPhone administrador o toca
+**Mi perfil > Administrar familia > Volver a comprobar**. La app restaura el
+permiso privado de solo lectura en la invitación existente. Luego, en el
+iPhone del miembro, usa **Recuperar acceso > Comprobar mi acceso**.
+Las invitaciones pendientes se gestionan en la app. El permiso de
+escritura del buzón de gastos es independiente.
 
 El flujo **Debug** usa un registro ficticio y mantiene la demostración
 disponible desde **Ver demostración**. El estado «Esperando a iCloud» indica una
@@ -1084,3 +1097,52 @@ Si Xcode muestra una advertencia sobre **Traditional headermap style**, busca
 compilar para comprobar que desapareció.
 
 Las decisiones y el alcance se encuentran en `AGENTS.md` y `security/AGENTS.md`.
+
+### Verificar cotitulares y eliminación de metas en Debug
+
+1. Actualiza ambos iPhone. Como administrador, abre **Mi perfil >
+   Administrar familia > Miembros y códigos** y activa **Cotitular** en un
+   miembro confirmado. En su iPhone, comprueba la sincronización y abre
+   **Inicio > Poner dinero** para elegir su alcancía o una compartida
+   autorizada.
+2. Prueba un depósito en la propia y un depósito y un gasto en la
+   compartida. Sincroniza como administrador y después como miembro.
+   El buzón recibe la solicitud. El historial de solo lectura publica el
+   resultado confirmado, sin duplicar operaciones al reintentar.
+3. Desactiva **Cotitular** y vuelve a comprobar en ambos dispositivos.
+   Verifica que la compartida vuelva a mostrar solo acciones de consulta
+   y que el permiso de familia de iCloud siga siendo de solo lectura.
+   Comprueba que **Poner dinero** desaparece de Inicio y que el miembro
+   puede seguir anotando gastos en su propia alcancía.
+4. Desde **Metas**, elimina una meta de un miembro como administrador.
+   Comprueba en ambos iPhone que desaparezca. Si la meta estaba completada,
+   compara el historial para verificar que conserva el gasto.
+
+
+### Verificar el registro inicial
+
+En Debug, una familia nueva pide su nombre al administrador antes de
+crearla. El miembro completa su perfil al aceptar un enlace privado.
+Cada rol introduce un apodo, puede indicar género y fecha de nacimiento,
+y elige un avatar. El apodo del miembro se envía por el buzón cuando
+esté lista su alcancía. Si el nombre anterior sigue visible, comprueba
+la sincronización en el miembro y después en el administrador.
+El género y la fecha se guardan en un archivo protegido del iPhone.
+La recuperación de una familia ya usada conserva el recorrido normal.
+
+
+### Comprobar la sincronización de Inicio y los accesos de una compartida
+
+1. En **Inicio** de una sesión confirmada, desliza hacia abajo. La app usa
+   el mismo proceso de **Comprobar ahora** para consultar iCloud y enviar
+   los cambios pendientes.
+2. Como administrador, abre el detalle de una alcancía compartida. En
+   **Quién tiene acceso**, marca o desmarca un miembro y toca **Guardar
+   accesos**. Esto requiere internet.
+3. En el iPhone del miembro, vuelve a Inicio y desliza hacia abajo. La
+   tarjeta y su historial aparecen o desaparecen según el permiso. La
+   alcancía personal y la membresía familiar se conservan.
+4. Para revisar un fallo parcial, abre de nuevo el detalle y comprueba los
+   accesos. La compartición privada de CloudKit es la fuente del permiso.
+   La sincronización normal vuelve a publicar los enlaces autorizados y
+   elimina los obsoletos.

@@ -127,7 +127,7 @@ struct CreateGoalExampleView: View {
           .font(.footnote)
           .foregroundStyle(.secondary)
       }
-      if let editing, !editing.completed, editing.catalogBankID != nil,
+      if let editing, !editing.completed,
         workspace?.administrator == true
       {
         Section {

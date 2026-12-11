@@ -12,7 +12,9 @@ struct AlcanciaApp: App {
         FamilySessionView()
           .preferredColorScheme(.light)
       #else
-        RoleSelectionView()
+        ContentUnavailableView(
+          "Cofre de Sueños", systemImage: "icloud",
+          description: Text("El acceso familiar con iCloud aún no está disponible en esta compilación."))
           .preferredColorScheme(.light)
       #endif
     }

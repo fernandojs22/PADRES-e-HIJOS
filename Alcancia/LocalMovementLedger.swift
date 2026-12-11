@@ -299,6 +299,15 @@
       return units * 100
     }
 
+    func confirmCotitularDeposit(_ movement: FamilyBank.Movement) throws {
+      guard (1...100_000_000).contains(movement.amount), !movement.concept.isEmpty,
+        movement.concept.count <= 120
+      else { throw Failure.invalidMovement }
+      try append(.init(
+        id: movement.id, bank: .personal, kind: .deposit, minorUnits: movement.amount,
+        concept: movement.concept, fromMember: true, movementDate: movement.date))
+    }
+
     func record(
       id: UUID, bank: LocalPiggyBank, kind: LocalMovementKind, unsignedMinorUnits: Int,
       concept: String, role: AppRole, date: Date? = nil

@@ -12,6 +12,20 @@
       var portraitStatus: String? = nil
       var ownerBankID: String? = nil
       var ledgerGeneration: Int? = nil
+      var contributionGrant: String? = nil
+    }
+
+    struct Contribution: Codable, Equatable {
+      let bankID: String
+      let grant: String
+      let generation: Int
+      let movement: FamilyBank.Movement
+
+      var isValid: Bool {
+        movement.amount != 0 && (-100_000_000...100_000_000).contains(movement.amount)
+          && !movement.concept.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+          && movement.concept.count <= 120
+      }
     }
 
     typealias Failure = FamilyBank.Failure
@@ -54,7 +68,9 @@
       let session = try await verifiedSession()
       let account = session.account
       guard family.isOwner else {
+        async let grant = store.contributionGrant(for: account, in: family)
         var snapshot = try await loadMemberBanks(account: account, showPersonal: showPersonal)
+        snapshot.contributionGrant = try await grant
         snapshot.ledgerGeneration = session.generation
         return snapshot
       }
@@ -94,18 +110,25 @@
 
       if currentBanks[ownerKey] == nil { try await prepareOwnerBank(key: ownerKey) }
       let legacyMember = try await legacy
-      for member in members where member.id != legacyMember {
+      for member in members {
         let key = Self.memberKey(member.id, familyID: family.familyID)
         let bank = currentBanks[key] ?? FamilyBank(
           id: key, name: member.name, currency: "DOP", personalOwner: key, movements: [])
-        try await prepare(bank, recipients: [member.id])
+        if member.id != legacyMember {
+          try await prepare(bank, recipients: [member.id])
+        } else if try await store.contributionGrant(for: member.id, in: family) == nil {
+          continue
+        }
         try await prepareExpenseInbox(key: key, member: member.id)
-        try await applyMemberRequests(for: bank, member: member.id)
+        try await applyMemberRequests(
+          for: bank, member: member.id, generation: session.generation,
+          existingBanks: currentBanks, contributionsOnly: member.id == legacyMember)
       }
 
       let refreshedZones = try await zones()
       let refreshedBanks = try await readBanks(in: refreshedZones)
       var banks: [FamilyBank] = []
+      var sharedAccess: [String: Set<String>] = [:]
       for zone in refreshedZones {
         let id = String(zone.zoneName.dropFirst(zonePrefix.count))
         if id.hasSuffix(inboxSuffix) {
@@ -118,13 +141,11 @@
           try await deleteZone(zone)
         } else {
           if let share = try await removeInactiveGuests(in: zone, activeKeys: activeKeys) {
-            let approved = share.participants.compactMap { participant -> CKRecord.ID? in
-              guard participant.role == .privateUser, participant.permission == .readOnly,
-                participant.acceptanceStatus != .removed
-              else { return nil }
-              return participant.userIdentity.userRecordID
+            let approved = readOnlyRecipients(in: share)
+            try await publishAccess(bankID: bank.id, share: share, recipients: Array(approved))
+            if bank.personalOwner == nil {
+              sharedAccess[bank.id] = Set(approved.map { Self.memberKey($0, familyID: family.familyID) })
             }
-            try await publishAccess(bankID: bank.id, share: share, recipients: approved)
           }
           banks.append(bank)
         }
@@ -133,7 +154,8 @@
       let activeBanks = Set(banks.flatMap { [$0.id, $0.id + inboxSuffix] })
       for entry in try await accessRecords(for: nil) {
         guard let key = entry["memberKey"] as? String,
-          let id = entry["bankID"] as? String, activeKeys.contains(key), activeBanks.contains(id)
+          let id = entry["bankID"] as? String, activeKeys.contains(key), activeBanks.contains(id),
+          sharedAccess[id]?.contains(key) != false
         else {
           _ = try await database.deleteRecord(withID: entry.recordID)
           continue
@@ -519,6 +541,65 @@
       _ = try await save(request)
     }
 
+    func submitContribution(_ request: Contribution) async throws {
+      let session = try await verifiedSession()
+      let account = session.account
+      let key = Self.memberKey(account, familyID: family.familyID)
+      guard !family.isOwner, request.isValid, request.generation == session.generation,
+        try await store.contributionGrant(for: account, in: family) == request.grant,
+        let bank = try await confirmedBank(in: zoneID(request.bankID)),
+        bank.personalOwner == nil || (bank.personalOwner == key && bank.id == key
+          && request.movement.amount > 0)
+      else { throw Failure.invalidAccess }
+      let zone = try await openMemberInbox(key: key, account: account)
+      let recordID = CKRecord.ID(
+        recordName: "Contribution-\(request.movement.id.uuidString)", zoneID: zone)
+      if let existing = try await optionalRecord(recordID) {
+        guard let data = existing["payload"] as? Data,
+          try JSONDecoder().decode(Contribution.self, from: data) == request
+        else { throw Failure.invalidBank }
+        return
+      }
+      guard bank.balance + request.movement.amount >= 0 else { throw Failure.insufficientFunds }
+      let record = CKRecord(recordType: "FamilyBankContribution", recordID: recordID)
+      record["payload"] = try JSONEncoder().encode(request)
+      _ = try await save(record)
+    }
+
+    private func applyContribution(
+      _ request: Contribution, from member: CKRecord.ID, generation: Int
+    ) async throws {
+      let key = Self.memberKey(member, familyID: family.familyID)
+      guard request.isValid, request.generation == generation,
+        request.bankID == key || UUID(uuidString: request.bankID) != nil,
+        let bank = try await readBank(in: zoneID(request.bankID)),
+        bank.personalOwner == nil || (bank.personalOwner == key && bank.id == key
+          && request.movement.amount > 0),
+        let share = try await share(in: zoneID(bank.id)), share.publicPermission == .none,
+        share.currentUserParticipant?.role == .owner,
+        share.participants.contains(where: {
+          $0.role == .privateUser && $0.permission == .readOnly
+            && $0.acceptanceStatus == .accepted && $0.userIdentity.userRecordID == member
+        })
+      else { return }
+      let movement = request.movement
+      guard !bank.movements.contains(where: { $0.id == movement.id }),
+        bank.rejectedRequests?.contains(movement.id) != true,
+        try await verifiedSession().generation == generation,
+        try await store.contributionGrant(for: member, in: family) == request.grant
+      else { return }
+      do {
+        _ = try await addMovement(
+          id: movement.id, to: bank, amount: movement.amount,
+          concept: movement.concept, date: movement.date, fromMember: true)
+      } catch Failure.insufficientFunds {
+        try await rejectMemberRequest(movement.id, bankID: bank.id)
+      } catch Failure.invalidBank {
+        // Un identificador ya procesado o en conflicto no puede volver a aplicarse.
+        return
+      }
+    }
+
     private func prepareExpenseInbox(key: String, member: CKRecord.ID) async throws {
       let id = key + inboxSuffix
       let zone = zoneID(id)
@@ -547,7 +628,10 @@
       try await publishAccess(bankID: id, share: saved, recipients: [member])
     }
 
-    private func applyMemberRequests(for bank: FamilyBank, member: CKRecord.ID) async throws {
+    private func applyMemberRequests(
+      for bank: FamilyBank, member: CKRecord.ID, generation: Int,
+      existingBanks: [String: FamilyBank], contributionsOnly: Bool
+    ) async throws {
       let zone = zoneID(bank.id + inboxSuffix)
       let rejected = bank.rejectedRequests ?? []
       var confirmed = Set(bank.movements.map(\.id)).union(rejected)
@@ -567,6 +651,19 @@
           guard request.creatorUserRecordID == member, request.lastModifiedUserRecordID == member,
             let data = request["payload"] as? Data, data.count <= 4096
           else { continue }
+          if request.recordType == "FamilyBankContribution",
+            let contribution = try? JSONDecoder().decode(Contribution.self, from: data),
+            id.recordName == "Contribution-\(contribution.movement.id.uuidString)"
+          {
+            let movementID = contribution.movement.id
+            if let target = existingBanks[contribution.bankID],
+              target.rejectedRequests?.contains(movementID) == true
+                || target.movements.contains(where: { $0.id == movementID })
+            { continue }
+            try await applyContribution(contribution, from: member, generation: generation)
+            continue
+          }
+          guard !contributionsOnly else { continue }
           if request.recordType == "FamilyBankRenameRequest",
             let change = try? JSONDecoder().decode(FamilyBank.RenameRequest.self, from: data),
             id.recordName == "Rename-\(change.id.uuidString)", !renamed.contains(change.id),
@@ -655,6 +752,88 @@
       }
     }
 
+    struct SharedAccess {
+      let members: [FamilySharingStore.ConfirmedMember]
+      let selected: Set<CKRecord.ID>
+    }
+
+    func sharedAccess(for bankID: String) async throws -> SharedAccess {
+      _ = try await verifySession()
+      async let members = store.confirmedMembers(in: family)
+      let share = try await ownedSharedBankShare(for: bankID)
+      let active = try await members
+      return .init(members: active, selected: readOnlyRecipients(in: share).intersection(active.map(\.id)))
+    }
+
+    func updateSharedAccess(
+      for bankID: String, previous: Set<CKRecord.ID>, selected: Set<CKRecord.ID>
+    ) async throws -> SharedAccess {
+      _ = try await verifySession()
+      let share = try await ownedSharedBankShare(for: bankID)
+      let members = try await store.confirmedMembers(in: family)
+      let active = Set(members.map(\.id))
+      let removed = previous.subtracting(selected)
+      let current = readOnlyRecipients(in: share)
+      let added = selected.subtracting(previous).subtracting(current)
+      guard selected.isSubset(of: active) else { throw Failure.invalidAccess }
+
+      if !added.isEmpty {
+        let participants = try await store.container.shareParticipants(forUserRecordIDs: Array(added))
+        for id in added {
+          guard let participant = try participants[id]?.get(), participant.userIdentity.userRecordID == id
+          else { throw Failure.invalidAccess }
+          participant.role = .privateUser
+          participant.permission = .readOnly
+          share.addParticipant(participant)
+        }
+      }
+      let revoked = share.participants.filter {
+        guard $0.role == .privateUser, let id = $0.userIdentity.userRecordID else { return false }
+        return removed.contains(id)
+      }
+      for participant in revoked { share.removeParticipant(participant) }
+
+      _ = try await verifySession()
+      let confirmedShare: CKShare
+      if !added.isEmpty || !revoked.isEmpty {
+        guard let saved = try await save(share) as? CKShare else { throw Failure.invalidAccess }
+        confirmedShare = saved
+      } else {
+        confirmedShare = share
+      }
+      let confirmed = readOnlyRecipients(in: confirmedShare)
+      try await publishAccess(bankID: bankID, share: confirmedShare, recipients: Array(confirmed))
+      for id in removed.subtracting(confirmed) {
+        let key = Self.memberKey(id, familyID: family.familyID)
+        do {
+          _ = try await database.deleteRecord(withID: accessID(bankID: bankID, key: key))
+        } catch let error as CKError where error.code == .unknownItem {
+          continue
+        }
+      }
+      return .init(members: members, selected: confirmed.intersection(active))
+    }
+
+    private func ownedSharedBankShare(for bankID: String) async throws -> CKShare {
+      guard family.isOwner, UUID(uuidString: bankID) != nil else { throw Failure.invalidAccess }
+      let zone = zoneID(bankID)
+      async let bank = readBank(in: zone)
+      guard let share = try await share(in: zone), share.publicPermission == .none,
+        share.currentUserParticipant?.role == .owner,
+        let bank = try await bank, bank.id == bankID, bank.personalOwner == nil
+      else { throw Failure.invalidAccess }
+      return share
+    }
+
+    private func readOnlyRecipients(in share: CKShare) -> Set<CKRecord.ID> {
+      Set(share.participants.compactMap { participant in
+        guard participant.role == .privateUser, participant.permission == .readOnly,
+          participant.acceptanceStatus != .removed
+        else { return nil }
+        return participant.userIdentity.userRecordID
+      })
+    }
+
     func removeSharedBank(_ bankID: String) async throws {
       guard family.isOwner, UUID(uuidString: bankID) != nil else { throw Failure.invalidAccess }
       _ = try await verifySession()
@@ -678,7 +857,8 @@
       guard try await readBank(in: zone) == nil else { return }
       _ = try await database.save(CKRecordZone(zoneID: zone))
       let bank = FamilyBank(
-        id: key, name: "Mi alcancía", currency: "DOP", personalOwner: key, movements: [])
+        id: key, name: family.ownerNickname ?? "Mi alcancía", currency: "DOP",
+        personalOwner: key, movements: [])
       let record = CKRecord(recordType: "FamilyBank", recordID: bankRecordID(zone))
       record["payload"] = try JSONEncoder().encode(bank)
       do {
@@ -752,6 +932,7 @@
     private func publishAccess(
       bankID: String, share: CKShare, recipients: [CKRecord.ID]
     ) async throws {
+      guard !recipients.isEmpty else { return }
       guard share.publicPermission == .none, let url = share.url else { throw Failure.invalidAccess }
       let keys = recipients.map { Self.memberKey($0, familyID: family.familyID) }
       let existing = try await fetchRecords(keys.map { accessID(bankID: bankID, key: $0) })

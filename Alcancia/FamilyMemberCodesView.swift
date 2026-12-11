@@ -58,9 +58,19 @@
     @State private var confirmation = ""
     @State private var showingDisable = false
     @State private var status: String?
+    @State private var cotitular: Bool?
 
     var body: some View {
       Form {
+        if let cotitular {
+          Section {
+            Toggle("Cotitular", isOn: Binding(get: { cotitular }, set: { value in
+              Task { await updateCotitular(value) }
+            }))
+          } footer: {
+            Text("Puede poner dinero en su alcancía y registrar depósitos y gastos en las compartidas a las que tiene acceso.")
+          }
+        }
         Section {
           if let enabled {
             LabeledContent("Protección", value: enabled ? "Activada" : "Desactivada")
@@ -112,9 +122,27 @@
       status = nil
       defer { isWorking = false }
       do {
+        cotitular = try await store.contributionGrant(for: member.id, in: family) != nil
+      } catch {
+        status = "No pudimos consultar el permiso de cotitular."
+      }
+      do {
         enabled = try await store.isExitPINEnabled(for: member, in: family)
       } catch {
         status = "No pudimos consultar la protección. Vuelve a intentar."
+      }
+    }
+
+    private func updateCotitular(_ enabled: Bool) async {
+      guard !isWorking else { return }
+      isWorking = true
+      defer { isWorking = false }
+      do {
+        try await store.setCotitular(enabled, for: member, in: family)
+        cotitular = enabled
+        status = nil
+      } catch {
+        status = "No pudimos guardar el permiso de cotitular."
       }
     }
 

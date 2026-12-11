@@ -25,6 +25,7 @@ enum ExamplePiggyBank: CaseIterable {
 struct PiggyBankDetailView: View {
   @Environment(\.movementWorkspace) private var workspace
   let member: ExamplePiggyBank
+  var cotitularDeposit: ((UUID, String, String, Date) async throws -> Void)? = nil
 
   var body: some View {
     Form {
@@ -56,6 +57,18 @@ struct PiggyBankDetailView: View {
 
       PiggyBankGoalsSection(
         bank: member.name, editable: true, example: member == .xavier ? .skates : .trip)
+
+      if let cotitularDeposit {
+        Section("Acciones") {
+          NavigationLink {
+            AddMoneyView(bankName: "Mi alcancía", submit: cotitularDeposit)
+          } label: {
+            MovementActionLabel.deposit
+          }
+          .buttonStyle(.plain)
+          .listRowBackground(Color.clear)
+        }
+      }
 
       Section(workspace == nil ? "Movimientos de ejemplo" : "Movimientos recientes") {
         if let workspace {

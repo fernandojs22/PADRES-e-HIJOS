@@ -10,6 +10,23 @@ enum Palette {
   static let green = Color(red: 0.04, green: 0.55, blue: 0.30)
 }
 
+enum MovementActionLabel: View {
+  case deposit
+  case expense
+
+  var body: some View {
+    let isDeposit = self == .deposit
+    Label(isDeposit ? "Poner dinero" : "Anotar un gasto",
+          systemImage: isDeposit ? "plus" : "pencil")
+      .font(.headline)
+      .foregroundStyle(.white)
+      .frame(maxWidth: .infinity)
+      .padding(18)
+      .background(isDeposit ? Palette.ink : Palette.coral,
+                  in: RoundedRectangle(cornerRadius: 18))
+  }
+}
+
 struct HomeView: View {
   private enum Destination: Hashable {
     case home
@@ -24,6 +41,7 @@ struct HomeView: View {
   var bankCards: (() -> AnyView)?
   var bankActions: (() -> AnyView)?
   var administratorName: String?
+  var refresh: (() async -> Void)?
   @State private var selectedTab: Destination = .home
 
   var body: some View {
@@ -31,7 +49,7 @@ struct HomeView: View {
       NavigationStack {
         DashboardView(
           role: role, onExit: onExit, profile: profile, bankCards: bankCards,
-          bankActions: bankActions, administratorName: administratorName)
+          bankActions: bankActions, administratorName: administratorName, refresh: refresh)
       }
       .tabItem { Label("Inicio", systemImage: "house") }
       .tag(Destination.home)
@@ -195,6 +213,7 @@ private struct DashboardView: View {
   let bankCards: (() -> AnyView)?
   let bankActions: (() -> AnyView)?
   let administratorName: String?
+  let refresh: (() async -> Void)?
 
   private var administratorGreeting: String {
     let hour = Calendar.current.component(.hour, from: .now)
@@ -217,6 +236,14 @@ private struct DashboardView: View {
   }
 
   var body: some View {
+    if let refresh {
+      dashboard.refreshable { await refresh() }
+    } else {
+      dashboard
+    }
+  }
+
+  private var dashboard: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 24) {
         if workspace == nil {
@@ -298,22 +325,12 @@ private struct DashboardView: View {
         NavigationLink {
           AddMoneyView().environment(\.movementWorkspace, workspace)
         } label: {
-          Label("Poner dinero", systemImage: "plus")
-            .font(.headline)
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity)
-            .padding(18)
-            .background(Palette.ink, in: RoundedRectangle(cornerRadius: 18))
+          MovementActionLabel.deposit
         }
         NavigationLink {
           RegisterExpenseView().environment(\.movementWorkspace, workspace)
         } label: {
-          Label("Anotar un gasto", systemImage: "pencil")
-            .font(.headline)
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity)
-            .padding(18)
-            .background(Palette.coral, in: RoundedRectangle(cornerRadius: 18))
+          MovementActionLabel.expense
         }
       }
       SectionTitle(title: "Actividad reciente")
@@ -399,10 +416,7 @@ private struct DashboardView: View {
         NavigationLink {
           RegisterExpenseView(member: .xavier).environment(\.movementWorkspace, workspace)
         } label: {
-          Label("Anotar un gasto", systemImage: "pencil")
-            .font(.headline).foregroundStyle(.white)
-            .frame(maxWidth: .infinity).padding(18)
-            .background(Palette.coral, in: RoundedRectangle(cornerRadius: 18))
+          MovementActionLabel.expense
         }
         SectionTitle(title: "Mi meta")
         if let goal = featuredGoal {
@@ -428,6 +442,7 @@ private struct DashboardView: View {
         }
       }
       if let bankCards { bankCards() }
+      if let bankActions { bankActions() }
       if workspace?.personalBankAvailable == false {
         SectionTitle(title: "Mi meta")
         if let goal = featuredGoal {

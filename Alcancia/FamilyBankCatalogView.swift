@@ -25,7 +25,9 @@
         }
         guard let index = visible.banks.firstIndex(where: { $0.id == change.bankID })
         else { continue }
-        guard visible.banks[index].rejectedRequests?.contains(change.id) != true else { continue }
+        guard visible.banks[index].rejectedRequests?.contains(change.id) != true,
+          change.contributionGrant == nil || change.contributionGrant == visible.contributionGrant
+        else { continue }
         _ = try? change.apply(to: &visible.banks[index], isOwner: cache.isOwner)
       }
       return visible
@@ -102,10 +104,20 @@
     ) throws {
       guard let amount = LocalMovementLedger.minorUnits(from: units)
       else { throw FamilyBank.Failure.invalidBank }
-      try enqueue(.init(id: id, bankID: bank.id, action: .movement(
-        amount: expense ? -amount : amount,
-        concept: concept.trimmingCharacters(in: .whitespacesAndNewlines), date: date)),
-        isActive: isActive)
+      let signed = expense ? -amount : amount
+      let name = concept.trimmingCharacters(in: .whitespacesAndNewlines)
+      let action: FamilyBankPendingChange.Action
+      if cache?.isOwner == false && (!expense || bank.personalOwner == nil) {
+        guard let grant = confirmedSnapshot.contributionGrant,
+          let generation = confirmedSnapshot.ledgerGeneration
+        else { throw FamilyBank.Failure.invalidAccess }
+        action = .contribution(.init(
+          bankID: bank.id, grant: grant, generation: generation,
+          movement: .init(id: id, amount: signed, concept: name, date: date, fromMember: true)))
+      } else {
+        action = .movement(amount: signed, concept: name, date: date)
+      }
+      try enqueue(.init(id: id, bankID: bank.id, action: action), isActive: isActive)
     }
 
     private func sendPending(
@@ -125,6 +137,10 @@
           continue
         }
         guard !blockedBanks.contains(change.bankID) else { continue }
+        if let grant = change.contributionGrant, grant != confirmedSnapshot.contributionGrant {
+          issue = "El permiso de cotitular cambió. Revisa los cambios pendientes."
+          continue
+        }
         if case .create(let draft, _) = change.action,
           !projected.contains(where: { $0.id == draft.id })
         {
@@ -171,6 +187,9 @@
 
     private func canDiscard(_ change: FamilyBankPendingChange) -> Bool {
       guard let generation = confirmedSnapshot.ledgerGeneration else { return false }
+      if let grant = change.contributionGrant, !showingCachedBanks, !busy,
+        grant != confirmedSnapshot.contributionGrant
+      { return true }
       return change.ledgerGeneration != generation || confirmedSnapshot.banks.contains {
         $0.id == change.bankID && $0.rejectedRequests?.contains(change.id) == true
       }
@@ -240,7 +259,9 @@
           showConfirmed(readable)
         } showPersonal: { bank in
           guard isActive(), generation == startedGeneration else { return }
-          showConfirmed(.init(banks: [bank] + confirmedSnapshot.banks.filter { $0.personalOwner == nil }))
+          var early = confirmedSnapshot
+          early.banks = [bank] + early.banks.filter { $0.personalOwner == nil }
+          showConfirmed(early)
         }
         guard isActive(), generation == startedGeneration else { return }
         showConfirmed(updated)
@@ -281,6 +302,7 @@
         || confirmedSnapshot.ownerBankID != updated.ownerBankID
         || confirmedSnapshot.portraitStatus != updated.portraitStatus
         || confirmedSnapshot.ledgerGeneration != updated.ledgerGeneration
+        || confirmedSnapshot.contributionGrant != updated.contributionGrant
       if changed || snapshot.members != updated.members {
         confirmedSnapshot = updated
       }
@@ -379,26 +401,40 @@
     let canAccess: () -> Bool
     let legacy: MovementWorkspace
 
+    var legacyContribution: ((UUID, String, String, Date) async throws -> Void)? = nil
+
     var body: some View {
-      let deposits = destinations(for: .deposit)
-      let expenses = destinations(for: .expense)
-      NavigationLink {
-        AddMoneyView(destinations: deposits)
-      } label: {
-        action("Poner dinero", icon: "plus", color: Palette.ink)
+      if catalog.family.isOwner || state.snapshot.contributionGrant != nil {
+        let deposits = destinations(for: .deposit)
+        if catalog.family.isOwner || !deposits.isEmpty {
+          NavigationLink {
+            AddMoneyView(destinations: deposits)
+          } label: {
+            MovementActionLabel.deposit
+          }
+          .disabled(deposits.isEmpty || !canAccess())
+        }
       }
-      .disabled(deposits.isEmpty || !canAccess())
-      NavigationLink {
-        RegisterExpenseView(destinations: expenses)
-      } label: {
-        action("Anotar un gasto", icon: "pencil", color: Palette.coral)
+      if catalog.family.isOwner {
+        let expenses = destinations(for: .expense)
+        NavigationLink {
+          RegisterExpenseView(destinations: expenses)
+        } label: {
+          MovementActionLabel.expense
+        }
+        .disabled(expenses.isEmpty || !canAccess())
       }
-      .disabled(expenses.isEmpty || !canAccess())
     }
 
     private func destinations(for kind: MovementWorkspace.Kind) -> [MovementBankDestination] {
-      var result = state.snapshot.banks.map { bank in
+      let banks = state.snapshot.banks
+      let ordered = catalog.family.isOwner ? banks
+        : banks.filter { $0.personalOwner != nil } + banks.filter { $0.personalOwner == nil }
+      var result = ordered.map { bank in
         MovementBankDestination(id: bank.id, name: bank.displayName) { id, units, concept, date in
+          guard catalog.family.isOwner || state.snapshot.contributionGrant != nil else {
+            throw FamilyBank.Failure.invalidAccess
+          }
           try state.record(
             id: id, in: bank, units: units, concept: concept, date: date,
             expense: kind == .expense, isActive: canAccess)
@@ -406,21 +442,17 @@
         }
       }
       if legacy.personalBankAvailable {
-        result.append(MovementBankDestination(id: "legacy-personal", name: "Alcancía vinculada") {
-          id, units, concept, date in
-          try legacy.save(id, "Xavier", kind, units, concept, date)
-        })
+        if catalog.family.isOwner {
+          result.append(MovementBankDestination(id: "legacy-personal", name: "Alcancía vinculada") {
+            id, units, concept, date in
+            try legacy.save(id, "Xavier", kind, units, concept, date)
+          })
+        } else if let legacyContribution {
+          result.insert(.init(id: "legacy-personal", name: "Mi alcancía", save: legacyContribution),
+                        at: 0)
+        }
       }
       return result
-    }
-
-    private func action(_ title: String, icon: String, color: Color) -> some View {
-      Label(title, systemImage: icon)
-        .font(.headline)
-        .foregroundStyle(.white)
-        .frame(maxWidth: .infinity)
-        .padding(18)
-        .background(color, in: RoundedRectangle(cornerRadius: 18))
     }
   }
 
@@ -477,11 +509,7 @@
                 Task { await state.refresh(catalog, isActive: isActive) }
               }
             } label: {
-              Label("Anotar un gasto", systemImage: "pencil")
-                .font(.headline).foregroundStyle(.white)
-                .frame(maxWidth: .infinity).padding(18)
-                .background(Palette.coral,
-                            in: RoundedRectangle(cornerRadius: 18))
+              MovementActionLabel.expense
             }
             .buttonStyle(.plain)
           }
@@ -663,30 +691,31 @@
             }
             .disabled(!canWrite())
           }
+        }
+        let canDeposit = catalog.family.isOwner || state.snapshot.contributionGrant != nil
+        if canDeposit || bank.personalOwner != nil {
           Section("Acciones") {
-            NavigationLink("Poner dinero") {
-              AddMoneyView(bankName: bank.displayName) { id, units, concept, date in
-                try await record(id, units: units, concept: concept, date: date, in: bank)
+            VStack(spacing: 12) {
+              if canDeposit {
+                NavigationLink {
+                  AddMoneyView(bankName: bank.displayName) { id, units, concept, date in
+                    try await record(id, units: units, concept: concept, date: date, in: bank)
+                  }
+                } label: {
+                  MovementActionLabel.deposit
+                }
+              }
+              NavigationLink {
+                RegisterExpenseView(bankName: bank.displayName) { id, units, concept, date in
+                  try await record(id, units: units, concept: concept, date: date, in: bank,
+                                   expense: true)
+                }
+              } label: {
+                MovementActionLabel.expense
               }
             }
-            NavigationLink("Anotar un gasto") {
-              RegisterExpenseView(bankName: bank.displayName) { id, units, concept, date in
-                try await record(id, units: units, concept: concept, date: date, in: bank,
-                                 expense: true)
-              }
-            }
-          }
-        } else if bank.personalOwner != nil {
-          Section("Acciones") {
-            NavigationLink("Anotar un gasto") {
-              RegisterExpenseView(bankName: bank.displayName) {
-                id, units, concept, date in
-                try state.record(id: id, in: bank, units: units, concept: concept, date: date,
-                                 expense: true, isActive: canWrite)
-                Task { await state.refresh(catalog, isActive: isActive) }
-                Task { await refresh() }
-              }
-            }
+            .buttonStyle(.plain)
+            .listRowBackground(Color.clear)
           }
         }
         NavigationLink {
@@ -708,6 +737,9 @@
           }
         }
         if catalog.family.isOwner && bank.personalOwner == nil {
+          SharedBankAccessEditor(
+            bankID: bank.id, catalog: catalog,
+            canEdit: { canWrite() && !removing && !state.showingCachedBanks })
           Section {
             Button("Eliminar alcancía compartida", role: .destructive) {
               confirmingRemoval = true
@@ -796,6 +828,82 @@
       try state.record(id: id, in: bank, units: units, concept: concept, date: date,
                        expense: expense, isActive: canWrite)
       Task { await refresh() }
+    }
+  }
+
+  private struct SharedBankAccessEditor: View {
+    let bankID: String
+    let catalog: FamilyBankCatalog
+    let canEdit: () -> Bool
+
+    @State private var access: FamilyBankCatalog.SharedAccess?
+    @State private var selected = Set<CKRecord.ID>()
+    @State private var busy = false
+    @State private var status: String?
+
+    var body: some View {
+      Section("Quién tiene acceso") {
+        if let access {
+          if access.members.isEmpty {
+            Text("Todavía no hay miembros confirmados.")
+              .foregroundStyle(.secondary)
+          }
+          ForEach(access.members) { member in
+            Toggle(member.name, isOn: Binding(
+              get: { selected.contains(member.id) },
+              set: { enabled in
+                if enabled { selected.insert(member.id) } else { selected.remove(member.id) }
+              }))
+              .disabled(busy || !canEdit())
+          }
+          if !access.members.isEmpty {
+            Button("Guardar accesos") {
+              Task { await save(previous: access.selected) }
+            }
+            .disabled(busy || !canEdit() || access.selected == selected)
+          }
+        }
+        if busy {
+          ProgressView("Consultando iCloud…")
+        } else if access == nil {
+          Button("Comprobar accesos") { Task { await load() } }
+            .disabled(!canEdit())
+        }
+        if let status {
+          Text(status).font(.footnote).foregroundStyle(.secondary)
+        }
+      }
+      .task(id: bankID) { await load() }
+    }
+
+    private func load() async {
+      guard !busy else { return }
+      busy = true
+      defer { busy = false }
+      do {
+        apply(try await catalog.sharedAccess(for: bankID))
+        status = nil
+      } catch {
+        status = "No pudimos consultar los accesos. Vuelve a comprobar."
+      }
+    }
+
+    private func save(previous: Set<CKRecord.ID>) async {
+      guard canEdit(), !busy else { return }
+      busy = true
+      defer { busy = false }
+      do {
+        apply(try await catalog.updateSharedAccess(
+          for: bankID, previous: previous, selected: selected))
+        status = "Accesos guardados."
+      } catch {
+        status = "No pudimos confirmar todos los cambios. Vuelve a guardar."
+      }
+    }
+
+    private func apply(_ result: FamilyBankCatalog.SharedAccess) {
+      access = result
+      selected = result.selected
     }
   }
 

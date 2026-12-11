@@ -153,10 +153,16 @@
     }
 
     private func deleteGoal(_ id: UUID) async throws {
-      guard role == .administrator, let bank = bankCatalogState.snapshot.banks.first(where: {
-        $0.goals?.contains(where: { $0.id == id && !$0.completed }) == true
-      }) else { throw LocalSavingsGoals.Failure.notAllowed }
-      _ = try await changeCatalogGoal(.init(requestID: UUID(), goalID: id, action: .delete), bank: bank)
+      guard role == .administrator else { throw LocalSavingsGoals.Failure.notAllowed }
+      if let bank = bankCatalogState.snapshot.banks.first(where: {
+        $0.goals?.contains(where: { $0.id == id }) == true
+      }) {
+        _ = try await changeCatalogGoal(.init(requestID: UUID(), goalID: id, action: .delete), bank: bank)
+      } else {
+        try authorizedGoals().delete(id: id)
+        reloadSnapshots()
+        Task { await synchronize() }
+      }
     }
 
     private func changeCatalogGoal(
@@ -178,7 +184,8 @@
     {
       guard canDisplay() else { return [] }
       return goals.compactMap { goal in
-        guard let bank = goal.bank, LocalSavingsGoals.canRead(bank, as: role) else { return nil }
+        guard goal.deletedAt == nil, let bank = goal.bank,
+          LocalSavingsGoals.canRead(bank, as: role) else { return nil }
         let available = LocalMovementLedger.balance(movements, in: bank)
         return SavingsGoal(
           id: goal.id, bankName: goal.bankName, name: goal.name, available: available,
@@ -199,9 +206,10 @@
           AnyView(FamilyBankHomeActions(
             catalog: bankCatalog, state: bankCatalogState,
             canAccess: canQueueCatalogChanges,
-            legacy: workspace))
+            legacy: workspace, legacyContribution: submitLegacyContribution))
         },
-        administratorName: greetingName.isEmpty ? family.ownerGivenName : greetingName)
+        administratorName: greetingName.isEmpty ? family.ownerGivenName : greetingName,
+        refresh: { await synchronize(manual: true) })
         .background {
           if !family.isOwner, let profilePhotoStorageKey {
             ObservedProfilePhoto(storageKey: profilePhotoStorageKey) {
@@ -259,7 +267,29 @@
       AnyView(FamilyBankCatalogView(
         catalog: bankCatalog, state: bankCatalogState, isActive: canDisplay, canWrite: canQueueCatalogChanges,
         legacyDestination: workspace.personalBankAvailable
-          ? { AnyView(PiggyBankDetailView(member: .xavier)) } : nil))
+          ? {
+            AnyView(PiggyBankDetailView(
+              member: .xavier,
+              cotitularDeposit: !family.isOwner && bankCatalogState.snapshot.contributionGrant != nil
+                ? submitLegacyContribution : nil))
+          } : nil))
+    }
+
+    private func submitLegacyContribution(
+      _ id: UUID, units: String, concept: String, date: Date
+    ) async throws {
+      guard canChangeLedger, sync.personalReady,
+        let grant = bankCatalogState.snapshot.contributionGrant,
+        let generation = bankCatalogState.snapshot.ledgerGeneration,
+        let amount = LocalMovementLedger.minorUnits(from: units)
+      else { throw FamilyBank.Failure.invalidAccess }
+      let movement = FamilyBank.Movement(
+        id: id, amount: amount, concept: concept.trimmingCharacters(in: .whitespacesAndNewlines),
+        date: date, fromMember: true)
+      try await sync.submitContribution(
+        .init(bankID: LocalPiggyBank.personal.rawValue, grant: grant, generation: generation,
+              movement: movement), family: family, store: store, canAccess: { canChangeLedger })
+      Task { await synchronize() }
     }
 
     private func canQueueCatalogChanges() -> Bool {
@@ -361,6 +391,9 @@
       let previousBanks = bankCatalogState.snapshot.banks
       if !family.isOwner { Task { await publishMemberPortrait() } }
       await bankCatalogState.refresh(bankCatalog, isActive: canDisplay)
+      if queueOnboardingNickname() {
+        await bankCatalogState.refresh(bankCatalog, isActive: canDisplay)
+      }
       let catalogNotified = canChangeLedger ? await deliverCatalogNotifications() : false
       await sync.synchronize(
         family: family, store: store, context: context, manual: manual, isSelected: isSelected)
@@ -370,6 +403,30 @@
         || previousGoals != goalSnapshot.goals
         || previousSpending != sync.memberLocalSpending
         || previousBanks != bankCatalogState.snapshot.banks
+    }
+
+    private func queueOnboardingNickname() -> Bool {
+      guard !family.isOwner, canQueueCatalogChanges(), let profilePhotoStorageKey,
+        var profile = FamilyOnboardingProfile.load(at: profilePhotoStorageKey),
+        let requestID = profile.pendingNickname,
+        let bank = bankCatalogState.snapshot.banks.first(where: { $0.personalOwner != nil })
+      else { return false }
+      do {
+        if bank.displayName == profile.nickname {
+          profile.pendingNickname = nil
+          try profile.save(at: profilePhotoStorageKey)
+          return false
+        }
+        try bankCatalogState.enqueue(
+          .init(id: requestID, bankID: bank.id, action: .rename(profile.nickname)),
+          isActive: canQueueCatalogChanges)
+        profile.pendingNickname = nil
+        try profile.save(at: profilePhotoStorageKey)
+        return true
+      } catch {
+        bankCatalogState.issue = "El apodo está pendiente de sincronizar. " + error.localizedDescription
+        return false
+      }
     }
 
     private func publishMemberPortrait() async {

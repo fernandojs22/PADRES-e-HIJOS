@@ -42,11 +42,43 @@ El administrador puede crear alcancías propias, pertenecientes a una persona,
 y compartidas, visibles para los miembros activos que seleccione. El
 administrador autorizado puede registrar depósitos y gastos en ambas. En una
 alcancía compartida los miembros seleccionados solo pueden consultar saldo e
-historial: no pueden registrar gastos ni realizar otras escrituras allí. En su
+historial por defecto. En su
 alcancía propia, el titular conserva el gasto manual. Identificar visualmente
 las alcancías compartidas con un pequeño icono de dos personas y proporcionar
 una etiqueta accesible para VoiceOver. La interfaz no sustituye la autorización
 real, que debe comprobarse para cada operación.
+
+Solo el administrador activa **Cotitular** para un miembro confirmado en
+**Mi perfil > Administrar familia > Miembros y códigos**. Puede poner
+dinero en su alcancía y registrar depósitos y gastos en las compartidas
+que ya puede consultar. La familia y los historiales siguen en solo
+lectura en CloudKit. La aplicación envía cada operación por el buzón
+privado. Al confirmarla, el administrador verifica autoría, permiso
+vigente, generación, destino y saldo. Al retirar el permiso o la
+membresía, los envíos pendientes con el permiso anterior caducan.
+Solo el administrador elimina metas de otra persona. El borrado se
+sincroniza y conserva cualquier gasto ya registrado al completarla.
+
+En Inicio del cotitular, **Poner dinero** ofrece primero su alcancía y
+después las compartidas autorizadas. Quitar Cotitular devuelve al miembro
+a sus permisos habituales al comprobar el cambio. Las solicitudes se
+siguen validando contra el permiso vigente. El creador confirmó el
+funcionamiento de la ronda anterior de Cotitular y eliminación de metas.
+
+Antes de entrar por primera vez con una familia nueva o una invitación
+aceptada, pedir el apodo y ofrecer género, fecha de nacimiento opcional
+y cuatro avatares. Pedir el nombre de la familia solo al administrador.
+Guardar género y fecha únicamente en el iPhone. Usar el apodo para
+la alcancía personal. El apodo y la miniatura del miembro siguen el
+buzón autorizado y se sincronizan cuando el catálogo esté disponible.
+
+En Inicio de ambos roles, deslizar hacia abajo ejecuta la comprobación
+manual y envía los cambios pendientes. En una alcancía compartida, solo
+el administrador puede marcar o desmarcar miembros confirmados desde su
+detalle. Guardar los cambios en la compartición privada de solo lectura
+de esa alcancía. Retirar el acceso conserva la membresía familiar, las
+otras alcancías y los movimientos confirmados. Se permite dejar la
+alcancía compartida sin destinatarios.
 
 El saldo siempre se deriva de movimientos inmutables: créditos menos gastos.
 No persistir ni sincronizar un campo de saldo que pueda divergir del historial.
@@ -92,8 +124,7 @@ se considera terminado cuando cumple sus criterios y sus pruebas aplicables.
    mostrar progreso basado en el mismo saldo. Completar exige saldo
    suficiente y registra un gasto por el importe y nombre de la meta.
    El administrador podrá administrar las metas de las alcancías autorizadas,
-   tanto propias como de miembros o compartidas. Los permisos de miembros en
-   alcancías compartidas siguen siendo exclusivamente de consulta.
+   tanto propias como de miembros o compartidas. Los miembros consultan las metas de las alcancías compartidas.
 6. **Sincronización y compartición básica:** evaluar e integrar CloudKit con el modelo
    de autorización elegido; manejar invitaciones, cambios, desconexión,
    reintentos y conflictos. Resultado: los movimientos y metas autorizados se
@@ -162,6 +193,13 @@ El recorrido visual sigue en el código con datos de ejemplo, sin
 almacenamiento funcional ni notificaciones del sistema. Queda pendiente
 retirarlo por completo. Usar los nombres normales de familia, alcancías
 y gastos en los textos visibles.
+
+Antes de publicar, sustituir la pantalla provisional de **Release** por el
+mismo diseño y flujo real de iCloud aprobados en **Debug**, desde Bienvenida
+hasta el Inicio del rol confirmado. Validar acceso, invitaciones,
+recuperación y sincronización con una compilación de TestFlight. Mientras
+se integra ese flujo, Release muestra un aviso de disponibilidad y
+omite cualquier entrada a la demostración.
 
 Después de verificar una membresía en iCloud, abrir el **Inicio** aprobado
 del rol. Desde el avatar superior derecho, **Mi perfil > Administrar
@@ -311,8 +349,9 @@ normales del rol sin esperar iCloud. Para las alcancías del catálogo,
 guardar primero en el iPhone los depósitos, gastos, metas, correcciones,
 nombres y nuevas alcancías compartidas según los permisos de cada rol.
 Mostrar los cambios pendientes en el saldo e historial del dispositivo.
-El miembro escribe únicamente en su alcancía personal. Excluir las
-compartidas de su copia sin conexión.
+El miembro guarda cambios sin conexión únicamente en su alcancía personal.
+Las acciones de cotitular requieren haber comprobado el permiso y las
+compartidas se excluyen de la copia sin conexión.
 
 La cola se aísla por cuenta, familia, rol y generación del historial.
 Revalidar acceso y saldo antes de aplicar el cambio remoto, usar el
@@ -336,6 +375,11 @@ y las metas del administrador para esa alcancía en la zona privada de historial
 compartida en solo lectura con ese miembro. Verificar familia activa,
 cuenta, destinatario y permiso de la zona antes de cada intercambio.
 Las invitaciones conservan el recorrido de un solo enlace.
+La compartición de la familia mantiene a sus miembros en solo lectura.
+La app omite el panel de Apple que permite editar esos permisos. Al
+comprobar la familia como su propietario, restaurar el permiso privado
+de los miembros aceptados que una versión anterior dejó con edición
+o cotitularidad, conservando la aceptación y los accesos del buzón.
 Solo el administrador comprueba la lista completa de la zona. El miembro
 valida su permiso de solo lectura tras comprobar que su cuenta coincide
 con el destino vinculado. Recuperar su acceso con el enlace ya preparado.

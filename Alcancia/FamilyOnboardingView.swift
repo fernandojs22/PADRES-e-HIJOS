@@ -1,0 +1,179 @@
+#if DEBUG
+  import SwiftUI
+
+  struct FamilyOnboardingProfile: Codable {
+    enum Gender: String, Codable, CaseIterable {
+      case feminine
+      case masculine
+      case unspecified
+
+      func title(isOwner: Bool) -> String {
+        switch self {
+        case .feminine: return isOwner ? "Mujer" : "Chica"
+        case .masculine: return isOwner ? "Hombre" : "Chico"
+        case .unspecified: return "Prefiero no decirlo"
+        }
+      }
+
+      func avatars(isOwner: Bool) -> [String] {
+        switch self {
+        case .feminine: return isOwner ? ["👩🏻", "👱🏼‍♀️", "👩🏽", "👩🏿"] : ["👧🏻", "👱🏼‍♀️", "👧🏽", "👧🏿"]
+        case .masculine: return isOwner ? ["👨🏻", "👱🏼‍♂️", "👨🏽", "👨🏿"] : ["👦🏻", "👱🏼‍♂️", "👦🏽", "👦🏿"]
+        case .unspecified: return isOwner ? ["🧑🏻", "🧑🏼", "🧑🏽", "🧑🏿"] : ["🧒🏻", "🧒🏼", "🧒🏽", "🧒🏿"]
+        }
+      }
+    }
+
+    let nickname: String
+    let gender: Gender
+    let birthDate: Date?
+    let avatar: String
+    var pendingNickname: UUID? = nil
+
+    static func photoKey(account: String, family: FamilySharingStore.Membership) -> String {
+      let role = family.isOwner ? "administrator" : "member"
+      return "\(role).avatar.\(account).\(family.familyID)"
+    }
+
+    static func load(at key: String) -> Self? {
+      guard let data = try? Data(contentsOf: file(for: key)) else { return nil }
+      return try? JSONDecoder().decode(Self.self, from: data)
+    }
+
+    func save(at key: String) throws {
+      let url = Self.file(for: key)
+      try FileManager.default.createDirectory(
+        at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+      try JSONEncoder().encode(self).write(to: url, options: [.atomic, .completeFileProtection])
+    }
+
+    @MainActor
+    func saveAvatar(at key: String) throws {
+      let artwork = Text(avatar)
+        .font(.system(size: 100))
+        .frame(width: 152, height: 152)
+        .background(Color(red: 0.95, green: 0.91, blue: 0.99))
+      let renderer = ImageRenderer(content: artwork)
+      renderer.scale = 2
+      guard let data = renderer.uiImage?.jpegData(compressionQuality: 0.85) else {
+        throw CocoaError(.fileWriteUnknown)
+      }
+      UserDefaults.standard.set(Date.now.timeIntervalSince1970, forKey: key + ".updatedAt")
+      UserDefaults.standard.set(data, forKey: key)
+    }
+
+    private static func file(for key: String) -> URL {
+      URL.applicationSupportDirectory.appending(path: "Onboarding-\(key).json")
+    }
+  }
+
+  struct FamilyOnboardingView: View {
+    let isOwner: Bool
+    let finish: (String?, FamilyOnboardingProfile) async throws -> Void
+    @State private var familyName = ""
+    @State private var nickname = ""
+    @State private var gender = FamilyOnboardingProfile.Gender.unspecified
+    @State private var includesBirthDate = false
+    @State private var birthDate = Calendar.current.startOfDay(for: .now)
+    @State private var showingAvatars = false
+
+    var body: some View {
+      Form {
+        Section {
+          if isOwner {
+            TextField("Nombre de la familia", text: $familyName)
+              .textInputAutocapitalization(.words)
+          }
+          TextField("Nombre corto o apodo", text: $nickname)
+            .textInputAutocapitalization(.words)
+          Picker("Género", selection: $gender) {
+            ForEach(FamilyOnboardingProfile.Gender.allCases, id: \.self) { option in
+              Text(option.title(isOwner: isOwner)).tag(option)
+            }
+          }
+          Toggle("Añadir fecha de nacimiento", isOn: $includesBirthDate)
+          if includesBirthDate {
+            DatePicker("Fecha de nacimiento", selection: $birthDate, in: ...Date.now,
+                       displayedComponents: .date)
+          }
+        } header: {
+          Text("Tu perfil")
+        } footer: {
+          Text("Tu apodo aparece en tu alcancía. La fecha de nacimiento es opcional y se guarda en este iPhone.")
+        }
+        Button("Continuar") { showingAvatars = true }
+          .disabled(FamilyBank.validatedName(nickname) == nil
+                    || (isOwner && FamilyBank.validatedName(familyName) == nil))
+      }
+      .navigationTitle("Prepara tu perfil")
+      .navigationBarTitleDisplayMode(.inline)
+      .navigationDestination(isPresented: $showingAvatars) {
+        FamilyAvatarSelectionView(avatars: gender.avatars(isOwner: isOwner)) { avatar in
+          guard let validatedNickname = FamilyBank.validatedName(nickname) else {
+            throw FamilyBank.Failure.invalidName
+          }
+          try await finish(
+            FamilyBank.validatedName(familyName),
+            .init(nickname: validatedNickname, gender: gender,
+                  birthDate: includesBirthDate ? birthDate : nil, avatar: avatar))
+        }
+      }
+    }
+  }
+
+  private struct FamilyAvatarSelectionView: View {
+    let avatars: [String]
+    let finish: (String) async throws -> Void
+    @State private var selected: String?
+    @State private var saving = false
+    @State private var error: String?
+
+    var body: some View {
+      Form {
+        Section("Elige un avatar") {
+          LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 16) {
+            ForEach(Array(avatars.enumerated()), id: \.offset) { index, avatar in
+              Button {
+                selected = avatar
+              } label: {
+                VStack(spacing: 4) {
+                  Text(avatar).font(.system(size: 44)).accessibilityHidden(true)
+                  Text("Avatar \(index + 1)").font(.subheadline)
+                }
+                .frame(maxWidth: .infinity, minHeight: 84)
+                .background(selected == avatar ? Palette.mint : Palette.background,
+                            in: RoundedRectangle(cornerRadius: 16))
+              }
+              .buttonStyle(.plain)
+              .accessibilityAddTraits(selected == avatar ? .isSelected : [])
+            }
+          }
+          .padding(.vertical, 8)
+        }
+        Button(saving ? "Preparando…" : "Entrar") {
+          guard let selected, !saving else { return }
+          saving = true
+          Task {
+            defer { saving = false }
+            do {
+              try await finish(selected)
+            } catch {
+              self.error = error.localizedDescription
+            }
+          }
+        }
+        .disabled(selected == nil || saving)
+      }
+      .disabled(saving)
+      .navigationTitle("Tu avatar")
+      .navigationBarTitleDisplayMode(.inline)
+      .alert("No pudimos guardar tu perfil", isPresented: Binding(
+        get: { error != nil }, set: { if !$0 { error = nil } })
+      ) {
+        Button("Entendido", role: .cancel) {}
+      } message: {
+        Text(error ?? "")
+      }
+    }
+  }
+#endif

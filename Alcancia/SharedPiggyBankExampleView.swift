@@ -90,13 +90,21 @@ struct SharedPiggyBankExampleView: View {
           Label("Josefina", systemImage: "person.circle")
         }
         Section(workspace == nil ? "Acciones de ejemplo" : "Acciones") {
-          NavigationLink("Poner dinero") {
-            AddMoneyView(initialPiggyBank: "Vacaciones").environment(\.movementWorkspace, workspace)
+          VStack(spacing: 12) {
+            NavigationLink {
+              AddMoneyView(initialPiggyBank: "Vacaciones").environment(\.movementWorkspace, workspace)
+            } label: {
+              MovementActionLabel.deposit
+            }
+            NavigationLink {
+              RegisterExpenseView(initialPiggyBank: "Vacaciones")
+                .environment(\.movementWorkspace, workspace)
+            } label: {
+              MovementActionLabel.expense
+            }
           }
-          NavigationLink("Anotar un gasto") {
-            RegisterExpenseView(initialPiggyBank: "Vacaciones")
-              .environment(\.movementWorkspace, workspace)
-          }
+          .buttonStyle(.plain)
+          .listRowBackground(Color.clear)
         }
       }
       Section(workspace == nil ? "Movimientos de ejemplo" : "Movimientos") {

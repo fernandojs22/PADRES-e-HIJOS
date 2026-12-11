@@ -18,11 +18,14 @@
     @State private var expenseTrial: ExpenseSharingTrial.InvitationScope?
     @State private var exitRequest: FamilySharingStore.Membership?
     @State private var localSessionAvailable = false
+    @State private var memberSetup: FamilySharingStore.Membership?
 
     private struct SavedZone: Codable {
       let name: String
       let owner: String
       var givenName: String? = nil
+      var familyName: String? = nil
+      var ownerNickname: String? = nil
     }
 
     private var selectedAccessNeedsCheck: Bool {
@@ -45,7 +48,27 @@
 
     var body: some View {
       Group {
-        if let selectedFamily, let selectedLedger, expenseTrial == nil {
+        if let memberSetup, let account = store.accountLedgerKey {
+          NavigationStack {
+            FamilyOnboardingView(isOwner: false) { _, profile in
+              try completeMemberSetup(profile, family: memberSetup, account: account)
+            }
+            .toolbar {
+              ToolbarItem(placement: .cancellationAction) {
+                Button("Volver") { self.memberSetup = nil }
+              }
+            }
+          }
+          .task(id: memberSetup.id) {
+            let catalog = FamilyBankCatalog(
+              store: store, family: memberSetup, expectedAccountKey: account)
+            let state = FamilyBankCatalogState()
+            state.restoreCache(.init(accountKey: account, familyID: memberSetup.familyID, isOwner: false))
+            await state.refresh(catalog) {
+              self.memberSetup == memberSetup && store.accountLedgerKey == account
+            }
+          }
+        } else if let selectedFamily, let selectedLedger, expenseTrial == nil {
           confirmedHome(for: selectedFamily, ledger: selectedLedger)
             .opacity(canUseSession ? 1 : 0)
             .allowsHitTesting(canUseSession)
@@ -80,7 +103,7 @@
             expenseTrial = scope
           }
         } else {
-          FamilyInvitationView(store: store, invitation: invitation, onFamilySelected: open)
+          FamilyInvitationView(store: store, invitation: invitation, onFamilySelected: startMemberSetup)
         }
       }
       .sheet(item: $exitRequest) { family in
@@ -113,6 +136,7 @@
           localSessionAvailable = false
           lastConfirmedFamilyIdentity = Data()
           exitRequest = nil
+          memberSetup = nil
           store.invalidateAccount()
           if lastConfirmedFamily.isEmpty {
             expenseTrial = nil
@@ -155,7 +179,8 @@
           accountKey: account, familyID: selection.familyID)
         selectedAccount = account
         selectedFamily = .init(id: id, familyID: selection.familyID, isOwner: selection.isOwner,
-                               ownerGivenName: zone.givenName)
+                               ownerGivenName: zone.givenName, familyName: zone.familyName,
+                               ownerNickname: zone.ownerNickname)
       }
       localSessionAvailable = selectedFamily?.id == id && selectedAccount == account
     }
@@ -216,8 +241,7 @@
         })
         .environment(
           \.profilePhotoStorageKey, account.map {
-            let role = family.isOwner ? "administrator" : "member"
-            return "\(role).avatar.\($0).\(family.familyID)"
+            FamilyOnboardingProfile.photoKey(account: $0, family: family)
           })
     }
 
@@ -301,11 +325,40 @@
       }
     }
 
+    private func startMemberSetup(_ family: FamilySharingStore.Membership) {
+      guard !family.isOwner, let account = store.accountLedgerKey,
+        store.memberships.contains(family)
+      else { return }
+      let key = FamilyOnboardingProfile.photoKey(account: account, family: family)
+      UserDefaults.standard.set(true, forKey: key + ".needsSetup")
+      memberSetup = family
+    }
+
+    private func completeMemberSetup(
+      _ draft: FamilyOnboardingProfile, family: FamilySharingStore.Membership, account: String
+    ) throws {
+      guard store.accountLedgerKey == account, store.memberships.contains(family), !store.isBusy
+      else { throw FamilyBank.Failure.invalidAccess }
+      let key = FamilyOnboardingProfile.photoKey(account: account, family: family)
+      var profile = draft
+      profile.pendingNickname = UUID()
+      try profile.save(at: key)
+      try profile.saveAvatar(at: key)
+      UserDefaults.standard.removeObject(forKey: key + ".needsSetup")
+      memberSetup = nil
+      open(family)
+    }
+
     private func open(_ family: FamilySharingStore.Membership) {
       guard selectedFamily == nil || selectedFamily?.isOwner == true || selectedFamily == family,
         !store.isBusy, store.memberships.contains(family),
         let accountKey = store.accountLedgerKey
       else { return }
+      let key = FamilyOnboardingProfile.photoKey(account: accountKey, family: family)
+      if !family.isOwner, UserDefaults.standard.bool(forKey: key + ".needsSetup") {
+        memberSetup = family
+        return
+      }
       selectedLedger = LocalMovementLedger.familyContainer(
         accountKey: accountKey, familyID: family.familyID)
       remember(family, accountKey: accountKey)
@@ -318,7 +371,8 @@
       lastConfirmedFamily = FamilySessionSelection(
         familyID: family.familyID, isOwner: family.isOwner, accountKey: accountKey).storedValue
       lastConfirmedFamilyZone = (try? JSONEncoder().encode(SavedZone(
-        name: family.id.zoneName, owner: family.id.ownerName, givenName: family.ownerGivenName))) ?? Data()
+        name: family.id.zoneName, owner: family.id.ownerName, givenName: family.ownerGivenName,
+        familyName: family.familyName, ownerNickname: family.ownerNickname))) ?? Data()
       if let token = FileManager.default.ubiquityIdentityToken {
         lastConfirmedFamilyIdentity = (try? NSKeyedArchiver.archivedData(
           withRootObject: token, requiringSecureCoding: true)) ?? Data()
@@ -330,7 +384,7 @@
 
   private func familyAccessLabel(for family: FamilySharingStore.Membership) -> some View {
     let reference = String(family.familyID.uuidString.prefix(8))
-    let name = family.ownerDisplayName?.trimmingCharacters(in: .whitespacesAndNewlines)
+    let name = family.familyName ?? family.ownerDisplayName?.trimmingCharacters(in: .whitespacesAndNewlines)
     return Label {
       VStack(alignment: .leading, spacing: 3) {
         Text(family.isOwner ? "Mi familia · Administrador" : "Familia invitada · Miembro")
@@ -369,7 +423,6 @@
     let store: FamilySharingStore
     let mode: Mode
     let onFamilySelected: (FamilySharingStore.Membership) -> Void
-    @State private var confirmingCreation = false
     @State private var checkedAccess = false
 
     private var eligibleFamilies: [FamilySharingStore.Membership] {
@@ -392,8 +445,11 @@
                 "Crea una familia en iCloud. Podrás invitar a alguien desde tu iPhone.")
             }
             if eligibleFamilies.isEmpty {
-              Button(createFamilyTitle) {
-                confirmingCreation = true
+              NavigationLink(createFamilyTitle) {
+                FamilyOnboardingView(isOwner: true, finish: createFamily)
+              }
+              .task {
+                if store.accountLedgerKey == nil { await store.refresh() }
               }
             }
           case .invitation:
@@ -408,6 +464,11 @@
           Button("Comprobar mi acceso") {
             Task {
               await store.refresh()
+              if mode == .recovery && store.memberships.isEmpty {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled else { return }
+                await store.refresh()
+              }
               guard !store.isBusy else { return }
               checkedAccess = true
               if eligibleFamilies.count == 1, let family = eligibleFamilies.first {
@@ -450,19 +511,19 @@
       }
       .navigationTitle(mode.title)
       .navigationBarTitleDisplayMode(.inline)
-      .alert("¿Crear una familia propia?", isPresented: $confirmingCreation) {
-        Button("Volver", role: .cancel) {}
-        Button(createFamilyTitle) {
-          Task {
-            await store.createFamily()
-            if let family = eligibleFamilies.first {
-              onFamilySelected(family)
-            }
-          }
-        }
-      } message: {
-        Text("Tu familia nueva empieza vacía. Conservas tu acceso a las familias que te invitaron.")
-      }
+    }
+
+    private func createFamily(_ name: String?, _ profile: FamilyOnboardingProfile) async throws {
+      guard let name, !store.isBusy else { throw FamilyBank.Failure.invalidAccess }
+      if store.accountLedgerKey == nil { await store.refresh() }
+      guard let account = store.accountLedgerKey else { throw FamilyBank.Failure.invalidAccess }
+      await store.createFamily(name: name, nickname: profile.nickname)
+      guard let family = eligibleFamilies.first, store.accountLedgerKey == account
+      else { throw FamilyBank.Failure.invalidAccess }
+      let key = FamilyOnboardingProfile.photoKey(account: account, family: family)
+      try profile.save(at: key)
+      try profile.saveAvatar(at: key)
+      onFamilySelected(family)
     }
   }
 
@@ -470,8 +531,6 @@
     let store: FamilySharingStore
     let membership: FamilySharingStore.Membership
     let onExit: () -> Void
-    @State private var showingSharing = false
-    @State private var shareFailed = false
     @State private var pendingCancellation: FamilySharingStore.PendingInvitation?
     @State private var confirmingCancellation = false
     @State private var showingInvitationForm = false
@@ -491,7 +550,7 @@
         Section("Mi acceso") {
           if isConfirmed {
             LabeledContent("Rol", value: membership.isOwner ? "Administrador" : "Miembro")
-            LabeledContent("Familia", value: "Familia")
+            LabeledContent("Familia", value: membership.familyName ?? "Familia")
             if !membership.isOwner {
               Label("Solo lectura", systemImage: "eye")
             }
@@ -571,20 +630,7 @@
           Text("iCloud retirará la invitación pendiente.")
         }
       }
-      .sheet(
-        isPresented: $showingSharing,
-        onDismiss: {
-          Task { await store.finishSharing(failed: shareFailed) }
-        },
-        content: {
-          if let share = store.share {
-            CloudShareController(share: share, container: store.container) {
-              shareFailed = true
-              showingSharing = false
-            }
-          }
-        }
-      )
+
     }
 
     @ViewBuilder
@@ -599,7 +645,6 @@
         }
         Section("Invitaciones") {
           Button("Invitar a una persona") { showingInvitationForm = true }
-          Button("Ver o retirar invitaciones") { openSharing() }
           if let summary = store.invitationSummary {
             invitationStatus(summary)
           }
@@ -624,12 +669,7 @@
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             }
-            if invitation.isOneTimeLink {
-              Button("Gestionar enlace en Apple") { openSharing() }
-              Text("En el panel de Apple, elige «Eliminar enlaces compartidos no usados».")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-            } else if invitation.recipient != nil || pending.count == 1 {
+            if invitation.recipient != nil || pending.count == 1 || invitation.isOneTimeLink {
               Button("Cancelar invitación", role: .destructive) {
                 pendingCancellation = invitation
                 confirmingCancellation = true
@@ -650,13 +690,7 @@
       }
     }
 
-    private func openSharing() {
-      Task {
-        shareFailed = false
-        await store.prepareShareManagement(for: membership)
-        showingSharing = store.share != nil
-      }
-    }
+
   }
 
   struct FamilyInvitationView: View {

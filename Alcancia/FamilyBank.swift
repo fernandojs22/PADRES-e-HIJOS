@@ -2,6 +2,14 @@
   import Foundation
 
   struct FamilyBank: Codable, Identifiable, Equatable {
+    struct WeeklyAllowance: Codable, Equatable {
+      let amount: Int
+      let weekday: Int
+
+      var isValid: Bool {
+        (1...100_000_000).contains(amount) && (1...7).contains(weekday)
+      }
+    }
     struct Movement: Codable, Identifiable, Equatable {
       let id: UUID
       let amount: Int
@@ -61,6 +69,8 @@
     var alias: String? = nil
     var handledRenameRequests: Set<UUID>? = nil
     var rejectedRequests: Set<UUID>? = nil
+    var weeklyAllowance: WeeklyAllowance? = nil
+    var handledAllowanceRequests: Set<UUID>? = nil
 
     var displayName: String { alias ?? name }
     var balance: Int { movements.reduce(0) { $0 + $1.amount } }

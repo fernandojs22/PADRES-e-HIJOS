@@ -27,6 +27,7 @@
       case movement(amount: Int, concept: String, date: Date)
       case goal(FamilyBank.GoalChange)
       case rename(String)
+      case allowance(FamilyBank.WeeklyAllowance?)
       case correction(original: UUID, replacement: UInt?, replacementID: UUID, concept: String?)
     }
 
@@ -46,6 +47,8 @@
         return bank.handledGoalRequests?.contains(id) == true
       case .rename:
         return bank.handledRenameRequests?.contains(id) == true
+      case .allowance:
+        return bank.handledAllowanceRequests?.contains(id) == true
       }
     }
 
@@ -69,6 +72,13 @@
         else { throw FamilyBank.Failure.invalidBank }
       case .rename(let name):
         _ = try bank.rename(to: name, memberRequestID: id)
+      case .allowance(let allowance):
+        guard isOwner else { throw FamilyBank.Failure.invalidAccess }
+        guard allowance?.isValid != false else { throw FamilyBank.Failure.invalidBank }
+        bank.weeklyAllowance = allowance
+        var handled = bank.handledAllowanceRequests ?? []
+        handled.insert(id)
+        bank.handledAllowanceRequests = handled
       case .correction(let original, let replacement, let replacementID, let concept):
         guard isOwner else { throw FamilyBank.Failure.invalidAccess }
         try bank.correct(
@@ -96,6 +106,8 @@
         _ = try await catalog.changeGoal(change, in: bank)
       case .rename(let name):
         _ = try await catalog.rename(id: id, bankID: bankID, name: name)
+      case .allowance:
+        try await catalog.saveAllowance(self)
       case .correction(let original, let replacement, let replacementID, let concept):
         try await catalog.correctMovement(
           original, in: bankID, reversalID: id, replacement: replacement,

@@ -8,6 +8,7 @@ struct CreateGoalExampleView: View {
   @State private var targetAmount: String
   @State private var hasTargetDate: Bool
   @State private var targetDate: Date
+  @State private var dateWasEdited = false
   @State private var showingSummary = false
   @State private var saving = false
   @State private var confirmed = true
@@ -50,6 +51,17 @@ struct CreateGoalExampleView: View {
     return min(today, editing?.targetDate ?? today)
   }
 
+  private var suggestedDate: Date? {
+    guard editing == nil, let workspace,
+      let destination = bankID ?? piggyBankName ?? workspace.personalBankID,
+      let weekly = workspace.weeklyAllowance(destination), weekly > 0,
+      let units = Int(targetAmount), (1...(SavingsGoalDraft.maximumTarget / 100)).contains(units)
+    else { return nil }
+    let target = units * 100
+    let weeks = (target + weekly - 1) / weekly
+    return Calendar.current.date(byAdding: .weekOfYear, value: weeks, to: startDate)
+  }
+
   var body: some View {
     Form {
       Section {
@@ -87,13 +99,18 @@ struct CreateGoalExampleView: View {
         Toggle("Elegir fecha deseada", isOn: $hasTargetDate)
         if hasTargetDate {
           DatePicker(
-            "¿Cuándo quieres lograrlo?", selection: $targetDate,
+            "¿Cuándo quieres lograrlo?", selection: Binding(
+              get: { targetDate },
+              set: { targetDate = $0; dateWasEdited = true }),
             in: startDate..., displayedComponents: .date)
         }
       } header: {
         Text("Tu meta")
       } footer: {
         Text("Ingresa el monto en unidades enteras. La fecha es opcional.")
+        if suggestedDate != nil {
+          Text("La mesada semanal sugiere una fecha que puedes cambiar.")
+        }
       }
       Section {
         Button {
@@ -120,6 +137,9 @@ struct CreateGoalExampleView: View {
           .disabled(saving)
         }
       }
+    }
+    .onChange(of: suggestedDate, initial: true) { _, date in
+      if let date, !dateWasEdited { targetDate = date }
     }
     .scrollContentBackground(.hidden)
     .background(Color(red: 0.99, green: 0.97, blue: 0.95))

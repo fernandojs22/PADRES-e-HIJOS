@@ -741,7 +741,7 @@
         self.diagnosticStep = "Preparar invitación privada"
         if existingShare == nil {
           share.publicPermission = .none
-          share[CKShare.SystemFieldKey.title] = "Familia de prueba"
+          share[CKShare.SystemFieldKey.title] = "Cofre de Sueños"
           familyRecord["invitationRevision"] = UUID().uuidString
         }
         if resolvedParticipant === participant {
@@ -821,7 +821,7 @@
         }
         try await self.loadMemberships()
         MemberAcceptanceNotices.remove(for: family.familyID)
-        self.status = "La familia propia de prueba se cerró."
+        self.status = "La familia propia se cerró."
       }
     }
 
@@ -901,7 +901,7 @@
         }
         self.memberships = [membership]
         self.confirmedInvitation = ConfirmedInvitation(id: invitation.id, membership: membership)
-        self.status = "¡Listo! Ya tienes acceso a la familia de prueba."
+        self.status = "¡Listo! Ya tienes acceso a la familia."
       }
       memberExpensePending = waitingForPermissions
     }
@@ -1046,7 +1046,7 @@
         status = "Los accesos de gastos se completarán cuando iCloud confirme al invitado."
       } else {
         status = confirmed.isEmpty
-          ? "No hay una familia de prueba disponible para esta cuenta."
+          ? "No hay una familia disponible para esta cuenta."
           : "Acceso confirmado por iCloud."
       }
     }
@@ -1237,7 +1237,7 @@
         case .accountChanged:
           return "Vuelve a comprobar tu acceso a iCloud."
         case .invalidShare:
-          return "El enlace no corresponde a una familia de prueba de Cofre de Sueños."
+          return "El enlace no corresponde a una familia de Cofre de Sueños."
         case .invitationUnavailable:
           return "La invitación privada no está disponible para esta cuenta de iCloud."
         case .readOnlyRequired:
@@ -1251,11 +1251,11 @@
         case .expenseTrialPending:
           return "Tu invitación fue aceptada. Esperamos que la app del administrador confirme tus accesos."
         case .expenseInvitationInProgress:
-          return "Ya hay una invitación con prueba de gastos pendiente. Revísala en Mi familia."
+          return "Ya hay una invitación con acceso a gastos pendiente. Revísala en Mi familia."
         case .inviteOwner:
           return "Ese correo corresponde a tu propia cuenta de iCloud."
         case .familyClosed:
-          return "Tu familia de prueba ya está cerrada."
+          return "Tu familia ya está cerrada."
         case .familyClosing:
           return "El cierre de esta familia está en curso."
         }

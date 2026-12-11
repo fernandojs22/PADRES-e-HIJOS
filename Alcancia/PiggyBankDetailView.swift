@@ -51,7 +51,7 @@ struct PiggyBankDetailView: View {
         .accessibilityElement(children: .combine)
       } footer: {
         Text(workspace == nil ? "Datos de ejemplo: esta alcancía y sus movimientos no se guardan todavía."
-          : "Los movimientos de prueba se guardan en este dispositivo.")
+          : "Los movimientos ficticios se guardan en este dispositivo.")
       }
 
       PiggyBankGoalsSection(

@@ -20,7 +20,7 @@
                 run {
                   try await ExpenseSharingTrial.prepareAccess(
                     for: member.id, in: family, store: store)
-                  return "\(member.name) puede activar la prueba al abrir su familia."
+                  return "\(member.name) puede activar el acceso a gastos al abrir su familia."
                 }
               } label: {
                 Label(member.name, systemImage: "person.circle")
@@ -35,7 +35,7 @@
             }
           }
         } else if family == nil || hasTrialAccess {
-          Section("Prueba del miembro") {
+          Section("Acceso del miembro") {
             Button("Enviar gasto ficticio") {
               run {
                 try await ExpenseSharingTrial.send(
@@ -50,7 +50,7 @@
             }
           }
         } else if let family {
-          Button("Comprobar acceso a la prueba") { checkAccess(for: family) }
+          Button("Comprobar acceso") { checkAccess(for: family) }
         }
         Section("Resultado") {
           if isBusy {
@@ -61,7 +61,7 @@
         }
       }
       .disabled(isBusy)
-      .navigationTitle("Prueba de gastos")
+      .navigationTitle("Acceso a gastos")
       .navigationBarTitleDisplayMode(.inline)
       .task {
         if let family {
@@ -79,8 +79,8 @@
         members = []
         members = try await store.confirmedMembers(in: family)
         return members.isEmpty
-          ? "Aún no hay miembros confirmados disponibles para la prueba."
-          : "Elige un miembro para habilitarle la prueba de gastos."
+          ? "Aún no hay miembros confirmados disponibles."
+          : "Elige un miembro para habilitar su acceso a gastos."
       }
     }
 
@@ -88,8 +88,8 @@
       run {
         hasTrialAccess = try await ExpenseSharingTrial.activateAccess(for: family, in: store)
         return hasTrialAccess
-          ? "La prueba de gastos está lista."
-          : "El administrador todavía debe habilitarte la prueba de gastos."
+          ? "El acceso a gastos está listo."
+          : "El administrador todavía debe habilitar tu acceso a gastos."
       }
     }
 
@@ -122,7 +122,7 @@
           Section {
             Text(trial.title)
             if isAccepted {
-              Button("Abrir prueba") {
+              Button("Abrir acceso") {
                 store.invitation = nil
                 onOpen()
               }
@@ -134,7 +134,7 @@
                   do {
                     try await trial.accept(invitation.metadata, in: store)
                     isAccepted = true
-                    status = "Acceso de prueba confirmado por iCloud."
+                    status = "Acceso confirmado por iCloud."
                   } catch {
                     status = ExpenseSharingTrial.message(for: error)
                   }
@@ -149,7 +149,7 @@
           }
         }
         .disabled(isBusy)
-        .navigationTitle("Invitación de prueba")
+        .navigationTitle("Invitación de acceso")
         .toolbar {
           ToolbarItem(placement: .cancellationAction) {
             Button("Cerrar") { store.invitation = nil }

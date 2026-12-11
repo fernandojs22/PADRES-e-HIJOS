@@ -27,7 +27,7 @@
         ContentUnavailableView {
           Label("Movimientos no disponibles", systemImage: "tray")
         } description: {
-          Text("No pudimos abrir los datos de prueba.")
+          Text("No pudimos abrir los datos de la familia.")
         } actions: {
           Button("Volver", action: onExit)
         }
@@ -48,6 +48,7 @@
     @State private var portraitUploadInProgress = false
     @State private var portraitStatus = "Aún no se ha comprobado."
     @State private var greetingName = ""
+    @State private var allowanceRemindersActive = false
     @State private var lastPortraitUpload: (selectedAt: Double, photo: Data, uploadedAt: Date)?
     @State private var remoteObserverID = UUID()
     @State private var confirmingReset = false
@@ -78,7 +79,10 @@
         delete: deleteGoal, administrator: role == .administrator,
         catalogGoals: catalogGoals, availableBanks: goalBanks,
         personalBankID: personal?.id ?? linkedID,
-        personalName: personal?.displayName)
+        personalName: personal?.displayName,
+        weeklyAllowance: { id in
+          bankCatalogState.snapshot.banks.first { $0.id == id }?.weeklyAllowance?.amount
+        })
     }
 
     private func goalBanks() -> [MovementWorkspace.BankOption] {
@@ -220,6 +224,7 @@
           updateSnapshot(records)
         }
         .onAppear {
+          allowanceRemindersActive = true
           if family.isOwner, let accountKey {
             greetingName = UserDefaults.standard.string(forKey: "administrator.greeting.\(accountKey)") ?? ""
           }
@@ -230,6 +235,10 @@
           store.observeLedgerChanges(id: remoteObserverID) { await synchronize() }
         }
         .onDisappear {
+          allowanceRemindersActive = false
+          if !family.isOwner, let allowanceReminderID {
+            FamilySystemNotifications.shared.cancelAllowanceReminder(id: allowanceReminderID)
+          }
           store.stopObservingLedgerChanges(id: remoteObserverID)
         }
         .task(id: scenePhase) {
@@ -513,6 +522,15 @@
     @discardableResult
     private func deliverCatalogNotifications() async -> Bool {
       let notifications = FamilySystemNotifications.shared
+      if !family.isOwner, let allowanceReminderID, canChangeLedger,
+        !bankCatalogState.showingCachedBanks
+      {
+        let personal = bankCatalogState.confirmedSnapshot.banks.first { $0.personalOwner != nil }
+        await notifications.updateAllowanceReminder(
+          id: allowanceReminderID, weekday: personal?.weeklyAllowance?.weekday,
+          bankName: personal?.displayName,
+          isActive: { allowanceRemindersActive && canDisplay() })
+      }
       guard canChangeLedger, !bankCatalogState.showingCachedBanks,
         await notifications.hasAlertPermission()
       else { return false }
@@ -566,6 +584,10 @@
         }
       }
       return delivered
+    }
+
+    private var allowanceReminderID: String? {
+      accountKey.map { "weeklyAllowance.\($0).\(family.familyID.uuidString)" }
     }
 
     @discardableResult

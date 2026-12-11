@@ -462,6 +462,20 @@ y el permiso del buzón privado.
 El 10 de diciembre de 2026 se verificó que la foto elegida en el XS Max
 apareció en la tarjeta de Xavier del iPhone administrador.
 
+#### Configurar y probar la mesada semanal
+
+Como administrador, abre el detalle de una alcancía y toca **Mesada
+semanal → Configurar mesada**. Guarda el importe entero y el día.
+Sincroniza ambos iPhone. Crea una meta nueva en esa alcancía y comprueba
+que la fecha sugerida se pueda cambiar. Por ejemplo, una meta de $1,000
+con una mesada de $300 sugiere cuatro semanas desde hoy.
+
+En el iPhone del miembro, activa las notificaciones desde **Mi perfil**.
+Tras sincronizar, iOS programa un recordatorio para su alcancía personal
+a las 9:00 a. m. del día elegido en la hora local del dispositivo.
+Para aplicar un cambio de día o desactivar el recordatorio, vuelve a
+sincronizar en el iPhone del miembro.
+
 #### Eliminar una alcancía compartida
 
 Como administrador, abre **Alcancías**, entra en una compartida y toca

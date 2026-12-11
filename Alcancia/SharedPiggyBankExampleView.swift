@@ -119,7 +119,7 @@ struct SharedPiggyBankExampleView: View {
       }
       Section {
         Text(workspace == nil ? "Ejemplo: los datos no se guardan ni se comparten todavía."
-          : "Los movimientos de prueba se guardan en este dispositivo.")
+          : "Los movimientos ficticios se guardan en este dispositivo.")
           .font(.footnote)
           .foregroundStyle(.secondary)
       }

@@ -11,7 +11,7 @@ struct WelcomePreviewView: View {
   private var footer: String {
     #if DEBUG
       if sharing != nil {
-        return "Prueba de vinculación con iCloud. Usa solo datos de ejemplo."
+        return "Vincula tu cuenta con iCloud."
       }
     #endif
     return "Vista de demostración: todavía no se crean cuentas ni se aceptan invitaciones."

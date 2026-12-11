@@ -15,6 +15,7 @@ verificables para este proyecto.
 | T2 | Registro de consumo LLM | Extractor y registro por módulo | Extraer las métricas y registrar evidencia | Codex |  | gpt-6.2-sol / medium | 1 | 2.1 min | 2.1 min | 1,227,876 (1,220,096 de caché) | 3,942 |  | Done | Extractor probado con turno cerrado y activo. Manual 127. Turno `01a25c13-872a-7252-aaf2-55f91187f5d8`. |
 | M6 | Sincronización y uso sin internet | Sincronización, retratos y alcancías compartidas | Aceptación de cierre en Debug | Codex | | gpt-6.1-terra / medium, gpt-6.2-sol / low, gpt-6.2-sol / medium | 12 (partial) | | | 32,488,205 (31,907,200 de caché) (partial) | 51,420 (partial) | | Done | Cierre confirmado por el creador. Los turnos medidos se enumeran abajo. |
 | T3 | Ajustes de pantallas de ambos roles | Inicio, historial, carrusel, avisos y retiro | Compilar y revisar en iPhone | Codex | | gpt-6.2-sol / medium | 2 | | | 7,693,455 (7,667,200 de caché) (partial) | 10,253 (partial) | | In review | PDFs 132 y 133. Turnos `01a2617f-377d-7ae0-8044-950070170b25`, `01a26190-ee68-7483-bd21-2f2b6fec035e`; medición abierta. |
+| T4 | Ajustes previos al módulo 7 | Textos, bienvenida y mesada | Revisar en iPhone | Codex | | gpt-6.2-sol / medium | 2 | | | 6,554,793 (6,539,008 de caché) (partial) | 8,546 (partial) | | In review | Compilación iOS correcta. PDFs 135 y 136. Turnos `01a26251-14e4-77b0-b10f-2c11e55f6d05`, `01a2625d-7c07-78e3-bd05-d3d13d5a3264`; medición abierta. |
 
 ### Cobertura de M6
 

@@ -56,7 +56,7 @@
         case .waitingForMembership:
           return "Espera a que iCloud confirme la alcancía personal e inténtalo de nuevo."
         case .ambiguousMembership:
-          return "Esta prueba admite una alcancía personal vinculada por familia."
+          return "Esta configuración admite una alcancía personal vinculada por familia."
         case .unassignedHistory:
           return "Hay datos locales sin asignar. Se conservaron en este iPhone."
         case .invalidHistory:
@@ -66,7 +66,7 @@
         case .invalidSubmissionAuthor:
           return "iCloud no verificó el autor de la solicitud de metas de Xavier."
         case .limitExceeded:
-          return "Los datos superan el tamaño admitido en esta prueba de sincronización."
+          return "Los datos superan el tamaño admitido para sincronizar."
         case .resetChanged:
           return "La familia cambió mientras se consultaban los datos. Vuelve a comprobar."
         }

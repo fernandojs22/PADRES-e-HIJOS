@@ -607,6 +607,7 @@
   private struct FamilyBankDetail: View {
     @Environment(\.dismiss) private var dismiss
     @State private var confirmingRemoval = false
+    @State private var editingAllowance = false
     @State private var memberToRemove: FamilySharingStore.ConfirmedMember?
     @State private var removing = false
     @State private var removalError: String?
@@ -649,6 +650,19 @@
           bank: bank.id, editable: catalog.family.isOwner || bank.personalOwner != nil,
           bankName: bank.displayName)
         if catalog.family.isOwner {
+          Section("Mesada semanal") {
+            Button {
+              editingAllowance = true
+            } label: {
+              if let allowance = bank.weeklyAllowance {
+                let amount = MovementWorkspace.amount(allowance.amount, currency: bank.currency)
+                LabeledContent("Cambiar mesada", value: "\(amount) · \(AllowanceEditor.weekdayName(allowance.weekday))")
+              } else {
+                Label("Configurar mesada", systemImage: "calendar")
+              }
+            }
+            .disabled(!canWrite())
+          }
           Section("Acciones") {
             NavigationLink("Poner dinero") {
               AddMoneyView(bankName: bank.displayName) { id, units, concept, date in
@@ -713,6 +727,15 @@
       .navigationTitle(bank.displayName)
       .navigationBarTitleDisplayMode(.inline)
       .refreshable { await refresh() }
+      .sheet(isPresented: $editingAllowance) {
+        NavigationStack {
+          AllowanceEditor(allowance: bank.weeklyAllowance, currency: bank.currency) { allowance in
+            try state.enqueue(.init(id: UUID(), bankID: bankID, action: .allowance(allowance)),
+                              isActive: canWrite)
+            Task { await refresh() }
+          }
+        }
+      }
       .confirmationDialog("¿Eliminar esta alcancía?", isPresented: $confirmingRemoval) {
         Button("Eliminar alcancía", role: .destructive) {
           Task { await removeSharedBank() }
@@ -773,6 +796,73 @@
       try state.record(id: id, in: bank, units: units, concept: concept, date: date,
                        expense: expense, isActive: canWrite)
       Task { await refresh() }
+    }
+  }
+
+  private struct AllowanceEditor: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var enabled: Bool
+    @State private var amount: String
+    @State private var weekday: Int
+    @State private var error: String?
+    let currency: String
+    let save: (FamilyBank.WeeklyAllowance?) throws -> Void
+
+    init(
+      allowance: FamilyBank.WeeklyAllowance?, currency: String,
+      save: @escaping (FamilyBank.WeeklyAllowance?) throws -> Void
+    ) {
+      _enabled = State(initialValue: allowance != nil)
+      _amount = State(initialValue: allowance.map { String($0.amount / 100) } ?? "")
+      _weekday = State(initialValue: allowance?.weekday ?? 2)
+      self.currency = currency
+      self.save = save
+    }
+
+    static func weekdayName(_ day: Int) -> String {
+      let symbols = Calendar.current.weekdaySymbols
+      return symbols.indices.contains(day - 1) ? symbols[day - 1].capitalized : ""
+    }
+
+    private var allowance: FamilyBank.WeeklyAllowance? {
+      guard enabled, let minorUnits = LocalMovementLedger.minorUnits(from: amount) else { return nil }
+      let value = FamilyBank.WeeklyAllowance(amount: minorUnits, weekday: weekday)
+      return value.isValid ? value : nil
+    }
+
+    var body: some View {
+      Form {
+        Toggle("Activar mesada", isOn: $enabled)
+        if enabled {
+          TextField("Monto semanal (\(currency))", text: $amount)
+            .keyboardType(.numberPad)
+          Picker("Día de entrega", selection: $weekday) {
+            ForEach(1...7, id: \.self) { day in
+              Text(Self.weekdayName(day)).tag(day)
+            }
+          }
+          Text("El miembro recibirá un recordatorio a las 9:00 a. m. si tiene los avisos activados.")
+            .font(.footnote).foregroundStyle(.secondary)
+        }
+        if let error { Text(error).foregroundStyle(.secondary) }
+      }
+      .navigationTitle("Mesada semanal")
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button("Cancelar") { dismiss() }
+        }
+        ToolbarItem(placement: .confirmationAction) {
+          Button("Guardar") {
+            do {
+              try save(allowance)
+              dismiss()
+            } catch {
+              self.error = error.localizedDescription
+            }
+          }
+          .disabled(enabled && allowance == nil)
+        }
+      }
     }
   }
 #endif

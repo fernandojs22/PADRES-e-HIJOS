@@ -55,6 +55,14 @@ nunca como `Double`.
 
 ## Planificación por módulos: Fase 1
 
+El administrador puede configurar el monto y el día de la mesada semanal
+por alcancía. Para una meta nueva, sugerir la fecha de hoy más el monto de
+la meta dividido por la mesada, redondeado a semanas enteras hacia arriba.
+Conservar la fecha si el usuario la cambia. La mesada no registra un
+depósito automático. El iPhone del miembro programa un recordatorio local
+a las 9:00 a. m. del día configurado para su alcancía personal, una vez
+confirmada la configuración y con permiso de notificaciones.
+
 El orden siguiente expresa dependencias, no fechas comprometidas. Cada módulo
 se considera terminado cuando cumple sus criterios y sus pruebas aplicables.
 
@@ -149,8 +157,11 @@ usar los formularios y la navegación ya aprobados. Evitar pantallas
 paralelas para esas operaciones. Los movimientos ficticios que se prueben
 en una sesión confirmada se guardan localmente por cuenta y familia.
 Conectar las implementaciones funcionales desde el **Inicio** del rol
-confirmado. **Ver demostración** queda como recorrido visual con datos
-de ejemplo, sin almacenamiento funcional ni notificaciones del sistema.
+confirmado. Mantener oculto el acceso **Ver demostración** en Bienvenida.
+El recorrido visual sigue en el código con datos de ejemplo, sin
+almacenamiento funcional ni notificaciones del sistema. Queda pendiente
+retirarlo por completo. Usar los nombres normales de familia, alcancías
+y gastos en los textos visibles.
 
 Después de verificar una membresía en iCloud, abrir el **Inicio** aprobado
 del rol. Desde el avatar superior derecho, **Mi perfil > Administrar

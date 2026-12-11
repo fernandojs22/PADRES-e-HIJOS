@@ -67,11 +67,6 @@
                 .navigationTitle("Recuperar acceso")
             } else {
               WelcomePreviewView(sharing: store, onFamilySelected: open)
-                .toolbar {
-                  ToolbarItem(placement: .bottomBar) {
-                    NavigationLink("Ver demostración") { RoleSelectionView() }
-                  }
-                }
               }
           }
         }
@@ -382,7 +377,7 @@
     }
 
     private var createFamilyTitle: String {
-      store.ownFamilyIsArchived ? "Crear otra familia de prueba" : "Crear familia de prueba"
+      store.ownFamilyIsArchived ? "Crear otra familia" : "Crear familia"
     }
 
     var body: some View {
@@ -394,7 +389,7 @@
               Text("Tu familia anterior está archivada. Puedes crear otra con esta cuenta.")
             } else if eligibleFamilies.isEmpty {
               Text(
-                "Crea una familia de prueba en iCloud. Podrás invitar a alguien desde tu iPhone.")
+                "Crea una familia en iCloud. Podrás invitar a alguien desde tu iPhone.")
             }
             if eligibleFamilies.isEmpty {
               Button(createFamilyTitle) {
@@ -424,7 +419,7 @@
         .disabled(store.isBusy)
 
         if mode == .invitation, eligibleFamilies.count == 1, let family = eligibleFamilies.first {
-          NavigationLink("Prueba de gastos") {
+          NavigationLink("Acceso a gastos") {
             ExpenseSharingTrialView(store: store, family: family)
           }
         }
@@ -442,7 +437,7 @@
         }
 
         if !store.isBusy && !eligibleFamilies.isEmpty && (mode != .recovery || checkedAccess) {
-          Section(mode == .recovery ? "Elige tu familia" : "Familias de prueba") {
+          Section(mode == .recovery ? "Elige tu familia" : "Familias") {
             ForEach(eligibleFamilies) { membership in
               Button {
                 onFamilySelected(membership)
@@ -496,7 +491,7 @@
         Section("Mi acceso") {
           if isConfirmed {
             LabeledContent("Rol", value: membership.isOwner ? "Administrador" : "Miembro")
-            LabeledContent("Familia", value: "Familia de prueba")
+            LabeledContent("Familia", value: "Familia")
             if !membership.isOwner {
               Label("Solo lectura", systemImage: "eye")
             }
@@ -507,7 +502,7 @@
         memberManagement
         if isConfirmed && !isClosing {
           Section("Verificación de permisos") {
-            NavigationLink("Prueba de gastos") {
+            NavigationLink("Acceso a gastos") {
               ExpenseSharingTrialView(store: store, family: membership)
             }
           }
@@ -519,7 +514,7 @@
                 Task { showingClosed = await store.closeFamily(membership) }
               }
             } else {
-              Button("Cerrar familia de prueba", role: .destructive) {
+              Button("Cerrar familia", role: .destructive) {
                 confirmingClose = true
               }
             }
@@ -547,18 +542,18 @@
           showingInvitationForm = false
         }
       }
-      .alert("¿Cerrar tu familia de prueba?", isPresented: $confirmingClose) {
+      .alert("¿Cerrar tu familia?", isPresented: $confirmingClose) {
         Button("Volver", role: .cancel) {}
         Button("Cerrar familia", role: .destructive) {
           Task { showingClosed = await store.closeFamily(membership) }
         }
       } message: {
         Text(
-          "Se archivará tu familia propia y se retirará el acceso a la familia y a la prueba. "
+          "Se archivará tu familia propia y se retirará el acceso a la familia y a sus alcancías. "
             + "Podrás seguir entrando a las familias que te hayan invitado."
         )
       }
-      .alert("Familia de prueba cerrada", isPresented: $showingClosed) {
+      .alert("Familia cerrada", isPresented: $showingClosed) {
         Button("Entendido", action: onExit)
       }
       .alert(
@@ -673,7 +668,7 @@
       NavigationStack {
         Form {
           Section {
-            Text("Únete a esta familia de prueba para usar los accesos que te habilitaron.")
+            Text("Únete a esta familia para usar los accesos que te habilitaron.")
             Button("Unirme a la familia") {
               Task {
                 await store.accept(invitation)

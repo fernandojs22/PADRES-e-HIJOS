@@ -41,6 +41,36 @@
       return settings.authorizationStatus == .authorized && settings.alertSetting == .enabled
     }
 
+    func cancelAllowanceReminder(id: String) {
+      center.removePendingNotificationRequests(withIdentifiers: [id])
+    }
+
+    func updateAllowanceReminder(
+      id: String, weekday: Int?, bankName: String?, isActive: () -> Bool
+    ) async {
+      guard let weekday, (1...7).contains(weekday), let bankName else {
+        cancelAllowanceReminder(id: id)
+        return
+      }
+      guard await hasAlertPermission(), isActive() else { return }
+      let date = DateComponents(hour: 9, minute: 0, weekday: weekday)
+      let body = "Recuerda pedir tu mesada para «\(bankName)»."
+      let requests = await center.pendingNotificationRequests()
+      guard isActive(), !Task.isCancelled else { return }
+      if requests.contains(where: {
+        $0.identifier == id && $0.content.body == body
+          && ($0.trigger as? UNCalendarNotificationTrigger)?.dateComponents == date
+      }) { return }
+
+      let content = UNMutableNotificationContent()
+      content.title = "Hoy toca tu mesada"
+      content.body = body
+      content.sound = .default
+      let trigger = UNCalendarNotificationTrigger(dateMatching: date, repeats: true)
+      try? await center.add(.init(identifier: id, content: content, trigger: trigger))
+      if !isActive() { cancelAllowanceReminder(id: id) }
+    }
+
     func schedule(
       _ event: Event, id: String, reportExisting: Bool = true,
       preview: String? = nil,

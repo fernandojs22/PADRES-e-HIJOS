@@ -128,7 +128,7 @@ struct FamilyHistoryView: View {
       if filteredExamples.isEmpty {
         Section {
           Label("No hay movimientos para estos filtros.", systemImage: "magnifyingglass")
-          Text("Prueba otra combinación o limpia los filtros.")
+          Text("Elige otra combinación o limpia los filtros.")
             .font(.footnote)
             .foregroundStyle(.secondary)
         }

@@ -375,6 +375,16 @@
       return bank
     }
 
+    func saveAllowance(_ change: FamilyBankPendingChange) async throws {
+      guard family.isOwner, case .allowance = change.action else { throw Failure.invalidAccess }
+      _ = try await verifySession()
+      let record = try await database.record(for: bankRecordID(zoneID(change.bankID)))
+      var bank = try decodeBank(record, in: zoneID(change.bankID))
+      guard !change.isConfirmed(in: bank) else { return }
+      try change.apply(to: &bank, isOwner: true)
+      try await saveBank(bank, in: record)
+    }
+
     func addMovement(
       id: UUID, to bank: FamilyBank, amount: Int, concept: String, date: Date? = nil,
       fromMember: Bool? = nil

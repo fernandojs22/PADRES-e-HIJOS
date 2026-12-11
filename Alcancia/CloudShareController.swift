@@ -6,7 +6,7 @@
   struct CloudShareController: UIViewControllerRepresentable {
     let share: CKShare
     let container: CKContainer
-    var title = "Familia de prueba"
+    var title = "Cofre de Sueños"
     var allowsWriting = false
     let onFailure: () -> Void
 

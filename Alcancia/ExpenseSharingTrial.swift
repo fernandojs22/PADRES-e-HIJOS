@@ -9,8 +9,8 @@
     var id: Self { self }
     var title: String {
       switch self {
-      case .inbox: return "Buzón de gastos de prueba"
-      case .history: return "Historial de gastos de prueba"
+      case .inbox: return "Buzón de gastos"
+      case .history: return "Historial de gastos"
       }
     }
     var permission: CKShare.ParticipantPermission { self == .inbox ? .readWrite : .readOnly }
@@ -461,15 +461,15 @@
 
     static func message(for error: Error) -> String {
       switch error as? Failure {
-      case .invalidTrial: return "Los datos o permisos no coinciden con la prueba."
+      case .invalidTrial: return "Los datos o permisos no coinciden con el acceso solicitado."
       case .missingAccess: return "Falta confirmar ambas invitaciones con la misma cuenta."
       case .memberUnavailable: return "iCloud no confirmó el acceso de este miembro a la familia."
-      case .trialAssigned: return "Esta prueba ya está asignada a otro miembro de la familia."
+      case .trialAssigned: return "Este acceso ya está asignado a otro miembro de la familia."
       case nil:
         if let cloudError = error as? CKError {
           return "iCloud no confirmó esta operación (código \(cloudError.code.rawValue))."
         }
-        return "No se pudo completar la operación de prueba."
+        return "No se pudo completar la operación."
       }
     }
   }

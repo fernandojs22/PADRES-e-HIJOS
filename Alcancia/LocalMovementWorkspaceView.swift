@@ -50,7 +50,8 @@
     @State private var allowanceRemindersActive = false
     @State private var lastPortraitUpload: (selectedAt: Double, photo: Data, uploadedAt: Date)?
     @State private var remoteObserverID = UUID()
-    @State private var depositReceipt: DepositReceipt?
+    @State private var movementReceipt: MovementReceipt?
+    @State private var pendingNoticeID: UUID?
     @State private var confirmingAdministratorExit = false
     #if DEBUG
       @State private var confirmingReset = false
@@ -222,8 +223,23 @@
             }
           }
         }
-        .environment(\.depositReceiptHandler, family.isOwner ? { depositReceipt = $0 } : nil)
-        .environment(\.depositReceiptBanner, depositBanner)
+        .environment(\.movementReceiptHandler, { movementReceipt = $0 })
+        .environment(\.movementReceiptBanner, syncBanner)
+        .onChange(of: bankCatalogState.pending.count) { previous, count in
+          if family.isOwner && count > previous { pendingNoticeID = UUID() }
+        }
+        .task(id: pendingNoticeID) {
+          guard let noticeID = pendingNoticeID else { return }
+          try? await Task.sleep(for: .seconds(2.5))
+          guard !Task.isCancelled, pendingNoticeID == noticeID else { return }
+          pendingNoticeID = nil
+        }
+        .task(id: movementReceipt?.id) {
+          guard let receiptID = movementReceipt?.id else { return }
+          try? await Task.sleep(for: .seconds(2.5))
+          guard !Task.isCancelled, movementReceipt?.id == receiptID else { return }
+          movementReceipt = nil
+        }
         .environment(\.depositConceptsKey, depositConceptsKey)
         .environment(\.movementWorkspace, workspace)
         .environment(\.savingsGoalWorkspace, goalWorkspace)
@@ -284,47 +300,71 @@
         }
     }
 
-    private var depositBanner: ((String?) -> AnyView)? {
-      guard family.isOwner, let depositReceipt, canDisplay() else { return nil }
-      let banner = AnyView(depositConfirmation(depositReceipt))
+    private var syncBanner: ((String?) -> AnyView)? {
+      guard canDisplay(), movementReceipt != nil || pendingNoticeID != nil
+        || bankCatalogState.hasDiscardableChanges else { return nil }
       return { bankID in
-        bankID == nil || bankID == depositReceipt.bankID ? banner : AnyView(EmptyView())
+        AnyView(Group {
+          if let movementReceipt, bankID == nil || bankID == movementReceipt.bankID {
+            movementConfirmation(movementReceipt)
+          } else if bankID == nil, pendingNoticeID != nil, !bankCatalogState.pending.isEmpty {
+            Label(
+              "Cambios pendientes de sincronizar: \(bankCatalogState.pending.count)",
+              systemImage: "clock"
+            )
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+          }
+          if bankID == nil, bankCatalogState.hasDiscardableChanges {
+            NavigationLink {
+              syncDestination
+            } label: {
+              Label("Revisar cambios pendientes", systemImage: "exclamationmark.circle")
+                .font(.subheadline.weight(.semibold))
+            }
+          }
+        })
       }
     }
 
-    private func depositConfirmation(_ receipt: DepositReceipt) -> some View {
+    private var syncDestination: some View {
+      FamilyLedgerSyncView(
+        sync: sync, family: family, portraitStatus: $portraitStatus,
+        catalogState: bankCatalogState, refresh: { await synchronize(manual: true) })
+    }
+
+    private func movementConfirmation(_ receipt: MovementReceipt) -> some View {
       let banks = bankCatalogState.confirmedSnapshot.banks
       let confirmed = sync.publishedMovementIDs.contains(receipt.id)
         || banks.contains { bank in bank.movements.contains { $0.id == receipt.id } }
       let rejected = banks.contains { $0.rejectedRequests?.contains(receipt.id) == true }
-      let title = rejected ? "Depósito pendiente de revisión"
-        : (confirmed ? "Depósito guardado" : "Pendiente de sincronizar")
-      let symbol = rejected ? "exclamationmark.circle"
-        : (confirmed ? "checkmark.circle.fill" : "clock")
+      let saved = !family.isOwner || confirmed
+      let title = switch (rejected, receipt.isExpense, saved) {
+        case (true, _, _): "Movimiento pendiente de revisión"
+        case (false, true, true): "Gasto anotado"
+        case (false, false, true): family.isOwner ? "Depósito guardado" : "Depósito anotado"
+        case (false, _, false): "Pendiente de sincronizar"
+      }
+      let symbol = rejected ? "exclamationmark.circle" : (saved ? "checkmark.circle.fill" : "clock")
       return HStack(spacing: 12) {
         Image(systemName: symbol)
-          .foregroundStyle(confirmed ? .green : .orange)
+          .foregroundStyle(!rejected && saved ? .green : .orange)
           .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 3) {
           Text(title).font(.headline)
-          Text(confirmed || rejected ? receipt.bankName : "Guardado en este iPhone · \(receipt.bankName)")
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
+          if family.isOwner {
+            Text(saved || rejected ? receipt.bankName : "Guardado en este iPhone · \(receipt.bankName)")
+              .font(.subheadline)
+              .foregroundStyle(.secondary)
+          }
         }
         Spacer()
-        Button("Cerrar aviso", systemImage: "xmark") { depositReceipt = nil }
+        Button("Cerrar aviso", systemImage: "xmark") { movementReceipt = nil }
           .labelStyle(.iconOnly)
           .padding(8)
       }
       .padding(12)
       .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
-      .id(receipt.id)
-      .task(id: confirmed) {
-        guard confirmed else { return }
-        try? await Task.sleep(for: .seconds(8))
-        guard !Task.isCancelled, depositReceipt?.id == receipt.id else { return }
-        depositReceipt = nil
-      }
     }
 
     private var bankCatalog: FamilyBankCatalog {
@@ -440,12 +480,7 @@
             Label("Configurar notificaciones", systemImage: "bell")
           }
           NavigationLink {
-            FamilyLedgerSyncView(
-              sync: sync, family: family, portraitStatus: $portraitStatus,
-              catalogState: bankCatalogState,
-              refresh: {
-                await synchronize(manual: true)
-              })
+            syncDestination
           } label: {
             Label("Sincronización", systemImage: "icloud")
           }
@@ -633,7 +668,9 @@
       return MovementWorkspace.Entry(
         id: entry.id, bank: bank, kind: kind, minorUnits: entry.minorUnits, concept: entry.concept,
         date: entry.movementDate ?? entry.recordedAt, fromMember: entry.fromMember,
-        reverses: entry.reverses, localProfileAsset: role == .member && entry.bank == .personal ? "Xavier" : nil)
+        reverses: entry.reverses,
+        localProfileAsset: role == .member && entry.bank == .personal ? "Xavier" : nil,
+        isPending: role == .member && entry.awaitsHistoryConfirmation)
     }
 
     private func save(
@@ -666,8 +703,13 @@
     private func catalogHistory() -> [MovementWorkspace.Entry] {
       guard canDisplay() else { return [] }
       let catalog = bankCatalogState.snapshot
+      let pendingBankIDs = Set(bankCatalogState.pending.map(\.bankID))
+      let confirmedBanks = Dictionary(uniqueKeysWithValues: bankCatalogState.confirmedSnapshot.banks.map {
+        ($0.id, Set($0.movements.map(\.id)))
+      })
       return catalog.banks.flatMap { bank in
-        bank.movements.reversed().map { movement in
+        let confirmedIDs = confirmedBanks[bank.id] ?? []
+        return bank.movements.reversed().map { movement in
           MovementWorkspace.Entry(
             id: movement.id, bank: bank.personalOwner == nil ? .vacaciones : .xavier,
             kind: movement.reverses != nil ? .correction : (movement.amount < 0 ? .expense : .deposit),
@@ -679,7 +721,8 @@
             localProfileAsset: family.isOwner
               ? (catalog.ownerBankID == bank.id ? "Avatar" : nil)
               : (bank.personalOwner == nil ? nil : "Xavier"),
-            bankSymbol: bank.symbol)
+            bankSymbol: bank.symbol,
+            isPending: pendingBankIDs.contains(bank.id) && !confirmedIDs.contains(movement.id))
         }
       }
     }

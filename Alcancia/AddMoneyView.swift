@@ -1,35 +1,36 @@
 import SwiftUI
 
-struct DepositReceipt: Identifiable {
+struct MovementReceipt: Identifiable {
   let id: UUID
   let bankName: String
   let bankID: String?
+  var isExpense = false
 }
 
-private struct DepositReceiptHandlerKey: EnvironmentKey {
-  static let defaultValue: ((DepositReceipt) -> Void)? = nil
+private struct MovementReceiptHandlerKey: EnvironmentKey {
+  static let defaultValue: ((MovementReceipt) -> Void)? = nil
 }
 
-private struct DepositReceiptBannerKey: EnvironmentKey {
+private struct MovementReceiptBannerKey: EnvironmentKey {
   static let defaultValue: ((String?) -> AnyView)? = nil
 }
 
 extension EnvironmentValues {
-  var depositReceiptHandler: ((DepositReceipt) -> Void)? {
-    get { self[DepositReceiptHandlerKey.self] }
-    set { self[DepositReceiptHandlerKey.self] = newValue }
+  var movementReceiptHandler: ((MovementReceipt) -> Void)? {
+    get { self[MovementReceiptHandlerKey.self] }
+    set { self[MovementReceiptHandlerKey.self] = newValue }
   }
 
-  var depositReceiptBanner: ((String?) -> AnyView)? {
-    get { self[DepositReceiptBannerKey.self] }
-    set { self[DepositReceiptBannerKey.self] = newValue }
+  var movementReceiptBanner: ((String?) -> AnyView)? {
+    get { self[MovementReceiptBannerKey.self] }
+    set { self[MovementReceiptBannerKey.self] = newValue }
   }
 }
 
 struct AddMoneyView: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.movementWorkspace) private var workspace
-  @Environment(\.depositReceiptHandler) private var showReceipt
+  @Environment(\.movementReceiptHandler) private var showReceipt
   private let destinations: [MovementBankDestination]
   private let bankName: String?
   private let bankID: String?

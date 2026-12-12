@@ -24,6 +24,7 @@ struct MovementWorkspace {
     var portrait: Data? = nil
     var localProfileAsset: String? = nil
     var bankSymbol: String? = nil
+    var isPending = false
 
     var bankID: String { catalogBankID ?? bank.name }
     var bankName: String { catalogBankName ?? bank.name }

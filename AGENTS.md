@@ -100,6 +100,17 @@ nunca como `Double`.
 
 ## Planificación por módulos: Fase 1
 
+### Señales de sincronización en los roles
+
+Inicio presenta el saldo y los movimientos disponibles mientras comprueba
+iCloud. Al registrar un gasto, el miembro recibe un aviso breve «Gasto
+anotado». En actividad reciente e historial, un reloj con etiqueta de
+VoiceOver distingue cada movimiento local hasta que su identificador
+aparezca en el historial confirmado. Los datos de diagnóstico y la cola
+se consultan en **Mi perfil > Sincronización**. Inicio muestra un acceso
+directo a esa pantalla si hay cambios rechazados que el usuario pueda
+revisar. Los avisos rutinarios del administrador duran 2.5 segundos.
+
 ### Módulo 7 cerrado para la prueba funcional en Release
 
 El 12 de diciembre de 2026, en Release con CloudKit Development, se probó

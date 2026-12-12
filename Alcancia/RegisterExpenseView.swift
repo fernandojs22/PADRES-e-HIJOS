@@ -4,9 +4,11 @@ import SwiftUI
 struct RegisterExpenseView: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.movementWorkspace) private var workspace
+  @Environment(\.movementReceiptHandler) private var showReceipt
   let member: ExamplePiggyBank?
   private let destinations: [MovementBankDestination]
   private let bankName: String?
+  private let bankID: String?
   private let awaitsConfirmation: Bool
   private let submit: ((UUID, String, String, Date) async throws -> Void)?
   @State private var saving = false
@@ -25,12 +27,13 @@ struct RegisterExpenseView: View {
 
   init(
     member: ExamplePiggyBank? = nil, initialPiggyBank: String = "Xavier",
-    bankName: String? = nil, awaitsConfirmation: Bool = false,
+    bankName: String? = nil, bankID: String? = nil, awaitsConfirmation: Bool = false,
     destinations: [MovementBankDestination] = [],
     submit: ((UUID, String, String, Date) async throws -> Void)? = nil
   ) {
     self.member = member
     self.bankName = bankName
+    self.bankID = bankID
     self.destinations = destinations
     self.awaitsConfirmation = awaitsConfirmation
     self.submit = submit
@@ -146,9 +149,13 @@ struct RegisterExpenseView: View {
         try workspace?.save(requestID, destinationName, .expense, amount, expenseDescription, date)
       }
       saveError = nil
-      if isDemo || awaitsConfirmation {
+      if isDemo || (awaitsConfirmation && showReceipt == nil) {
         showingDetails = true
       } else {
+        let destination = destinations.first { $0.id == selectedMember }
+        showReceipt?(.init(
+          id: requestID, bankName: destinationName, bankID: destination?.id ?? bankID,
+          isExpense: true))
         dismiss()
       }
     } catch {

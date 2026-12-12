@@ -101,10 +101,17 @@
         } footer: {
           Text("Tu apodo aparece en tu alcancía. La fecha de nacimiento es opcional y se guarda en este iPhone.")
         }
-        Button("Continuar") { showingAvatars = true }
+        Button { showingAvatars = true } label: {
+          Label("Continuar", systemImage: "arrow.right")
+        }
+          .buttonStyle(PrimaryActionButtonStyle())
+          .listRowBackground(Color.clear)
           .disabled(FamilyBank.validatedName(nickname) == nil
                     || (isOwner && FamilyBank.validatedName(familyName) == nil))
       }
+      .scrollContentBackground(.hidden)
+      .background(Palette.background.ignoresSafeArea())
+      .tint(Palette.ink)
       .navigationTitle("Prepara tu perfil")
       .navigationBarTitleDisplayMode(.inline)
       .navigationDestination(isPresented: $showingAvatars) {
@@ -150,7 +157,7 @@
           }
           .padding(.vertical, 8)
         }
-        Button(saving ? "Preparando…" : "Entrar") {
+        Button {
           guard let selected, !saving else { return }
           saving = true
           Task {
@@ -161,9 +168,16 @@
               self.error = error.localizedDescription
             }
           }
+        } label: {
+          Label(saving ? "Preparando…" : "¡A ahorrar en familia!", systemImage: "star.fill")
         }
+        .buttonStyle(PrimaryActionButtonStyle())
+        .listRowBackground(Color.clear)
         .disabled(selected == nil || saving)
       }
+      .scrollContentBackground(.hidden)
+      .background(Palette.background.ignoresSafeArea())
+      .tint(Palette.ink)
       .disabled(saving)
       .navigationTitle("Tu avatar")
       .navigationBarTitleDisplayMode(.inline)

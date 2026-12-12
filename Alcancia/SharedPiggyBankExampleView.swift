@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct SharedPiggyBankBadge: View {
   var body: some View {
@@ -29,19 +30,37 @@ struct SharedPiggyBankExampleLink: View {
   }
 }
 
+struct SharedPiggyBankAvatar: View {
+  let symbol: String
+  let photo: Data?
+  let size: CGFloat
+
+  var body: some View {
+    Group {
+      if let photo, let image = UIImage(data: photo) {
+        Image(uiImage: image).resizable().scaledToFill()
+      } else {
+        Image(systemName: symbol)
+          .font(.system(size: size * 0.38, weight: .semibold))
+          .foregroundStyle(.orange)
+      }
+    }
+    .frame(width: size, height: size)
+    .background(Color.yellow.opacity(0.15), in: Circle())
+    .clipShape(Circle())
+    .accessibilityHidden(true)
+  }
+}
+
 struct SharedPiggyBankCard: View {
   let name: String
   let balance: String
   var symbol = "sun.max.fill"
+  var photo: Data? = nil
 
   var body: some View {
     HStack(alignment: .top, spacing: 12) {
-      Image(systemName: symbol)
-        .font(.title)
-        .foregroundStyle(.orange)
-        .frame(width: 90, height: 90)
-        .background(Color.yellow.opacity(0.15), in: Circle())
-        .accessibilityHidden(true)
+      SharedPiggyBankAvatar(symbol: symbol, photo: photo, size: 90)
       VStack(alignment: .leading, spacing: 5) {
         Text(name)
           .font(.title2.bold())
@@ -90,18 +109,18 @@ struct SharedPiggyBankExampleView: View {
           Label("Josefina", systemImage: "person.circle")
         }
         Section(workspace == nil ? "Acciones de ejemplo" : "Acciones") {
-          VStack(spacing: 12) {
-            NavigationLink {
-              AddMoneyView(initialPiggyBank: "Vacaciones").environment(\.movementWorkspace, workspace)
-            } label: {
-              MovementActionLabel.deposit
-            }
-            NavigationLink {
-              RegisterExpenseView(initialPiggyBank: "Vacaciones")
-                .environment(\.movementWorkspace, workspace)
-            } label: {
-              MovementActionLabel.expense
-            }
+          NavigationLink {
+            AddMoneyView(initialPiggyBank: "Vacaciones").environment(\.movementWorkspace, workspace)
+          } label: {
+            MovementActionLabel.deposit
+          }
+          .buttonStyle(.plain)
+          .listRowBackground(Color.clear)
+          NavigationLink {
+            RegisterExpenseView(initialPiggyBank: "Vacaciones")
+              .environment(\.movementWorkspace, workspace)
+          } label: {
+            MovementActionLabel.expense
           }
           .buttonStyle(.plain)
           .listRowBackground(Color.clear)

@@ -20,6 +20,7 @@ struct SavingsGoalWorkspace {
   let personalBankID: String?
   let personalName: String?
   let weeklyAllowance: @MainActor (String) -> Int?
+  let balance: @MainActor (String) -> Int?
 
   @MainActor
   func goals(for bank: String) -> [SavingsGoal] {

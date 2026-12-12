@@ -4,6 +4,22 @@
   import UIKit
   import UserNotifications
 
+  struct FamilyNotificationPreferences: Codable, Equatable {
+    private var disabled: Set<String> = []
+
+    func allows(_ event: FamilySystemNotifications.Event) -> Bool {
+      !disabled.contains(event.rawValue)
+    }
+
+    mutating func set(_ enabled: Bool, for event: FamilySystemNotifications.Event) {
+      if enabled {
+        disabled.remove(event.rawValue)
+      } else {
+        disabled.insert(event.rawValue)
+      }
+    }
+  }
+
   @MainActor
   final class FamilySystemNotifications: NSObject, UNUserNotificationCenterDelegate {
     enum Event: String {
@@ -12,6 +28,7 @@
       case memberExpense
       case goalReached
       case goalCompleted
+      case allowanceReminder
 
       var title: String {
         switch self {
@@ -20,6 +37,7 @@
         case .memberExpense: return "Un miembro registró un gasto"
         case .goalReached: return "Ya tienes suficiente para una meta"
         case .goalCompleted: return "¡Completaste una meta!"
+        case .allowanceReminder: return "Hoy toca tu mesada"
         }
       }
     }
@@ -63,7 +81,7 @@
       }) { return }
 
       let content = UNMutableNotificationContent()
-      content.title = "Hoy toca tu mesada"
+      content.title = Event.allowanceReminder.title
       content.body = body
       content.sound = .default
       let trigger = UNCalendarNotificationTrigger(dateMatching: date, repeats: true)
@@ -74,6 +92,7 @@
     func schedule(
       _ event: Event, id: String, reportExisting: Bool = true,
       preview: String? = nil,
+      isEnabled: () -> Bool,
       canDeliver: () -> Bool = { true }
     ) async -> Bool {
       let identifier = "\(event.rawValue).\(id)"
@@ -82,7 +101,16 @@
       guard inFlight.insert(identifier).inserted else { return false }
       defer { inFlight.remove(identifier) }
 
+      guard !Task.isCancelled, canDeliver() else { return false }
+      guard isEnabled() else {
+        UserDefaults.standard.set(true, forKey: receiptKey)
+        return reportExisting
+      }
       guard await hasAlertPermission(), canDeliver(), !Task.isCancelled else { return false }
+      guard isEnabled() else {
+        UserDefaults.standard.set(true, forKey: receiptKey)
+        return reportExisting
+      }
 
       let content = UNMutableNotificationContent()
       content.title = event.title
@@ -105,46 +133,107 @@
     }
   }
 
-  struct FamilyNotificationPermissionButton: View {
+  struct FamilyNotificationSettingsView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
-    var onAllowed: () -> Void = {}
+    let store: FamilySharingStore
+    let family: FamilySharingStore.Membership
+    let onAllowed: () -> Void
+
+    @State private var working = false
     @State private var alertsEnabled = false
-    @State private var showingSettings = false
+    @State private var message: String?
 
     var body: some View {
-      Button(
-        alertsEnabled ? "Configurar notificaciones" : "Activar notificaciones",
-        systemImage: "bell"
-      ) {
-        Task {
-          if alertsEnabled {
-            openSettings()
-          } else {
-            _ = try? await FamilySystemNotifications.shared.requestPermission()
-            alertsEnabled = await FamilySystemNotifications.shared.hasAlertPermission()
-            if alertsEnabled {
-              onAllowed()
-            } else {
-              showingSettings = true
+      Form {
+        if let preferences = store.notificationPreferences(for: family) {
+          if family.isOwner {
+            Section("Administrador") {
+              setting(.memberJoined, preferences: preferences)
+              setting(.memberExpense, preferences: preferences)
             }
           }
+          Section {
+            setting(.depositReceived, preferences: preferences)
+            setting(.allowanceReminder, preferences: preferences)
+            setting(.goalReached, preferences: preferences)
+            setting(.goalCompleted, preferences: preferences)
+          } header: {
+            Text("Miembro")
+          } footer: {
+            Text(family.isOwner
+              ? "Se aplica a los miembros de esta familia al sincronizar."
+              : "El administrador elige qué avisos envía la familia.")
+          }
+        }
+        if working { ProgressView("Comprobando iCloud…") }
+        if let message { Text(message).foregroundStyle(.secondary) }
+        Section {
+          if !alertsEnabled {
+            Button("Activar notificaciones", systemImage: "bell") {
+              Task {
+                _ = try? await FamilySystemNotifications.shared.requestPermission()
+                await checkPermission()
+              }
+            }
+          }
+          Button("Abrir Configuración de iOS", systemImage: "gear") {
+            if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+          }
+        } header: {
+          Text("Permiso en este iPhone")
+        } footer: {
+          Text(alertsEnabled ? "Los avisos están permitidos en este iPhone."
+            : "Habilita los avisos en iOS para recibir los que estén activos.")
         }
       }
+      .scrollContentBackground(.hidden)
+      .background(Palette.background.ignoresSafeArea())
+      .tint(Palette.ink)
+      .navigationTitle("Configurar notificaciones")
+      .navigationBarTitleDisplayMode(.inline)
+      .task { await load() }
       .task(id: scenePhase) {
-        guard scenePhase == .active else { return }
-        alertsEnabled = await FamilySystemNotifications.shared.hasAlertPermission()
-      }
-      .alert("Notificaciones", isPresented: $showingSettings) {
-        Button("Abrir Configuración", action: openSettings)
-        Button("Volver", role: .cancel) {}
-      } message: {
-        Text("Para ver los banners, habilita las notificaciones de Cofre de Sueños en Configuración.")
+        if scenePhase == .active { await checkPermission() }
       }
     }
 
-    private func openSettings() {
-      if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+    private func setting(
+      _ event: FamilySystemNotifications.Event, preferences: FamilyNotificationPreferences
+    ) -> some View {
+      Toggle(event.title, isOn: Binding(
+        get: { preferences.allows(event) },
+        set: { enabled in Task { await update(enabled, for: event) } }))
+        .disabled(working || !family.isOwner)
+    }
+
+    private func load() async {
+      guard !working else { return }
+      working = true
+      defer { working = false }
+      do {
+        try await store.refreshNotificationPreferences(for: family)
+      } catch {
+        message = "No pudimos comprobar las preferencias en iCloud."
+      }
+    }
+
+    private func update(_ enabled: Bool, for event: FamilySystemNotifications.Event) async {
+      guard !working, family.isOwner else { return }
+      working = true
+      message = nil
+      defer { working = false }
+      do {
+        try await store.updateNotificationPreference(enabled, for: event, in: family)
+      } catch {
+        message = "No se pudo guardar el cambio. Vuelve a intentarlo."
+      }
+    }
+
+    private func checkPermission() async {
+      let previouslyEnabled = alertsEnabled
+      alertsEnabled = await FamilySystemNotifications.shared.hasAlertPermission()
+      if alertsEnabled && !previouslyEnabled { onAllowed() }
     }
   }
 #endif

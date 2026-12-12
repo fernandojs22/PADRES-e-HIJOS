@@ -44,7 +44,7 @@ struct MovementWorkspace {
   let snapshot: Snapshot
   let personalBankAvailable: Bool
   let save: @MainActor (UUID, String, Kind, String, String, Date) throws -> Void
-  let correct: @MainActor (Entry, UInt?, String?) async throws -> Void
+  let correct: @MainActor (Entry, UInt?, String?, Date?) async throws -> Void
   let catalogHistory: @MainActor () -> [Entry]
   let catalogBanks: @MainActor () -> [BankOption]
   let administrator: Bool

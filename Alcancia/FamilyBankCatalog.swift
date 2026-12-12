@@ -9,6 +9,7 @@
       var banks: [FamilyBank] = []
       var members: [FamilySharingStore.ConfirmedMember] = []
       var memberPhotos: [String: Data]? = nil
+      var sharedPhotos: [String: Data]? = nil
       var portraitStatus: String? = nil
       var ownerBankID: String? = nil
       var ledgerGeneration: Int? = nil
@@ -40,12 +41,14 @@
     }
 
     private func verifiedSession() async throws -> (account: CKRecord.ID, generation: Int) {
+      try Task.checkCancellation()
       let session = try await store.verifyBankSessionState(family)
       guard expectedAccountKey == nil
         || expectedAccountKey == FamilySharingStore.ledgerKey(for: session.account)
       else { throw Failure.invalidAccess }
       guard expectedGeneration == nil || expectedGeneration == session.generation
       else { throw Failure.invalidAccess }
+      try Task.checkCancellation()
       return session
     }
 
@@ -69,7 +72,9 @@
       let account = session.account
       guard family.isOwner else {
         async let grant = store.contributionGrant(for: account, in: family)
-        var snapshot = try await loadMemberBanks(account: account, showPersonal: showPersonal)
+        var snapshot = try await loadMemberBanks(account: account, showPersonal: showPersonal) {
+          showReadable(.init(banks: $0, ledgerGeneration: session.generation))
+        }
         snapshot.contributionGrant = try await grant
         snapshot.ledgerGeneration = session.generation
         return snapshot
@@ -87,16 +92,26 @@
         bank.personalOwner.map { activeKeys.contains($0) } ?? true
       }
       let visibleBanks = sorted(readable)
+      async let sharedPhotos = readSharedPhotos(in: visibleBanks, author: account)
       showReadable(.init(banks: visibleBanks, members: members, ownerBankID: ownerKey))
+      for bank in visibleBanks where bank.personalOwner == nil {
+        try Task.checkCancellation()
+        if let currentShare = try await share(in: zoneID(bank.id)),
+          currentShare.currentUserParticipant?.role == .owner
+        {
+          let recipients = readOnlyRecipients(in: currentShare).filter {
+            activeKeys.contains(Self.memberKey($0, familyID: family.familyID))
+          }
+          try await publishAccess(bankID: bank.id, share: currentShare, recipients: Array(recipients))
+        }
+      }
+
       let memberPhotos: [String: Data]?
       let portraitStatus: String
       do {
         let photos = try await readMemberPortraits(members, in: Set(knownZones))
         memberPhotos = photos
         portraitStatus = "Fotos de miembros recibidas: \(photos.count)."
-        showReadable(.init(
-          banks: visibleBanks, members: members, memberPhotos: photos,
-          portraitStatus: portraitStatus, ownerBankID: ownerKey))
       } catch {
         memberPhotos = nil
         if let cloud = error as? CKError {
@@ -104,13 +119,16 @@
         } else {
           portraitStatus = "No se pudieron leer las fotos: \(error.localizedDescription)"
         }
-        showReadable(.init(
-          banks: visibleBanks, members: members, portraitStatus: portraitStatus, ownerBankID: ownerKey))
       }
+      let bankPhotos = await sharedPhotos
+      showReadable(.init(
+        banks: visibleBanks, members: members, memberPhotos: memberPhotos, sharedPhotos: bankPhotos,
+        portraitStatus: portraitStatus, ownerBankID: ownerKey))
 
       if currentBanks[ownerKey] == nil { try await prepareOwnerBank(key: ownerKey) }
       let legacyMember = try await legacy
       for member in members {
+        try Task.checkCancellation()
         let key = Self.memberKey(member.id, familyID: family.familyID)
         let bank = currentBanks[key] ?? FamilyBank(
           id: key, name: member.name, currency: "DOP", personalOwner: key, movements: [])
@@ -130,6 +148,7 @@
       var banks: [FamilyBank] = []
       var sharedAccess: [String: Set<String>] = [:]
       for zone in refreshedZones {
+        try Task.checkCancellation()
         let id = String(zone.zoneName.dropFirst(zonePrefix.count))
         if id.hasSuffix(inboxSuffix) {
           let key = String(id.dropLast(inboxSuffix.count))
@@ -142,9 +161,10 @@
         } else {
           if let share = try await removeInactiveGuests(in: zone, activeKeys: activeKeys) {
             let approved = readOnlyRecipients(in: share)
-            try await publishAccess(bankID: bank.id, share: share, recipients: Array(approved))
             if bank.personalOwner == nil {
               sharedAccess[bank.id] = Set(approved.map { Self.memberKey($0, familyID: family.familyID) })
+            } else {
+              try await publishAccess(bankID: bank.id, share: share, recipients: Array(approved))
             }
           }
           banks.append(bank)
@@ -153,6 +173,7 @@
 
       let activeBanks = Set(banks.flatMap { [$0.id, $0.id + inboxSuffix] })
       for entry in try await accessRecords(for: nil) {
+        try Task.checkCancellation()
         guard let key = entry["memberKey"] as? String,
           let id = entry["bankID"] as? String, activeKeys.contains(key), activeBanks.contains(id),
           sharedAccess[id]?.contains(key) != false
@@ -163,7 +184,8 @@
       }
       return Snapshot(
         banks: sorted(banks), members: members, memberPhotos: memberPhotos,
-        portraitStatus: portraitStatus, ownerBankID: ownerKey, ledgerGeneration: session.generation)
+        sharedPhotos: bankPhotos, portraitStatus: portraitStatus, ownerBankID: ownerKey,
+        ledgerGeneration: session.generation)
     }
 
     struct PortraitAccessFailure: LocalizedError {
@@ -265,55 +287,97 @@
     }
 
     private func loadMemberBanks(
-      account: CKRecord.ID, showPersonal: (FamilyBank) -> Void
+      account: CKRecord.ID, showPersonal: (FamilyBank) -> Void,
+      showAuthorized: ([FamilyBank]) -> Void
     ) async throws -> Snapshot {
       let key = Self.memberKey(account, familyID: family.familyID)
       let personalZone = zoneID(key)
       async let linkedZones = memberBankLinks(for: key)
+      async let acceptedShares = discoverSharedBanks()
 
       let personal = try? await confirmedBank(in: personalZone)
       var banks: [FamilyBank] = []
+      var photoAuthors: [CKRecord.ID: (bankID: String, author: CKRecord.ID)] = [:]
       if let personal, personal.personalOwner == key {
         banks.append(personal)
         showPersonal(personal)
       }
 
-      let confirmedIDs = Set(banks.map(\.id))
-      let links = try await linkedZones.filter { (zone, _) in
-        !confirmedIDs.contains(String(zone.zoneName.dropFirst(zonePrefix.count)))
+      let discovered = await acceptedShares
+      for (zone, bank) in discovered where bank.personalOwner == nil {
+        banks.append(bank)
+        photoAuthors[sharedPhotoID(zone)] = (bank.id, CKRecord.ID(recordName: zone.ownerName))
       }
-      let results = try await fetchRecords(links.flatMap { [bankRecordID($0.0), shareID($0.0)] })
-      for (zone, url) in links {
+      if !photoAuthors.isEmpty { showAuthorized(sorted(banks)) }
+
+      let links: [CKRecordZone.ID: URL]
+      do {
+        links = try await linkedZones
+      } catch {
+        guard !discovered.isEmpty else { throw error }
+        links = [:]
+      }
+      var knownIDs = Set(banks.map(\.id))
+      let remainingLinks = links.filter { zone, _ in
+        !knownIDs.contains(String(zone.zoneName.dropFirst(zonePrefix.count)))
+      }
+      for (zone, url) in remainingLinks {
         do {
-          let bank: FamilyBank?
-          if let confirmed = try confirmedBank(in: zone, records: results) {
-            bank = confirmed
-          } else {
-            try await acceptIfNeeded(url, zone: zone, account: account)
-            bank = try await readBank(in: zone)
-          }
-          if let bank, bank.personalOwner == nil || bank.personalOwner == key {
-            banks.append(bank)
-            if bank.personalOwner == key { showPersonal(bank) }
+          let share = try await acceptIfNeeded(url, zone: zone, account: account)
+          guard let bank = try await readBank(in: zone), bank.personalOwner == nil || bank.personalOwner == key,
+            knownIDs.insert(bank.id).inserted
+          else { continue }
+          banks.append(bank)
+          if bank.personalOwner == key {
+            showPersonal(bank)
+          } else if share.recordID.zoneID == zone, zone.ownerName != CKCurrentUserDefaultName {
+            photoAuthors[sharedPhotoID(zone)] = (bank.id, CKRecord.ID(recordName: zone.ownerName))
+            showAuthorized(sorted(banks))
           }
         } catch let error as CKError where
           error.code == .permissionFailure || error.code == .unknownItem || error.code == .zoneNotFound
         {
           continue
+        } catch Failure.invalidAccess {
+          continue
+        }
+      }
+      var photos: [String: Data]?
+      if let results = try? await fetchRecords(Array(photoAuthors.keys)) {
+        photos = [:]
+        for (id, source) in photoAuthors {
+          photos?[source.bankID] = readSharedPhoto(results[id], author: source.author)
         }
       }
       guard try await verifySession() == account else { throw Failure.invalidAccess }
-      return Snapshot(banks: sorted(banks))
+      return Snapshot(banks: sorted(banks), sharedPhotos: photos)
     }
 
-    private func memberBankLinks(for key: String) async throws -> [(CKRecordZone.ID, URL)] {
-      try await accessRecords(for: key).compactMap { record in
+    private func discoverSharedBanks() async -> [CKRecordZone.ID: FamilyBank] {
+      let candidates = (try? await zones())?.filter { zone in
+        zone.ownerName == family.id.ownerName && zone.ownerName != CKCurrentUserDefaultName
+          && UUID(uuidString: String(zone.zoneName.dropFirst(zonePrefix.count))) != nil
+      } ?? []
+      guard let records = try? await fetchRecords(candidates.flatMap { [bankRecordID($0), shareID($0)] })
+      else { return [:] }
+      var banks: [CKRecordZone.ID: FamilyBank] = [:]
+      for zone in candidates {
+        banks[zone] = try? confirmedBank(in: zone, records: records)
+      }
+      return banks
+    }
+
+    private func memberBankLinks(for key: String) async throws -> [CKRecordZone.ID: URL] {
+      var links: [CKRecordZone.ID: URL] = [:]
+      for record in try await accessRecords(for: key) {
         guard let bankID = record["bankID"] as? String, !bankID.hasSuffix(inboxSuffix),
+          record.recordID == accessID(bankID: bankID, key: key),
           let link = record["shareLink"] as? String, let url = URL(string: link),
           url.scheme == "https", url.host == "www.icloud.com" || url.host == "icloud.com"
-        else { return nil }
-        return (zoneID(bankID), url)
+        else { continue }
+        links[zoneID(bankID)] = url
       }
+      return links
     }
 
     private func confirmedBank(in zone: CKRecordZone.ID) async throws -> FamilyBank? {
@@ -332,6 +396,80 @@
 
     private func sorted(_ banks: [FamilyBank]) -> [FamilyBank] {
       banks.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+    }
+
+    private func sharedPhotoID(_ zone: CKRecordZone.ID) -> CKRecord.ID {
+      CKRecord.ID(recordName: "SharedBankPhoto", zoneID: zone)
+    }
+
+    private func readSharedPhotos(in banks: [FamilyBank], author: CKRecord.ID) async
+      -> [String: Data]?
+    {
+      let ids = banks.filter { $0.personalOwner == nil }.map(\.id)
+      guard let records = try? await fetchRecords(ids.map { sharedPhotoID(zoneID($0)) })
+      else { return nil }
+      var photos: [String: Data] = [:]
+      for id in ids {
+        photos[id] = readSharedPhoto(records[sharedPhotoID(zoneID(id))], author: author)
+      }
+      return photos
+    }
+
+    private func readSharedPhoto(
+      _ result: Result<CKRecord, any Error>?, author: CKRecord.ID
+    ) -> Data? {
+      guard let record = try? result?.get(), record.recordType == "FamilyBankProfilePhoto"
+      else { return nil }
+      var ownerNames: Set<String> = [author.recordName]
+      if family.isOwner, record.recordID.zoneID.ownerName == CKCurrentUserDefaultName {
+        ownerNames.insert(CKCurrentUserDefaultName)
+      }
+      guard let creator = record.creatorUserRecordID?.recordName,
+        let editor = record.lastModifiedUserRecordID?.recordName,
+        ownerNames.contains(creator), ownerNames.contains(editor),
+        let photo = record["thumbnail"] as? Data, FamilyBankPortrait.accepts(photo)
+      else { return nil }
+      return photo
+    }
+
+    func saveSharedPhoto(_ photo: Data, bankID: String) async throws -> Data {
+      guard family.isOwner, FamilyBankPortrait.accepts(photo) else { throw Failure.invalidAccess }
+      let author: CKRecord.ID
+      do {
+        author = try await verifySession()
+        let zone = zoneID(bankID)
+        async let currentShare = share(in: zone)
+        guard let bank = try await readBank(in: zone), bank.personalOwner == nil
+        else { throw Failure.invalidAccess }
+        if let share = try await currentShare {
+          guard share.publicPermission == .none, share.currentUserParticipant?.role == .owner
+          else { throw Failure.invalidAccess }
+        }
+      } catch {
+        throw PortraitAccessFailure(step: "Comprobación de la alcancía compartida", underlying: error)
+      }
+
+      let id = sharedPhotoID(zoneID(bankID))
+      let existing = try await optionalRecord(id)
+      if let existing, readSharedPhoto(.success(existing), author: author) == nil {
+        throw PortraitAccessFailure(step: "Autoría de la foto anterior", underlying: Failure.invalidAccess)
+      }
+      let record = existing ?? CKRecord(recordType: "FamilyBankProfilePhoto", recordID: id)
+      record["thumbnail"] = photo
+      try Task.checkCancellation()
+      let saved: CKRecord
+      do {
+        saved = try await save(record)
+      } catch {
+        throw PortraitAccessFailure(step: "Guardar foto en iCloud", underlying: error)
+      }
+      if let confirmed = readSharedPhoto(.success(saved), author: author) { return confirmed }
+      let stored = try await database.record(for: id)
+      guard let confirmed = readSharedPhoto(.success(stored), author: author)
+      else {
+        throw PortraitAccessFailure(step: "Autoría de la foto guardada", underlying: Failure.invalidAccess)
+      }
+      return confirmed
     }
 
     func createShared(
@@ -434,7 +572,7 @@
 
     func correctMovement(
       _ id: UUID, in bankID: String, reversalID: UUID, replacement: UInt?,
-      replacementID: UUID, concept: String?
+      replacementID: UUID, concept: String?, date: Date?
     ) async throws {
       _ = try await verifySession()
       guard family.isOwner else { throw Failure.invalidAccess }
@@ -443,7 +581,7 @@
       guard bank.id == bankID else { throw Failure.invalidBank }
       try bank.correct(
         id, reversalID: reversalID, replacement: replacement, replacementID: replacementID,
-        concept: concept)
+        concept: concept, date: date)
       try await saveBank(bank, in: record)
     }
 
@@ -510,7 +648,7 @@
         let value = link["shareLink"] as? String, let url = URL(string: value),
         url.scheme == "https", url.host == "www.icloud.com" || url.host == "icloud.com"
       else { throw Failure.invalidAccess }
-      try await acceptIfNeeded(url, zone: zone, account: account, permission: .readWrite)
+      _ = try await acceptIfNeeded(url, zone: zone, account: account, permission: .readWrite)
       return zone
     }
 
@@ -893,7 +1031,8 @@
         record["payload"] = try JSONEncoder().encode(bank)
         records.append(record)
       }
-      let newRecipients = Set(recipients).subtracting(existingRecipients)
+      let retryingSharedCreation = bank.personalOwner == nil && existing != nil && currentShare != nil
+      let newRecipients = retryingSharedCreation ? [] : Set(recipients).subtracting(existingRecipients)
       if !newRecipients.isEmpty {
         async let lookup = store.container.shareParticipants(
           forUserRecordIDs: Array(newRecipients))
@@ -925,7 +1064,8 @@
         else { throw Failure.invalidAccess }
         saved = resultShare
       }
-      try await publishAccess(bankID: bank.id, share: saved, recipients: recipients)
+      let confirmedRecipients = readOnlyRecipients(in: saved).intersection(recipients)
+      try await publishAccess(bankID: bank.id, share: saved, recipients: Array(confirmedRecipients))
       return existing ?? bank
     }
 
@@ -988,13 +1128,13 @@
     private func acceptIfNeeded(
       _ url: URL, zone: CKRecordZone.ID, account: CKRecord.ID,
       permission: CKShare.ParticipantPermission = .readOnly
-    ) async throws {
+    ) async throws -> CKShare {
       do {
         if let existing = try await share(in: zone),
           existing.publicPermission == .none,
           existing.currentUserParticipant?.permission == permission,
           existing.currentUserParticipant?.acceptanceStatus == .accepted
-        { return }
+        { return existing }
       } catch let error as CKError where error.code == .permissionFailure {
         // Pending shares can reject direct reads until acceptance.
       }
@@ -1014,6 +1154,7 @@
         existing.publicPermission == .none, existing.currentUserParticipant?.permission == permission,
         existing.currentUserParticipant?.acceptanceStatus == .accepted
       else { throw Failure.invalidAccess }
+      return existing
     }
 
     private func accessRecords(for key: String?) async throws -> [CKRecord] {

@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct RoleSelectionView: View {
+  var onClose: (() -> Void)?
   @State private var showingAdministrator = false
   @State private var showingMember = false
   @State private var showingWelcome = false
@@ -65,8 +66,15 @@ struct RoleSelectionView: View {
       .navigationDestination(isPresented: $showingWelcome) {
         WelcomePreviewView(onRecoveryFinished: { showingWelcome = false })
       }
-      .navigationTitle("Bienvenida")
+      .navigationTitle(onClose == nil ? "Bienvenida" : "Demostración")
       .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        if let onClose {
+          ToolbarItem(placement: .cancellationAction) {
+            Button("Cerrar", action: onClose)
+          }
+        }
+      }
     }
     .tint(.indigo)
   }

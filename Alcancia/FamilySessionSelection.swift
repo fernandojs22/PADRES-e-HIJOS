@@ -36,6 +36,14 @@
       self.familyID == familyID && self.isOwner == isOwner
     }
 
+    func canRestoreLocally(
+      currentAccountKey: String?, checkedAccountKey: String?, deviceIdentityMatches: Bool?
+    ) -> Bool {
+      guard let accountKey, currentAccountKey == nil || currentAccountKey == accountKey
+      else { return false }
+      return deviceIdentityMatches ?? (checkedAccountKey == accountKey)
+    }
+
     func accepts(accountKey: String) -> Bool {
       self.accountKey == nil || self.accountKey == accountKey
     }

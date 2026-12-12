@@ -52,4 +52,13 @@ struct SavingsGoalDraft: Equatable {
 
   static let maximumTarget = 10_000_000_000
   static let maximumNameLength = 120
+
+  static func suggestedDate(
+    target: Int, balance: Int, weekly: Int, now: Date = .now, calendar: Calendar = .current
+  ) -> Date? {
+    guard (1...maximumTarget).contains(target), weekly > 0 else { return nil }
+    let remaining = max(0, target - max(0, balance))
+    let weeks = remaining == 0 ? 0 : (remaining - 1) / weekly + 1
+    return calendar.date(byAdding: .weekOfYear, value: weeks, to: calendar.startOfDay(for: now))
+  }
 }

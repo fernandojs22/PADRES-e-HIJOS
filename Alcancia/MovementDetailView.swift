@@ -16,14 +16,19 @@ struct MovementDetailView: View {
   @State private var correctionError: String?
   @State private var correcting = false
 
-  private var canCorrect: Bool {
-    guard let stored, let workspace, workspace.administrator, stored.kind != .correction else { return false }
-    return !workspace.historyEntries.contains { $0.bankID == stored.bankID && $0.reverses == stored.id }
+  private var isReversed: Bool {
+    guard let stored, let workspace else { return false }
+    return workspace.historyEntries.contains { $0.bankID == stored.bankID && $0.reverses == stored.id }
   }
 
-  private var editAction: ((UInt, String) async throws -> Void)? {
+  private var canCorrect: Bool {
+    guard let stored, workspace?.administrator == true else { return false }
+    return stored.kind != .correction && !isReversed
+  }
+
+  private var editAction: ((UInt, String, Date?) async throws -> Void)? {
     guard canCorrect, let stored, let workspace else { return nil }
-    return { amount, concept in try await workspace.correct(stored, amount, concept) }
+    return { amount, concept, date in try await workspace.correct(stored, amount, concept, date) }
   }
 
   private var correctionAmount: String {
@@ -71,7 +76,18 @@ struct MovementDetailView: View {
             Label(correctionError, systemImage: "exclamationmark.circle")
           }
         } footer: {
-          Text("Se añadirá un movimiento que compensa el original.")
+          Text("Anular o cambiar el importe genera una corrección. El concepto y la fecha se pueden editar directamente.")
+        }
+      } else if isReversed {
+        Section {
+          Label("Movimiento compensado", systemImage: "arrow.uturn.backward.circle")
+          Text("Este movimiento ya tiene un reverso. Si hay un reemplazo, puedes abrirlo desde el historial.")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
+      } else if stored?.kind == .correction {
+        Section {
+          Label("Reverso de un movimiento", systemImage: "arrow.uturn.backward.circle")
         }
       } else if stored == nil {
         Section {
@@ -113,6 +129,7 @@ struct MovementDetailView: View {
       NavigationStack {
         EditMovementExampleView(
           title: title, amount: amount, credit: credit, minorUnits: stored?.minorUnits,
+          movementDate: stored?.date == .distantPast ? nil : stored?.date,
           save: editAction
         ) {
           didCompleteEdit = true
@@ -135,7 +152,7 @@ struct MovementDetailView: View {
             correcting = true
             defer { correcting = false }
             do {
-              try await workspace.correct(stored, nil, nil)
+              try await workspace.correct(stored, nil, nil, nil)
               dismiss()
             } catch {
               correctionError = error.localizedDescription
@@ -153,6 +170,17 @@ struct MovementDetailView: View {
             : "El ajuste se guarda en este dispositivo.")
       )
     }
+  }
+}
+
+extension MovementDetailView {
+  init(entry: MovementWorkspace.Entry) {
+    self.init(
+      member: entry.bank, title: entry.concept, amount: entry.amount,
+      date: entry.date == .distantPast ? "Fecha no registrada"
+        : entry.date.formatted(date: .abbreviated, time: .omitted),
+      author: entry.fromMember ? entry.bankName : "Administrador",
+      credit: entry.minorUnits > 0, stored: entry)
   }
 }
 

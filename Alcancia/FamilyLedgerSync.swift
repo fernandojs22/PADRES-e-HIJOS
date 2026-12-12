@@ -490,7 +490,7 @@
       let published = try LedgerReplicaMovement.validated(old.movements)
       let candidateGoals = try SharedSavingsGoal.validated(snapshot.goals)
       let publishedGoals = try SharedSavingsGoal.validated(old.goals)
-      guard published.allSatisfy({ candidate[$0.key] == $0.value })
+      guard published.allSatisfy({ candidate[$0.key]?.preserves($0.value) == true })
         && publishedGoals.allSatisfy({ candidateGoals[$0.key]?.preserves($0.value) == true })
       else { throw Failure.invalidHistory }
       let needsEmptyHistory = previous == nil

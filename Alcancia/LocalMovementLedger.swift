@@ -37,9 +37,16 @@
     private(set) var fromMember: Bool
     private(set) var reverses: UUID?
     fileprivate var confirmedByHistory: Bool?
+    fileprivate var metadataRevision: Int?
 
     var bank: LocalPiggyBank? { LocalPiggyBank(rawValue: bankName) }
     var kind: LocalMovementKind? { LocalMovementKind(rawValue: kindName) }
+
+    fileprivate func updateMetadata(concept: String, date: Date?, revision: Int?) {
+      self.concept = concept
+      movementDate = date
+      metadataRevision = revision
+    }
 
     fileprivate init(
       id: UUID, bank: LocalPiggyBank, kind: LocalMovementKind, minorUnits: Int,
@@ -76,6 +83,7 @@
     let movementDate: Date?
     let reverses: UUID?
     let memberExpense: Bool?
+    let metadataRevision: Int?
 
     init?(_ movement: LocalMovement) {
       guard movement.bank == .personal, let kind = movement.kind
@@ -88,12 +96,21 @@
       movementDate = movement.movementDate
       reverses = movement.reverses
       memberExpense = movement.fromMember ? true : nil
+      metadataRevision = movement.metadataRevision
     }
 
     var validMemberDebit: Bool {
       memberExpense == true && kind == .expense && reverses == nil
         && (-SavingsGoalDraft.maximumTarget ... -1).contains(minorUnits)
         && !concept.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && concept.count <= 150
+    }
+
+    func preserves(_ previous: Self) -> Bool {
+      self == previous || (
+        kind != .correction && id == previous.id && kind == previous.kind
+          && minorUnits == previous.minorUnits && recordedAt == previous.recordedAt
+          && reverses == previous.reverses && memberExpense == previous.memberExpense
+          && (metadataRevision ?? 0) > (previous.metadataRevision ?? 0))
     }
 
     static func validated(_ movements: [Self]) throws -> [UUID: Self] {
@@ -107,6 +124,7 @@
           !movement.concept.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
           movement.concept.utf8.count <= 2048,
           movement.memberExpense != true || movement.validMemberDebit,
+          movement.metadataRevision.map({ $0 > 0 }) != false,
           byID.updateValue(movement, forKey: movement.id) == nil
         else { throw LocalMovementLedger.Failure.conflict }
         let (next, overflow) = total.addingReportingOverflow(movement.minorUnits)
@@ -224,7 +242,7 @@
       let id = value.id
       let query = FetchDescriptor<LocalMovement>(predicate: #Predicate { $0.id == id })
       if let existing = try context.fetch(query).first {
-        guard existing.confirmedByHistory == true, LedgerReplicaMovement(existing) == value
+        guard existing.confirmedByHistory == true, LedgerReplicaMovement(existing)?.preserves(value) == true
         else { throw Failure.conflict }
         return
       }
@@ -249,25 +267,33 @@
       let remote = try LedgerReplicaMovement.validated(shared)
       let entries = try context.fetch(FetchDescriptor<LocalMovement>())
       let existing = Dictionary(uniqueKeysWithValues: entries.map { ($0.id, $0) })
-      for entry in entries
-      where entry.bank == .personal && (!entry.fromMember || entry.confirmedByHistory == true) {
-        guard remote[entry.id] == LedgerReplicaMovement(entry), remote[entry.id] != nil
-        else { throw Failure.conflict }
+      var updatedEntries: [(LocalMovement, LedgerReplicaMovement)] = []
+      for entry in entries where entry.bank == .personal {
+        if let movement = remote[entry.id] {
+          guard let previous = LedgerReplicaMovement(entry), movement.preserves(previous)
+          else { throw Failure.conflict }
+          if movement != previous { updatedEntries.append((entry, movement)) }
+        } else if !entry.fromMember || entry.confirmedByHistory == true {
+          throw Failure.conflict
+        }
       }
-      let newEntries = try shared.compactMap { movement -> LedgerReplicaMovement? in
-        guard let local = existing[movement.id] else { return movement }
-        guard LedgerReplicaMovement(local) == movement else { throw Failure.conflict }
-        return nil
-      }
+      let newEntries = shared.filter { existing[$0.id] == nil }
+      guard shared.allSatisfy({ existing[$0.id] == nil || existing[$0.id]?.bank == .personal })
+      else { throw Failure.conflict }
       let acknowledgments = entries.filter {
         $0.fromMember && $0.confirmedByHistory != true && remote[$0.id] != nil
       }
-      guard !newEntries.isEmpty || !goals.isEmpty || !acknowledgments.isEmpty else { return 0 }
+      guard !newEntries.isEmpty || !updatedEntries.isEmpty || !goals.isEmpty || !acknowledgments.isEmpty
+      else { return 0 }
       let balance = Self.balance(entries, in: .personal)
         + newEntries.reduce(0) { $0 + $1.minorUnits }
       guard balance >= 0 else { throw Failure.insufficientFunds }
       do {
         let pending = try LocalSavingsGoals.stageSharedPersonalGoals(goals, in: context)
+        for (entry, movement) in updatedEntries {
+          entry.updateMetadata(concept: movement.concept, date: movement.movementDate,
+                               revision: movement.metadataRevision)
+        }
         for movement in acknowledgments { movement.confirmedByHistory = true }
         for movement in newEntries {
           context.insert(localCopy(of: movement))
@@ -287,6 +313,7 @@
         concept: value.concept, fromMember: value.memberExpense == true, reverses: value.reverses,
         movementDate: value.movementDate, recordedAt: value.recordedAt)
       movement.confirmedByHistory = true
+      movement.metadataRevision = value.metadataRevision
       return movement
     }
 
@@ -327,7 +354,8 @@
     }
 
     func correct(
-      _ movement: LocalMovement, role: AppRole, replacement: UInt? = nil, concept: String? = nil
+      _ movement: LocalMovement, role: AppRole, replacement: UInt? = nil, concept: String? = nil,
+      date: Date? = nil
     ) throws {
       guard role == .administrator, let bank = movement.bank,
         let kind = movement.kind, kind != .correction
@@ -340,13 +368,25 @@
       else { throw Failure.invalidMovement }
       let entries = try context.fetch(FetchDescriptor<LocalMovement>())
       guard !entries.contains(where: { $0.reverses == movement.id }) else { throw Failure.conflict }
+      if replacement == UInt(abs(movement.minorUnits)) {
+        let revision = movement.metadataRevision ?? 0
+        guard revision < Int.max else { throw Failure.conflict }
+        movement.updateMetadata(concept: concept, date: date ?? movement.movementDate,
+                                revision: revision + 1)
+        do { try context.save() } catch {
+          context.rollback()
+          throw error
+        }
+        return
+      }
       let amount = Int(replacement) * (kind == .expense ? -1 : 1)
-      let balance = Self.balance(entries, in: bank) + reversal.minorUnits + amount
+      let balance = Self.balance(entries, in: bank) - movement.minorUnits + amount
       guard balance >= 0 else { throw Failure.insufficientFunds }
       do {
         context.insert(reversal)
         context.insert(LocalMovement(
-          id: UUID(), bank: bank, kind: kind, minorUnits: amount, concept: concept, fromMember: false))
+          id: UUID(), bank: bank, kind: kind, minorUnits: amount, concept: concept,
+          fromMember: false, movementDate: date ?? movement.movementDate ?? movement.recordedAt))
         try LocalSavingsGoals.markEligible(in: context, bank: bank, balance: balance, at: .now)
         try context.save()
       } catch {

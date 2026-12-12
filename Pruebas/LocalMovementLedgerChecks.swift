@@ -80,6 +80,8 @@ struct LocalLedgerVerification {
     try checkMemberCompletionRoundTrip()
     try checkFamilyReset()
     try checkMovementEdit()
+    try checkCatalogMovementEdit()
+    checkGoalDateSuggestion()
 
     let familyID = UUID()
     var notices = MemberAcceptanceNotices.load(for: familyID)
@@ -152,6 +154,22 @@ struct LocalLedgerVerification {
     guard let original = before.first(where: { $0.id == id }) else {
       fatalError("Falta el movimiento original.")
     }
+    let oldPublication = try ledger.personalHistoryForSharing()
+    let date = Date(timeIntervalSince1970: 123_456)
+    try ledger.correct(original, role: .administrator, replacement: 10_000,
+                       concept: "Descripción editada", date: date)
+    let updated = try context.fetch(FetchDescriptor<LocalMovement>())
+    precondition(updated.count == before.count && original.concept == "Descripción editada")
+    precondition(original.movementDate == date && original.minorUnits == 10_000)
+    let newPublication = try ledger.personalHistoryForSharing()
+    let memberConfig = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+    let memberStore = try ModelContainer(for: schema, configurations: memberConfig)
+    let member = LocalMovementLedger(context: memberStore.mainContext)
+    try member.applySharedPersonalHistory(oldPublication)
+    try member.applySharedPersonalHistory(newPublication)
+    let received = try memberStore.mainContext.fetch(FetchDescriptor<LocalMovement>())
+    precondition(received.count == 1 && received.first?.id == id)
+    precondition(received.first?.concept == "Descripción editada" && received.first?.movementDate == date)
     try ledger.correct(original, role: .administrator, replacement: 12_000, concept: "Mesada semanal")
     let after = try context.fetch(FetchDescriptor<LocalMovement>())
     precondition(after.count == 4 && LocalMovementLedger.balance(after, in: .personal) == 4_000)
@@ -161,6 +179,45 @@ struct LocalLedgerVerification {
       try ledger.correct(original, role: .administrator, replacement: 10_000, concept: "Duplicado")
       fatalError("El mismo movimiento no puede corregirse dos veces.")
     } catch LocalMovementLedger.Failure.conflict {}
+  }
+
+  private static func checkCatalogMovementEdit() throws {
+    let deposit = UUID()
+    let expense = UUID()
+    let request = UUID()
+    let date = Date(timeIntervalSince1970: 123_456)
+    var bank = FamilyBank(
+      id: "test", name: "Prueba", currency: "DOP", personalOwner: nil,
+      movements: [
+        .init(id: deposit, amount: 10_000, concept: "Depósito"),
+        .init(id: expense, amount: -2_000, concept: "Gasto", fromMember: true),
+      ])
+    try bank.correct(expense, reversalID: request, replacement: 2_000, replacementID: UUID(),
+                     concept: "Gasto editado", date: date)
+    try bank.correct(expense, reversalID: request, replacement: 2_000, replacementID: UUID(),
+                     concept: "No se debe aplicar")
+    precondition(bank.balance == 8_000 && bank.movements.count == 2)
+    precondition(bank.movements[1].concept == "Gasto editado")
+    precondition(bank.movements[1].id == expense && bank.movements[1].date == date)
+    precondition(bank.movements[1].fromMember == true)
+    try bank.correct(deposit, reversalID: UUID(), replacement: 12_000, replacementID: UUID(),
+                     concept: "Monto editado", date: date)
+    precondition(bank.balance == 10_000 && bank.movements.count == 4)
+    precondition(bank.movements[2].reverses == deposit && bank.movements[3].date == date)
+  }
+
+  private static func checkGoalDateSuggestion() {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+    let now = Date(timeIntervalSince1970: 200_000)
+    let today = calendar.startOfDay(for: now)
+    let suggested = SavingsGoalDraft.suggestedDate(
+      target: 10_000, balance: 5_000, weekly: 3_000, now: now, calendar: calendar)
+    precondition(suggested == calendar.date(byAdding: .day, value: 14, to: today))
+    precondition(SavingsGoalDraft.suggestedDate(
+      target: 10_000, balance: 15_000, weekly: 3_000, now: now, calendar: calendar) == today)
+    precondition(SavingsGoalDraft.suggestedDate(
+      target: 10_000, balance: 5_000, weekly: 0, now: now, calendar: calendar) == nil)
   }
 
   @MainActor

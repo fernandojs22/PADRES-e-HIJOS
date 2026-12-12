@@ -60,8 +60,7 @@ struct WelcomePreviewView: View {
           NavigationLink {
             #if DEBUG
               if let sharing {
-                FamilyAccessView(
-                  store: sharing, mode: .invitation, onFamilySelected: onFamilySelected)
+                FamilyInvitationLookupView(store: sharing)
               } else {
                 InvitationWelcomeExampleView()
               }

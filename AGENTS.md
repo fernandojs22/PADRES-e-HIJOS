@@ -79,8 +79,21 @@ detalle. Guardar los cambios en la compartición privada de solo lectura
 de esa alcancía. Retirar el acceso conserva la membresía familiar, las
 otras alcancías y los movimientos confirmados. Se permite dejar la
 alcancía compartida sin destinatarios.
+Al crear una alcancía compartida, conservar el alta pendiente hasta
+publicar los accesos privados. Reintentar el alta con el mismo
+identificador y conservar las revocaciones vigentes. El administrador
+puede volver a publicar los accesos vigentes desde el detalle. El miembro
+consulta también las zonas de la familia ya compartidas con su cuenta,
+verificando en iCloud el permiso privado y aceptado de solo lectura.
+Mostrar las compartidas ya verificadas antes de terminar de buscar
+invitaciones pendientes, fotos y permisos de cotitular. Si al abrir
+Inicio aún no aparece ninguna, volver a consultar el catálogo una vez
+antes de la siguiente sincronización normal.
+La foto se lee
+después de confirmar que el miembro puede consultar la alcancía.
 
-El saldo siempre se deriva de movimientos inmutables: créditos menos gastos.
+El saldo siempre se deriva de créditos menos gastos. El importe, el
+identificador y la autoría de un movimiento confirmado se conservan.
 No persistir ni sincronizar un campo de saldo que pueda divergir del historial.
 Los importes se representan en unidades menores (`Int`, por ejemplo centavos),
 nunca como `Double`.
@@ -88,9 +101,14 @@ nunca como `Double`.
 ## Planificación por módulos: Fase 1
 
 El administrador puede configurar el monto y el día de la mesada semanal
-por alcancía. Para una meta nueva, sugerir la fecha de hoy más el monto de
-la meta dividido por la mesada, redondeado a semanas enteras hacia arriba.
-Conservar la fecha si el usuario la cambia. La mesada no registra un
+por alcancía. Al crear una meta, ambos roles sugieren la fecha de hoy
+más las semanas que resulten de dividir el importe pendiente entre la
+mesada semanal, redondeando hacia arriba. El importe pendiente es el
+monto de la meta menos el saldo disponible, con mínimo cero. El
+administrador puede aplicar esta misma sugerencia al editar y se
+recalcula al cambiar el importe objetivo. Conservar la fecha guardada
+al abrir la edición y respetar la fecha que se elija manualmente en
+el formulario. La mesada no registra un
 depósito automático. El iPhone del miembro programa un recordatorio local
 a las 9:00 a. m. del día configurado para su alcancía personal, una vez
 confirmada la configuración y con permiso de notificaciones.
@@ -189,9 +207,11 @@ paralelas para esas operaciones. Los movimientos ficticios que se prueben
 en una sesión confirmada se guardan localmente por cuenta y familia.
 Conectar las implementaciones funcionales desde el **Inicio** del rol
 confirmado. Mantener oculto el acceso **Ver demostración** en Bienvenida.
-El recorrido visual sigue en el código con datos de ejemplo, sin
-almacenamiento funcional ni notificaciones del sistema. Queda pendiente
-retirarlo por completo. Usar los nombres normales de familia, alcancías
+El administrador puede abrir temporalmente **Ver demostración** desde
+**Mi perfil > Administrar familia** en Debug. La demostración conserva
+su recorrido con datos de ejemplo y se abre sin usar la sesión familiar.
+Para regresar a Bienvenida desde una sesión activa, usar **Cerrar sesión**
+en Mi perfil. Queda pendiente retirar por completo la demostración. Usar los nombres normales de familia, alcancías
 y gastos en los textos visibles.
 
 Antes de publicar, sustituir la pantalla provisional de **Release** por el
@@ -203,9 +223,16 @@ omite cualquier entrada a la demostración.
 
 Después de verificar una membresía en iCloud, abrir el **Inicio** aprobado
 del rol. Desde el avatar superior derecho, **Mi perfil > Administrar
-familia** abre la familia confirmada. El administrador puede invitar o
-retirar invitaciones y cerrar su propia familia. El miembro consulta su
-rol y acceso de solo lectura. Mantener la validación de CloudKit en esas
+familia** abre la familia confirmada y permite cerrar la familia propia.
+En **Alcancías > Ver invitaciones**, el administrador puede invitar,
+consultar los estados reales y cancelar una invitación pendiente al
+deslizar hacia la izquierda y confirmar. Las aceptadas muestran la
+membresía. Para revocar esa membresía, usar el retiro de miembro.
+Mostrar las cancelaciones confirmadas como filas grises con una X y
+el destinatario. Cada cancelación se conserva en el iPhone administrador
+por cuenta y familia. Una nueva invitación al mismo correo tiene su
+propia fila pendiente y pasa a verde al aceptarse.
+El miembro consulta su rol y acceso de solo lectura. Mantener la validación de CloudKit en esas
 operaciones y separar las acciones de invitación de ejemplo de una sesión
 confirmada.
 
@@ -221,9 +248,18 @@ referencia estable para distinguir familias.
 Vincular la última familia y el rol a la cuenta de iCloud que los
 confirmó. Un aviso de cambio de estado de CloudKit vuelve a comprobar
 la identidad y el acceso. Conservar la selección durante fallos
-temporales y proteger sus datos y acciones mientras se verifica. Volver
+temporales. Mantener Inicio con la copia local si el iPhone confirma la
+identidad guardada o CloudKit confirmó la misma cuenta antes de un fallo
+temporal de membresía, sin habilitar operaciones remotas hasta validarla.
+Un cambio de cuenta comprobado invalida la copia. Volver
 a Bienvenida tras cerrar sesión, confirmar que la cuenta cambió o salió,
 o comprobar que la familia dejó de estar autorizada.
+
+**Pendiente de confirmar en el iPhone 15 Pro Max.** La corrección ya está
+instalada y el arranque normal en Inicio se verificó. Cuando vuelva a
+ocurrir una demora real de iCloud, comprobar que Inicio conserva las
+alcancías guardadas si se reconoce la misma cuenta, que la app reintenta
+automáticamente y que los envíos esperan la confirmación de la membresía.
 
 Procurar que la sincronización y los banners lleguen con la menor demora
 que permita iOS. Usar notificaciones silenciosas para solicitar una lectura
@@ -240,6 +276,38 @@ completada. Son eventos distintos. Evitar avisos duplicados al recargar o
 reintentar. La meta activa no reserva saldo. Al completarla, la app
 registra el gasto de su importe.
 Integrar la entrega remota donde corresponda en el módulo 6.
+
+### Avisos nativos por rol
+
+En **Mi perfil > Configurar notificaciones**, el administrador puede
+activar o desactivar cada aviso para su familia en las secciones
+**Administrador** y **Miembro**. La sección Miembro aplica a los
+miembros cuando sincronizan. Cada iPhone conserva su permiso de iOS.
+Los avisos existentes están activos por defecto. Desactivar la mesada
+cancela el recordatorio semanal cuando el iPhone del miembro recibe el
+cambio. La columna vacía identifica los avisos sin implementar.
+
+| Rol que ejecuta la acción | Acción o evento | Destinatario previsto | Aviso implementado |
+| --- | --- | --- | --- |
+| Administrador | Enviar o cancelar una invitación | Confirmación dentro de la app | |
+| Administrador | Retirar un miembro | Confirmación dentro de la app | |
+| Administrador | Crear, renombrar, cambiar la foto o eliminar una alcancía | Confirmación dentro de la app | |
+| Administrador | Conceder acceso a una alcancía compartida | Miembro autorizado | |
+| Administrador | Poner dinero en una alcancía personal o compartida | Titular o miembros con acceso | Depósito recibido |
+| Administrador | Anotar un gasto para un miembro | Titular | |
+| Administrador | Editar o anular un movimiento | Miembro afectado | |
+| Administrador | Crear, editar, completar o eliminar una meta ajena | Miembro afectado | |
+| Administrador | Configurar el día de la mesada semanal | Titular de la alcancía | Recordatorio de mesada |
+| Administrador | Configurar PIN, cotitular o catálogo de conceptos | Confirmación dentro de la app | |
+| Miembro | Aceptar una invitación | Administrador | Un miembro se unió |
+| Miembro | Anotar un gasto propio o, como cotitular, en una compartida autorizada | Administrador | Gasto de un miembro |
+| Miembro | Poner dinero como cotitular en su alcancía o una compartida autorizada | Administrador | |
+| Miembro | Crear o editar una meta propia | Confirmación dentro de la app | |
+| Miembro | Alcanzar saldo suficiente para una meta propia | Miembro | Saldo suficiente para una meta |
+| Miembro | Completar una meta propia | Miembro y administrador | Meta completada al miembro y gasto asociado al administrador |
+| Miembro | Cambiar la foto o el nombre de su alcancía | Confirmación dentro de la app | |
+| Ambos | Cambiar el perfil, consultar saldos o historial, sincronizar o cerrar sesión | Estado dentro de la app | |
+| Administrador | Cerrar la familia o borrar sus datos | Confirmación dentro de la app | |
 
 ### Estado del módulo 2
 
@@ -276,8 +344,11 @@ anterior, enlace reenviado y aislamiento que sigan abiertos antes de usar
 datos reales. Consultar el
 [registro del módulo 3](security/modulo-3-autorizacion-privacidad.md).
 
-Pedir al administrador solo el correo de la Cuenta de Apple y entregar al
-invitado un único enlace privado. Si CloudKit reconoce el correo y omite
+Pedir al administrador solo el correo de la Cuenta de Apple. Compartir un
+enlace privado de iCloud y, cuando su formato lo permita, incluir el código
+del mismo enlace. En Bienvenida, **Tengo una invitación** acepta ese código
+o el enlace completo y abre la confirmación de la invitación validada.
+**Recuperar acceso** consulta las familias ya aceptadas. Si CloudKit reconoce el correo y omite
 el identificador, dejar que Apple verifique la cuenta al abrir el enlace.
 Cuando se incluya la prueba de gastos, asociar la configuración pendiente
 al participante exacto y a su familia. Habilitar ambos accesos después de
@@ -460,6 +531,14 @@ su alcancía personal del catálogo y revocar su acceso a las compartidas
 sin afectar a otros miembros. El historial legado se conserva bajo la
 cuenta propietaria, fuera del acceso revocado.
 
+Desde **Mi perfil > Conceptos de depósito**, el administrador puede
+agregar o quitar conceptos para sus formularios. Conservar **Mesada
+semanal** y los conceptos de movimientos anteriores. Guardar esta
+preferencia en el iPhone por cuenta y familia. Inicio muestra el
+recuento de cambios pendientes. Consultar los detalles técnicos en
+**Mi perfil > Sincronización**. Tocar la foto en Mi perfil abre la
+fototeca en ambos roles.
+
 Mostrar en Inicio las tarjetas de las alcancías que la sesión puede
 consultar. Aprovisionar una alcancía personal privada del administrador,
 por cuenta y familia, con saldo inicial cero. Mantener su zona fuera de
@@ -482,6 +561,14 @@ familia y rol. El saludo del miembro usa el nombre de su alcancía.
 Compartir una miniatura de la foto del miembro con el administrador
 mediante su buzón privado. Validar el autor y limitar el retrato a
 la cuenta y familia correspondientes.
+El administrador cambia el avatar de una alcancía compartida desde
+el icono de cámara en su detalle. Mostrar una vista previa y un botón
+**Guardar foto** propio. Mantener el avatar anterior hasta la confirmación
+de iCloud y volver a Inicio tras guardar. Guardar la foto no requiere
+modificar los accesos. Publicar la miniatura en la zona privada de esa
+alcancía y comprobar su autoría contra el propietario de la compartición.
+Los miembros autorizados ven la foto en la tarjeta y el detalle y
+mantienen acceso de solo lectura.
 
 Con una sesión confirmada, mostrar en Inicio la última copia de las
 alcancías mientras iCloud las comprueba. Aislar la copia por cuenta,
@@ -497,9 +584,12 @@ sin esperar otra actualización completa del catálogo.
 El vínculo **Ver todos los movimientos** abre el historial familiar
 aprobado. Usar sus filtros de alcancía, tipo y período con datos de
 la sesión confirmada. Los detalles de alcancía abren el historial
-filtrado. El miembro consulta su historial personal. El administrador
-puede editar o anular por compensación, conservando el original y
-validando el saldo de la alcancía. Guardar reverso y reemplazo juntos.
+filtrado. El miembro consulta desde Inicio los movimientos de su alcancía
+y de las compartidas autorizadas. La creación de metas se ofrece en la
+pestaña **Metas** y el detalle de la alcancía conserva las existentes.
+Solo el administrador puede editar concepto y fecha conservando el
+movimiento, su importe y su autoría. Anular añade un reverso. Cambiar el
+importe guarda el reverso y el reemplazo juntos, con validación del saldo.
 
 El catálogo nuevo conserva el flujo de un único enlace de invitación.
 El miembro usa el formulario aprobado para anotar gastos en su
@@ -510,7 +600,8 @@ las tarjetas, el carrusel y los formularios al conectar el catálogo.
 En **Alcancías**, usar el menú anclado de **Agregar alcancía**, el
 formulario aprobado para la compartida y el formulario de correo para
 invitar. Resolver el alta de la alcancía de cada integrante a partir de
-su membresía confirmada. Gestionar invitaciones y revocaciones en Mi perfil.
+su membresía confirmada. Gestionar las invitaciones desde **Alcancías >
+Ver invitaciones**.
 
 Conectar **Metas** de ambos roles y la tarjeta **Mi meta** al catálogo
 confirmado. El miembro modifica sus metas personales por el buzón

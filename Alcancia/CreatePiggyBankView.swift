@@ -125,6 +125,8 @@ struct CreatePiggyBankView: View {
                 systemImage: "checkmark.circle.fill")
             .frame(maxWidth: .infinity)
         }
+        .buttonStyle(PrimaryActionButtonStyle())
+        .listRowBackground(Color.clear)
         .disabled(
           saving || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             || openingAmount.isEmpty || (sharedCreation != nil && selectedMembers.isEmpty)

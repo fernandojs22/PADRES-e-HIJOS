@@ -20,6 +20,18 @@ struct FamilySessionSelectionChecks {
     precondition(previous.matches(familyID: family, isOwner: false))
     precondition(FamilySessionSelection(storedValue: "") == nil)
     precondition(FamilySessionSelection(storedValue: "member:\(family.uuidString):") == nil)
+    precondition(resumed.canRestoreLocally(
+      currentAccountKey: nil, checkedAccountKey: nil, deviceIdentityMatches: true))
+    precondition(resumed.canRestoreLocally(
+      currentAccountKey: nil, checkedAccountKey: account, deviceIdentityMatches: nil))
+    precondition(!resumed.canRestoreLocally(
+      currentAccountKey: nil, checkedAccountKey: nil, deviceIdentityMatches: nil))
+    precondition(!resumed.canRestoreLocally(
+      currentAccountKey: "otra-cuenta", checkedAccountKey: account, deviceIdentityMatches: true))
+    precondition(!resumed.canRestoreLocally(
+      currentAccountKey: account, checkedAccountKey: account, deviceIdentityMatches: false))
+    precondition(!previous.canRestoreLocally(
+      currentAccountKey: account, checkedAccountKey: account, deviceIdentityMatches: true))
     print("Selección recordada, cuenta, familia, rol y formato anterior verificados.")
   }
 

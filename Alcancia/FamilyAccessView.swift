@@ -18,6 +18,7 @@
     @State private var expenseTrial: ExpenseSharingTrial.InvitationScope?
     @State private var exitRequest: FamilySharingStore.Membership?
     @State private var localSessionAvailable = false
+    @State private var checkedLocalAccount: String?
     @State private var memberSetup: FamilySharingStore.Membership?
 
     private struct SavedZone: Codable {
@@ -134,7 +135,7 @@
       .onReceive(NotificationCenter.default.publisher(for: .CKAccountChanged)) { _ in
         Task { @MainActor in
           localSessionAvailable = false
-          lastConfirmedFamilyIdentity = Data()
+          checkedLocalAccount = nil
           exitRequest = nil
           memberSetup = nil
           store.invalidateAccount()
@@ -142,11 +143,13 @@
             expenseTrial = nil
           } else {
             requestSessionCheck()
+            restoreLocalSession()
           }
           await store.registerBackgroundUpdates()
         }
       }
       .onReceive(NotificationCenter.default.publisher(for: .NSUbiquityIdentityDidChange)) { _ in
+        checkedLocalAccount = nil
         restoreLocalSession()
         if !localSessionAvailable { requestSessionCheck() }
       }
@@ -169,8 +172,9 @@
       localSessionAvailable = false
       guard let selection = FamilySessionSelection(storedValue: lastConfirmedFamily),
         let account = selection.accountKey,
-        store.accountLedgerKey == nil || store.accountLedgerKey == account,
-        matchesSavedICloudIdentity(),
+        selection.canRestoreLocally(
+          currentAccountKey: store.accountLedgerKey, checkedAccountKey: checkedLocalAccount,
+          deviceIdentityMatches: savedICloudIdentityMatches),
         let zone = try? JSONDecoder().decode(SavedZone.self, from: lastConfirmedFamilyZone)
       else { return }
       let id = CKRecordZone.ID(zoneName: zone.name, ownerName: zone.owner)
@@ -185,11 +189,12 @@
       localSessionAvailable = selectedFamily?.id == id && selectedAccount == account
     }
 
-    private func matchesSavedICloudIdentity() -> Bool {
-      guard !lastConfirmedFamilyIdentity.isEmpty,
-        let token = FileManager.default.ubiquityIdentityToken as? NSObject,
-        let saved = try? NSKeyedUnarchiver.unarchivedObject(
-          ofClasses: [token.classForCoder], from: lastConfirmedFamilyIdentity)
+    private var savedICloudIdentityMatches: Bool? {
+      guard let token = FileManager.default.ubiquityIdentityToken as? NSObject,
+        !lastConfirmedFamilyIdentity.isEmpty
+      else { return nil }
+      guard let saved = try? NSKeyedUnarchiver.unarchivedObject(
+        ofClasses: [token.classForCoder], from: lastConfirmedFamilyIdentity)
       else { return false }
       return token.isEqual(saved)
     }
@@ -199,7 +204,7 @@
         if sessionCheckRunning {
           ProgressView("Comprobando tu acceso a iCloud")
         } else {
-          Text("Conéctate a internet para preparar el acceso sin conexión en este iPhone.")
+          Text("iCloud todavía no pudo comprobar tu acceso. La app volverá a intentarlo.")
           Button("Reintentar", action: requestSessionCheck)
         }
       }
@@ -261,6 +266,7 @@
       lastConfirmedFamilyIdentity = Data()
       lastConfirmedFamilyZone = Data()
       localSessionAvailable = false
+      checkedLocalAccount = nil
       sessionNeedsCheck = false
       sessionCheckRunning = false
       selectedFamily = nil
@@ -288,6 +294,7 @@
       defer {
         if sessionCheckID == requestID { sessionCheckRunning = false }
       }
+      var retryDelay = 2
       while !Task.isCancelled, lastConfirmedFamily == savedValue {
         let verification = await store.verifyRememberedSession(selection)
         guard !Task.isCancelled, lastConfirmedFamily == savedValue,
@@ -317,10 +324,13 @@
         case .ended:
           returnToWelcome()
           return
-        case .pending:
+        case .pending(let verifiedAccountKey):
+          checkedLocalAccount = verifiedAccountKey
+          restoreLocalSession()
           sessionCheckRunning = false
           guard scenePhase == .active else { return }
-          try? await Task.sleep(for: .seconds(8))
+          try? await Task.sleep(for: .seconds(retryDelay))
+          retryDelay = min(retryDelay * 2, 8)
         }
       }
     }
@@ -368,15 +378,19 @@
     }
 
     private func remember(_ family: FamilySharingStore.Membership, accountKey: String) {
+      let previous = FamilySessionSelection(storedValue: lastConfirmedFamily)
+      checkedLocalAccount = accountKey
       lastConfirmedFamily = FamilySessionSelection(
         familyID: family.familyID, isOwner: family.isOwner, accountKey: accountKey).storedValue
       lastConfirmedFamilyZone = (try? JSONEncoder().encode(SavedZone(
         name: family.id.zoneName, owner: family.id.ownerName, givenName: family.ownerGivenName,
         familyName: family.familyName, ownerNickname: family.ownerNickname))) ?? Data()
-      if let token = FileManager.default.ubiquityIdentityToken {
-        lastConfirmedFamilyIdentity = (try? NSKeyedArchiver.archivedData(
-          withRootObject: token, requiringSecureCoding: true)) ?? Data()
-      } else {
+      if let token = FileManager.default.ubiquityIdentityToken,
+        let archived = try? NSKeyedArchiver.archivedData(
+          withRootObject: token, requiringSecureCoding: true)
+      {
+        lastConfirmedFamilyIdentity = archived
+      } else if previous?.accountKey != accountKey {
         lastConfirmedFamilyIdentity = Data()
       }
     }
@@ -400,13 +414,11 @@
   struct FamilyAccessView: View {
     enum Mode {
       case administrator
-      case invitation
       case recovery
 
       var title: String {
         switch self {
         case .administrator: return "Comenzar"
-        case .invitation: return "Tengo una invitación"
         case .recovery: return "Recuperar acceso"
         }
       }
@@ -414,7 +426,6 @@
       func includes(_ family: FamilySharingStore.Membership) -> Bool {
         switch self {
         case .administrator: return family.isOwner
-        case .invitation: return !family.isOwner
         case .recovery: return true
         }
       }
@@ -452,10 +463,6 @@
                 if store.accountLedgerKey == nil { await store.refresh() }
               }
             }
-          case .invitation:
-            Text("Abre el enlace privado que te enviaron en Mensajes o Mail en este iPhone.")
-            Text("Si ya aceptaste la invitación, puedes volver a comprobar tu acceso aquí.")
-              .foregroundStyle(.secondary)
           case .recovery:
             Text(
               "Usa la misma cuenta de iCloud con la que creaste tu familia o aceptaste la invitación."
@@ -479,19 +486,11 @@
         }
         .disabled(store.isBusy)
 
-        if mode == .invitation, eligibleFamilies.count == 1, let family = eligibleFamilies.first {
-          NavigationLink("Acceso a gastos") {
-            ExpenseSharingTrialView(store: store, family: family)
-          }
-        }
-
         Section("Estado de iCloud") {
           if store.isBusy {
             ProgressView("Esperando a iCloud")
           } else if mode == .recovery && !checkedAccess {
             Text("Comprueba tu cuenta de iCloud para ver las familias disponibles.")
-          } else if mode == .invitation && eligibleFamilies.isEmpty && !store.memberships.isEmpty {
-            Text("Esta cuenta todavía no tiene una familia invitada.")
           } else {
             Text(store.status)
           }
@@ -531,11 +530,9 @@
     let store: FamilySharingStore
     let membership: FamilySharingStore.Membership
     let onExit: () -> Void
-    @State private var pendingCancellation: FamilySharingStore.PendingInvitation?
-    @State private var confirmingCancellation = false
-    @State private var showingInvitationForm = false
     @State private var confirmingClose = false
     @State private var showingClosed = false
+    @State private var showingDemo = false
 
     private var isConfirmed: Bool {
       !store.isBusy && store.memberships.contains(membership)
@@ -590,16 +587,20 @@
           }
           .disabled(store.isBusy)
         }
-        Section {
-          Button("Volver a la bienvenida", action: onExit)
+        if membership.isOwner {
+          Section {
+            Button("Ver demostración") { showingDemo = true }
+          }
         }
       }
       .navigationTitle(membership.isOwner ? "Mi familia" : "Familia invitada")
       .navigationBarTitleDisplayMode(.inline)
-      .sheet(isPresented: $showingInvitationForm) {
-        FamilyInvitationEmailView(store: store, membership: membership) {
-          showingInvitationForm = false
-        }
+      .sheet(isPresented: $showingDemo) {
+        RoleSelectionView(onClose: { showingDemo = false })
+          .environment(\.movementWorkspace, nil)
+          .environment(\.savingsGoalWorkspace, nil)
+          .environment(\.profilePhotoStorageKey, nil)
+          .environment(\.depositConceptsKey, nil)
       }
       .alert("¿Cerrar tu familia?", isPresented: $confirmingClose) {
         Button("Volver", role: .cancel) {}
@@ -615,22 +616,6 @@
       .alert("Familia cerrada", isPresented: $showingClosed) {
         Button("Entendido", action: onExit)
       }
-      .alert(
-        "¿Cancelar esta invitación?", isPresented: $confirmingCancellation,
-        presenting: pendingCancellation
-      ) { invitation in
-        Button("Volver", role: .cancel) {}
-        Button("Cancelar invitación", role: .destructive) {
-          Task { await store.cancelPendingInvitation(invitation, in: membership) }
-        }
-      } message: { invitation in
-        if let recipient = invitation.recipient {
-          Text("iCloud retirará la invitación pendiente de \(recipient).")
-        } else {
-          Text("iCloud retirará la invitación pendiente.")
-        }
-      }
-
     }
 
     @ViewBuilder
@@ -643,54 +628,57 @@
             Label("Miembros y códigos", systemImage: "lock")
           }
         }
-        Section("Invitaciones") {
-          Button("Invitar a una persona") { showingInvitationForm = true }
-          if let summary = store.invitationSummary {
-            invitationStatus(summary)
-          }
-          Text("Invita con su correo de iCloud. El acceso es privado y de solo lectura.")
-            .foregroundStyle(.secondary)
-        }
       }
     }
+  }
 
-    @ViewBuilder
-    private func invitationStatus(_ summary: FamilySharingStore.InvitationSummary) -> some View {
-      switch summary {
-      case .empty:
-        Text("No hay participantes en la invitación.").foregroundStyle(.secondary)
-      case .participants(let pending, let accepted, let removed, let unknown):
-        LabeledContent("Pendientes", value: pending.count.formatted())
-        ForEach(pending) { invitation in
-          VStack(alignment: .leading, spacing: 6) {
-            Text(invitation.title)
-            if invitation.recipient == nil {
-              Text("iCloud todavía no informa quién recibirá esta invitación.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-            }
-            if invitation.recipient != nil || pending.count == 1 || invitation.isOneTimeLink {
-              Button("Cancelar invitación", role: .destructive) {
-                pendingCancellation = invitation
-                confirmingCancellation = true
-              }
-              .accessibilityHint(invitation.title)
-            }
+  struct FamilyInvitationLookupView: View {
+    let store: FamilySharingStore
+    @State private var input = ""
+    @State private var searching = false
+    @State private var message: String?
+
+    var body: some View {
+      Form {
+        Section {
+          TextField("Código o enlace de iCloud", text: $input, axis: .vertical)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .disabled(searching)
+          Button {
+            Task { await findInvitation() }
+          } label: {
+            Label(searching ? "Buscando…" : "Buscar invitación", systemImage: "envelope.open")
           }
+          .buttonStyle(PrimaryActionButtonStyle())
+          .listRowBackground(Color.clear)
+          .disabled(searching || store.isBusy || input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+          if let message { Text(message).foregroundStyle(.secondary) }
+        } footer: {
+          Text("Pega el código o el enlace que te enviaron. También puedes abrir el enlace desde Mensajes.")
         }
-        LabeledContent("Aceptadas", value: accepted.formatted())
-        if removed > 0 {
-          LabeledContent("Retiradas", value: removed.formatted())
-        }
-        if unknown > 0 {
-          LabeledContent("Estado sin confirmar", value: unknown.formatted())
-        }
-      case .unavailable:
-        Text("No pudimos consultar las invitaciones.").foregroundStyle(.secondary)
       }
+      .scrollContentBackground(.hidden)
+      .background(Palette.background.ignoresSafeArea())
+      .navigationTitle("Tengo una invitación")
+      .navigationBarTitleDisplayMode(.inline)
     }
 
-
+    private func findInvitation() async {
+      guard !searching else { return }
+      guard let url = FamilyInvitationAddress.url(from: input) else {
+        message = "Revisa el código o pega el enlace completo de iCloud."
+        return
+      }
+      searching = true
+      message = nil
+      defer { searching = false }
+      do {
+        try await store.findInvitation(at: url)
+      } catch {
+        message = "No se encontró una invitación disponible. Revisa el código y la cuenta de iCloud que recibió la invitación."
+      }
+    }
   }
 
   struct FamilyInvitationView: View {
@@ -702,6 +690,14 @@
       NavigationStack {
         Form {
           Section {
+            if let title = invitation.metadata.share[CKShare.SystemFieldKey.title] as? String,
+              title != "Cofre de Sueños", !title.isEmpty
+            {
+              Text(title).font(.headline)
+            }
+            if let owner = invitation.metadata.ownerIdentity.nameComponents?.formatted(), !owner.isEmpty {
+              LabeledContent("Invitación de", value: owner)
+            }
             Text("Únete a esta familia para usar los accesos que te habilitaron.")
             Button("Unirme a la familia") {
               Task {

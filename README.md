@@ -112,6 +112,15 @@ Terminal `sudo xcodebuild -runFirstLaunch` y sigue las indicaciones.
    confirma que la app se instala y abre. La firma y la presencia del contenedor
    en la consola se comprueban por separado de la lectura desde el dispositivo.
 
+### Consultar el estado de un movimiento
+
+En Inicio y en el historial, el reloj indica que el movimiento está
+guardado en este iPhone y pendiente de confirmación de iCloud. El reloj
+desaparece al recibir el mismo identificador en el historial confirmado.
+Para revisar la cola o reintentar, abre **Mi perfil > Sincronización >
+Comprobar ahora**. Si iCloud rechazó un cambio que puedes descartar, Inicio
+ofrece **Revisar cambios pendientes**.
+
 ### Compilar Release con iCloud
 
 Release comparte el recorrido de Bienvenida, invitaciones privadas,

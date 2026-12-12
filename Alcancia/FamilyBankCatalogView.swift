@@ -479,13 +479,9 @@
               }
             }
           }
-          if state.showingCachedBanks {
-            Label("Últimos datos guardados", systemImage: "clock.arrow.circlepath")
-              .font(.footnote).foregroundStyle(.secondary)
-          } else if state.busy && state.snapshot.banks.isEmpty {
+          if state.busy && state.snapshot.banks.isEmpty {
             ProgressView("Consultando iCloud…")
           }
-          if let issue = state.issue { Text(issue).foregroundStyle(.secondary) }
         }
         .frame(maxWidth: 600, alignment: .leading)
         .padding(20)
@@ -604,10 +600,6 @@
         if state.busy && banks.isEmpty {
           ProgressView("Consultando alcancías…")
         }
-        if !state.pending.isEmpty {
-          Label("Cambios pendientes de sincronizar: \(state.pending.count)", systemImage: "clock")
-            .font(.footnote).foregroundStyle(.secondary)
-        }
         let ordered = catalog.family.isOwner ? state.administratorBanks
           : banks.filter { $0.personalOwner != nil } + banks.filter { $0.personalOwner == nil }
         if ordered.count == 1, let bank = ordered.first {
@@ -631,7 +623,7 @@
         if !catalog.family.isOwner {
           ForEach(ordered.filter { $0.personalOwner != nil }) { bank in
             NavigationLink {
-              RegisterExpenseView(bankName: bank.displayName) { id, amount, concept, date in
+              RegisterExpenseView(bankName: bank.displayName, bankID: bank.id) { id, amount, concept, date in
                 try state.record(id: id, in: bank, units: amount, concept: concept, date: date,
                                  expense: true, isActive: canWrite)
                 Task { await state.refresh(catalog, isActive: isActive) }
@@ -759,7 +751,7 @@
 
   private struct FamilyBankDetail: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.depositReceiptBanner) private var depositReceiptBanner
+    @Environment(\.movementReceiptBanner) private var movementReceiptBanner
     @Environment(\.returnToRoleHome) private var returnToRoleHome
     @State private var editingPhoto = false
     @State private var photoSaved = false
@@ -791,7 +783,7 @@
 
     private func detail(for bank: FamilyBank) -> some View {
       Form {
-        if let depositReceiptBanner { depositReceiptBanner(bank.id) }
+        if let movementReceiptBanner { movementReceiptBanner(bank.id) }
         Section {
           HStack {
             VStack(alignment: .leading, spacing: 5) {
@@ -841,7 +833,7 @@
               .listRowBackground(Color.clear)
             }
             NavigationLink {
-              RegisterExpenseView(bankName: bank.displayName) { id, units, concept, date in
+              RegisterExpenseView(bankName: bank.displayName, bankID: bank.id) { id, units, concept, date in
                 try await record(id, units: units, concept: concept, date: date, in: bank,
                                  expense: true)
               }

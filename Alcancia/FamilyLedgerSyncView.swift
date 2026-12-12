@@ -49,9 +49,11 @@
             Text(family.isOwner ? (catalogState.snapshot.portraitStatus ?? "Aún no se han comprobado las fotos.") : portraitStatus)
           }
         #endif
-        if !catalogState.pending.isEmpty {
+        if !catalogState.pending.isEmpty || catalogState.issue != nil {
           Section("Cambios pendientes") {
-            LabeledContent("Guardados en este iPhone", value: "\(catalogState.pending.count)")
+            if !catalogState.pending.isEmpty {
+              LabeledContent("Guardados en este iPhone", value: "\(catalogState.pending.count)")
+            }
             if let issue = catalogState.issue { Text(issue).foregroundStyle(.secondary) }
             if catalogState.hasDiscardableChanges {
               Button("Descartar cambios rechazados", role: .destructive) {

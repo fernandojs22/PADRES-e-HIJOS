@@ -41,6 +41,7 @@
 
     var bank: LocalPiggyBank? { LocalPiggyBank(rawValue: bankName) }
     var kind: LocalMovementKind? { LocalMovementKind(rawValue: kindName) }
+    var awaitsHistoryConfirmation: Bool { fromMember && confirmedByHistory != true }
 
     fileprivate func updateMetadata(concept: String, date: Date?, revision: Int?) {
       self.concept = concept

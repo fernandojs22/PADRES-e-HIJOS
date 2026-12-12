@@ -45,6 +45,7 @@ verificables para este proyecto.
 | T31 | Aviso de Avatar en Xcode | Limpiar copias sin asignar | Compilar catálogo de recursos | Codex | | | | | | | | | Done | Actool compiló sin la advertencia. Originales conservados. Contadores del turno principal pendientes. |
 | T32 | Perfil del miembro | Ordenar opciones y preparar la salida | Compilar Debug | Codex | | | | | | | | | Done | Debug compilado y PDF 166. Prueba en iPhone y contadores del turno principal pendientes. |
 | T33 | Aplicar cambios de perfil | Botón de guardado y acceso de notificaciones del miembro | Compilar Debug | Codex | | | | | | | | | Done | Debug compiló. PDF 167. Prueba en iPhone y contadores del turno principal pendientes. |
+| T34 | Avisos de sincronización | Confirmación breve y reloj por movimiento | Compilar ambas configuraciones y verificar el libro mayor | Codex | | | | | | | | | In review | Debug y Release compilados. Pruebas locales aprobadas. PDF 168. Validación entre cuentas y contadores del turno pendientes (partial). |
 
 ### Cobertura de M6
 

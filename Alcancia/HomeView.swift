@@ -245,7 +245,7 @@ private struct DashboardView: View {
   @Environment(\.profilePhotoStorageKey) private var profilePhotoStorageKey
   @Environment(\.savingsGoalWorkspace) private var goalWorkspace
   @Environment(\.movementWorkspace) private var workspace
-  @Environment(\.depositReceiptBanner) private var depositReceiptBanner
+  @Environment(\.movementReceiptBanner) private var movementReceiptBanner
   let role: AppRole
   let onExit: () -> Void
   let profile: (() -> AnyView)?
@@ -293,8 +293,8 @@ private struct DashboardView: View {
               .font(.subheadline.weight(.semibold))
           }
         }
+        if let movementReceiptBanner { movementReceiptBanner(nil) }
         if role == .administrator {
-          if let depositReceiptBanner { depositReceiptBanner(nil) }
           administratorContent
         } else {
           memberContent
@@ -536,7 +536,7 @@ private struct DashboardView: View {
               symbol: entry.kind == .deposit ? "banknote" : "cart",
               title: entry.concept,
               detail: showBank ? entry.bankName : entry.date.formatted(date: .abbreviated, time: .omitted),
-              amount: entry.amount, credit: entry.minorUnits > 0)
+              amount: entry.amount, credit: entry.minorUnits > 0, isPending: entry.isPending)
             Image(systemName: "chevron.right")
               .font(.footnote.weight(.semibold))
               .foregroundStyle(.secondary)
@@ -631,6 +631,7 @@ struct MovementRow: View {
   let detail: String
   let amount: String
   let credit: Bool
+  var isPending = false
 
   var body: some View {
     HStack(spacing: 12) {
@@ -645,10 +646,22 @@ struct MovementRow: View {
         Text(detail).font(.subheadline).foregroundStyle(.secondary)
       }
       Spacer(minLength: 4)
-      Text(amount).font(.headline).foregroundStyle(credit ? Palette.green : Palette.coral)
-        .multilineTextAlignment(.trailing)
+      HStack(spacing: 4) {
+        if isPending { PendingMovementIcon() }
+        Text(amount).font(.headline).foregroundStyle(credit ? Palette.green : Palette.coral)
+          .multilineTextAlignment(.trailing)
+      }
     }
     .padding(.vertical, 10).accessibilityElement(children: .combine)
+  }
+}
+
+struct PendingMovementIcon: View {
+  var body: some View {
+    Image(systemName: "clock")
+      .font(.caption)
+      .foregroundStyle(.secondary)
+      .accessibilityLabel("Pendiente de sincronizar")
   }
 }
 

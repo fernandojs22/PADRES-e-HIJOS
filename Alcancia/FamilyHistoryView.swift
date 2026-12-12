@@ -251,10 +251,13 @@ private struct FamilyHistoryRow: View {
         }
       }
       Spacer(minLength: 8)
-      Text(amount)
-        .font(.headline)
-        .foregroundStyle(credit ? Color(red: 0.04, green: 0.55, blue: 0.30) : .primary)
-        .multilineTextAlignment(.trailing)
+      HStack(spacing: 4) {
+        if stored?.isPending == true { PendingMovementIcon() }
+        Text(amount)
+          .font(.headline)
+          .foregroundStyle(credit ? Color(red: 0.04, green: 0.55, blue: 0.30) : .primary)
+          .multilineTextAlignment(.trailing)
+      }
     }
     .padding(.vertical, 6)
     .accessibilityElement(children: .combine)

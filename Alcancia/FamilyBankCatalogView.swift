@@ -534,7 +534,8 @@
     var legacyContribution: ((UUID, String, String, Date) async throws -> Void)? = nil
 
     var body: some View {
-      if catalog.family.isOwner || state.snapshot.contributionGrant != nil {
+      let canChooseBank = catalog.family.isOwner || state.snapshot.contributionGrant != nil
+      if canChooseBank {
         let deposits = destinations(for: .deposit)
         if catalog.family.isOwner || !deposits.isEmpty {
           NavigationLink {
@@ -542,17 +543,27 @@
           } label: {
             MovementActionLabel.deposit
           }
+          .navigationLinkIndicatorVisibility(.hidden)
           .disabled(deposits.isEmpty || !canAccess())
         }
-      }
-      if catalog.family.isOwner {
         let expenses = destinations(for: .expense)
+        if catalog.family.isOwner || !expenses.isEmpty {
+          NavigationLink {
+            RegisterExpenseView(destinations: expenses)
+          } label: {
+            MovementActionLabel.expense
+          }
+          .navigationLinkIndicatorVisibility(.hidden)
+          .disabled(expenses.isEmpty || !canAccess())
+        }
+      } else if legacy.personalBankAvailable
+                  && !state.snapshot.banks.contains(where: { $0.personalOwner != nil }) {
         NavigationLink {
-          RegisterExpenseView(destinations: expenses)
+          RegisterExpenseView(member: .xavier)
         } label: {
           MovementActionLabel.expense
         }
-        .disabled(expenses.isEmpty || !canAccess())
+        .navigationLinkIndicatorVisibility(.hidden)
       }
     }
 
@@ -564,7 +575,9 @@
         MovementBankDestination(
           id: bank.id, name: bank.displayName, weeklyAllowance: bank.weeklyAllowance
         ) { id, units, concept, date in
-          guard catalog.family.isOwner || state.snapshot.contributionGrant != nil else {
+          guard catalog.family.isOwner || state.snapshot.contributionGrant != nil
+            || (kind == .expense && bank.personalOwner != nil)
+          else {
             throw FamilyBank.Failure.invalidAccess
           }
           try state.record(
@@ -579,9 +592,16 @@
             id, units, concept, date in
             try legacy.save(id, "Xavier", kind, units, concept, date)
           })
-        } else if let legacyContribution {
-          result.insert(.init(id: "legacy-personal", name: "Mi alcancía", save: legacyContribution),
-                        at: 0)
+        } else {
+          let index = ordered.firstIndex { $0.personalOwner == nil } ?? ordered.endIndex
+          let name = index == 0 ? "Mi alcancía" : "Alcancía vinculada"
+          if kind == .expense {
+            result.insert(.init(id: "legacy-personal", name: name) { id, units, concept, date in
+              try legacy.save(id, "Xavier", kind, units, concept, date)
+            }, at: index)
+          } else if let legacyContribution {
+            result.insert(.init(id: "legacy-personal", name: name, save: legacyContribution), at: index)
+          }
         }
       }
       return result
@@ -620,7 +640,7 @@
           Text("Desliza para ver más alcancías")
             .font(.footnote).foregroundStyle(.secondary)
         }
-        if !catalog.family.isOwner {
+        if !catalog.family.isOwner && state.snapshot.contributionGrant == nil {
           ForEach(ordered.filter { $0.personalOwner != nil }) { bank in
             NavigationLink {
               RegisterExpenseView(bankName: bank.displayName, bankID: bank.id) { id, amount, concept, date in
@@ -632,6 +652,7 @@
               MovementActionLabel.expense
             }
             .buttonStyle(.plain)
+            .navigationLinkIndicatorVisibility(.hidden)
           }
         }
       }
@@ -830,6 +851,7 @@
                 MovementActionLabel.deposit
               }
               .buttonStyle(.plain)
+              .navigationLinkIndicatorVisibility(.hidden)
               .listRowBackground(Color.clear)
             }
             NavigationLink {
@@ -841,6 +863,7 @@
               MovementActionLabel.expense
             }
             .buttonStyle(.plain)
+            .navigationLinkIndicatorVisibility(.hidden)
             .listRowBackground(Color.clear)
           }
         }

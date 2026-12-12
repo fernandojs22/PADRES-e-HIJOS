@@ -137,7 +137,7 @@ struct FamilyHistoryView: View {
           if !entries.isEmpty {
             Section(workspace == nil ? "\(day.rawValue) · ejemplos" : day.rawValue) {
               ForEach(entries) { entry in
-                if sharedOnly || readOnly {
+                if entry.stored == nil && (sharedOnly || readOnly) {
                   FamilyHistoryRow(
                     member: entry.member, bankName: entry.bankName, title: entry.title, amount: entry.amount,
                     credit: entry.credit, stored: entry.stored
@@ -146,7 +146,7 @@ struct FamilyHistoryView: View {
                   NavigationLink {
                     Group {
                       if let stored = entry.stored {
-                        MovementDetailView(entry: stored)
+                        MovementDetailView(entry: stored, readOnly: readOnly || sharedOnly)
                       } else {
                         MovementDetailView(
                           member: entry.member, title: entry.title, amount: entry.amount,

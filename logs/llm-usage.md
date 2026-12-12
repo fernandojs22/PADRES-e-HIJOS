@@ -46,6 +46,9 @@ verificables para este proyecto.
 | T32 | Perfil del miembro | Ordenar opciones y preparar la salida | Compilar Debug | Codex | | | | | | | | | Done | Debug compilado y PDF 166. Prueba en iPhone y contadores del turno principal pendientes. |
 | T33 | Aplicar cambios de perfil | Botón de guardado y acceso de notificaciones del miembro | Compilar Debug | Codex | | | | | | | | | Done | Debug compiló. PDF 167. Prueba en iPhone y contadores del turno principal pendientes. |
 | T34 | Avisos de sincronización | Confirmación breve y reloj por movimiento | Compilar ambas configuraciones y verificar el libro mayor | Codex | | | | | | | | | In review | Debug y Release compilados. Pruebas locales aprobadas. PDF 168. Validación entre cuentas y contadores del turno pendientes (partial). |
+| M8 | Experiencia del miembro | Detalle de historial y metas compartidas | Verificar el recorrido Release entre dos cuentas | Codex | | | | | | | | | Done | El creador confirmó en ambos iPhone el gasto sin conexión sincronizado una sola vez, saldos iguales, desaparición del reloj, historial y metas. Debug y Release compilaron. PDF 169. Contadores pendientes (partial). |
+| T35 | Campos y acciones de movimientos | Tamaños de texto y botones, guía de Cotitular | Compilar Debug y Release | Codex | | | | | | | | | Done | Ambas configuraciones compilaron. PDF 170 y prueba de Cotitular documentada para dos iPhone. Contadores pendientes (partial). |
+| T36 | Selector de Cotitular y revisión de seguridad | Enlaces sin chevrón y destinos autorizados | Compilar Debug y Release, revisar autorización | Codex | | | | | | | | | Done | Ambas configuraciones compilaron y 13 pruebas locales de autorización pasaron. PDF 171. Revisión visual y contadores pendientes (partial). |
 
 ### Cobertura de M6
 

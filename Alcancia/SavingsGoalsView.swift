@@ -130,7 +130,7 @@ struct SavingsGoalsView: View {
     ForEach(goals) { goal in
       VStack(alignment: .leading, spacing: 12) {
         SavingsGoalSummary(goal: goal)
-        if administrator && selectedBank == nil {
+        if (administrator && selectedBank == nil) || (!administrator && goal.shared) {
           Label(goal.bankName, systemImage: goal.shared ? "person.2.fill" : "tag")
             .font(.subheadline)
             .foregroundStyle(.secondary)
@@ -138,7 +138,7 @@ struct SavingsGoalsView: View {
         NavigationLink {
           GoalDetailExampleView(goal: goal, editable: administrator || !goal.shared)
         } label: {
-          Label(administrator ? "Ver la meta" : "Ver mi meta", systemImage: "info.circle")
+          Label(administrator || goal.shared ? "Ver la meta" : "Ver mi meta", systemImage: "info.circle")
             .font(.headline)
         }
         if !goal.completed {

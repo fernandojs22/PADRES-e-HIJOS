@@ -2,6 +2,38 @@
   import SwiftUI
   import UIKit
 
+  enum FamilyInvitationAddress {
+    static func url(from input: String) -> URL? {
+      let value = input.trimmingCharacters(in: .whitespacesAndNewlines)
+      if isCode(value) {
+        return URL(string: "https://www.icloud.com/share/\(value)")
+      }
+      guard let components = URLComponents(string: value),
+        components.scheme == "https", let host = components.host?.lowercased(),
+        ["www.icloud.com", "icloud.com"].contains(host),
+        components.user == nil, components.password == nil, components.port == nil,
+        components.path.hasPrefix("/share/")
+      else { return nil }
+      return components.url
+    }
+
+    static func code(from url: URL) -> String? {
+      guard url.query == nil, url.pathComponents.count == 3,
+        url.pathComponents[1] == "share",
+        let code = url.pathComponents.last, isCode(code)
+      else { return nil }
+      return code
+    }
+
+    private static func isCode(_ value: String) -> Bool {
+      !value.isEmpty && value.utf8.count <= 256
+        && value.utf8.allSatisfy { byte in
+          (48...57).contains(byte) || (65...90).contains(byte) || (97...122).contains(byte)
+            || byte == 45 || byte == 95
+        }
+    }
+  }
+
   struct FamilyInvitationEmailView: View {
     @Environment(\.dismiss) private var dismiss
     let store: FamilySharingStore
@@ -40,13 +72,18 @@
             Text("Usa el correo de la cuenta de Apple de la persona que quieres invitar.")
           }
           Section {
-            if invitationURL != nil {
+            if let invitationURL {
+              if let code = FamilyInvitationAddress.code(from: invitationURL) {
+                LabeledContent("Código", value: code).textSelection(.enabled)
+              }
               Button {
                 sharingFailed = false
                 showingShareSheet = true
               } label: {
                 Label("Compartir enlace", systemImage: "square.and.arrow.up")
               }
+              .buttonStyle(PrimaryActionButtonStyle())
+              .listRowBackground(Color.clear)
             } else {
               Button("Preparar invitación") {
                 attemptedPreparation = true
@@ -55,6 +92,8 @@
                     email: address, to: membership, includeExpenseTrial: false)
                 }
               }
+              .buttonStyle(PrimaryActionButtonStyle())
+              .listRowBackground(Color.clear)
               .disabled(!canPrepare || store.isBusy)
             }
           }
@@ -96,8 +135,12 @@
     let onCompletion: @MainActor (Bool, Bool) -> Void
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
+      var message = "Te invito a mi familia en Cofre de Sueños."
+      if let code = FamilyInvitationAddress.code(from: url) {
+        message += "\nCódigo para «Tengo una invitación»: \(code)"
+      }
       let controller = UIActivityViewController(
-        activityItems: ["Te invito a mi familia en Cofre de Sueños.", url],
+        activityItems: [message, url],
         applicationActivities: nil
       )
       controller.completionWithItemsHandler = { activity, completed, _, error in

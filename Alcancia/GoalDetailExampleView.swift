@@ -160,8 +160,9 @@ struct GoalDetailExampleView: View {
               .font(.headline)
               .frame(maxWidth: .infinity)
           }
+          .buttonStyle(PrimaryActionButtonStyle())
+          .listRowBackground(Color.clear)
           .disabled(!goal.canComplete || saving)
-          .opacity(goal.canComplete ? 1 : 0.45)
         } footer: {
           if !goal.canComplete {
             Text("Podrás completar esta meta cuando tengas suficiente dinero disponible.")

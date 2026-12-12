@@ -97,6 +97,8 @@ struct RegisterExpenseView: View {
           Label(saving ? "Guardando…" : "Completar gasto", systemImage: "checkmark.circle.fill")
             .frame(maxWidth: .infinity)
         }
+        .buttonStyle(PrimaryActionButtonStyle(color: Palette.coral))
+        .listRowBackground(Color.clear)
         .disabled(
           saving || showingDetails || !amount.contains { $0 != "0" }
             || expenseDescription.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty

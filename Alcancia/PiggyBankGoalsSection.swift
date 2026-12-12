@@ -5,7 +5,6 @@ struct PiggyBankGoalsSection: View {
   let bank: String
   let editable: Bool
   var example: SavingsGoal? = nil
-  var bankName: String? = nil
 
   private var goals: [SavingsGoal] {
     workspace.map { $0.goals(for: bank) } ?? (example.map { [$0] } ?? [])
@@ -30,13 +29,6 @@ struct PiggyBankGoalsSection: View {
           } label: {
             Label("Ver cuánto ahorrar", systemImage: "calendar")
           }
-        }
-      }
-      if editable {
-        NavigationLink {
-          CreateGoalExampleView(piggyBankName: bankName ?? bank, bankID: bank)
-        } label: {
-          Label("Crear una meta", systemImage: "plus.circle")
         }
       }
       Text("Las metas no reservan dinero.")

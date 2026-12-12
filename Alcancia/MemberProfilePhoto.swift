@@ -39,20 +39,60 @@ struct ProfileAvatar: View {
 struct ProfilePhotoPicker: View {
   @AppStorage private var photo: Data?
   @AppStorage private var selectedAt: Double
-  @State private var selection: PhotosPickerItem?
-  @State private var failed = false
 
-  init(storageKey: String) {
+  let defaultAsset: String
+  private let photoKey: String
+  private let onSaved: () -> Void
+
+  init(storageKey: String, defaultAsset: String, onSaved: @escaping () -> Void = {}) {
+    photoKey = storageKey
+    self.onSaved = onSaved
+    self.defaultAsset = defaultAsset
     _photo = AppStorage(storageKey)
     _selectedAt = AppStorage(wrappedValue: 0, storageKey + ".updatedAt")
   }
 
   var body: some View {
-    PhotosPicker(selection: $selection, matching: .images) {
-      Label("Elegir de la fototeca", systemImage: "photo")
+    AvatarPhotoPicker(accessibilityTitle: "Cambiar foto de perfil", size: 100) {
+      ProfileAvatar(storageKey: photoKey, defaultAsset: defaultAsset)
+    } save: { thumbnail in
+      selectedAt = Date.now.timeIntervalSince1970
+      photo = thumbnail
+      onSaved()
     }
+  }
+}
+
+struct AvatarPhotoPicker<Avatar: View>: View {
+  let accessibilityTitle: String
+  let size: CGFloat
+  @ViewBuilder let avatar: () -> Avatar
+  let save: (Data) async throws -> Void
+
+  @State private var selection: PhotosPickerItem?
+  @State private var saving = false
+  @State private var failure: String?
+
+  var body: some View {
+    PhotosPicker(selection: $selection, matching: .images) {
+      avatar()
+        .frame(width: size, height: size)
+        .background(Color.purple.opacity(0.13), in: Circle())
+        .clipShape(Circle())
+        .overlay(alignment: .bottomTrailing) {
+          AvatarCameraBadge()
+        }
+    }
+    .accessibilityLabel(accessibilityTitle)
+    .buttonStyle(.plain)
+    .disabled(saving)
     .task(id: selection) {
       guard let item = selection else { return }
+      saving = true
+      defer {
+        saving = false
+        if selection == item { selection = nil }
+      }
       do {
         guard let data = try await item.loadTransferable(type: Data.self),
           let source = CGImageSourceCreateWithData(data as CFData, nil),
@@ -63,20 +103,33 @@ struct ProfilePhotoPicker: View {
           ] as CFDictionary),
           let thumbnail = UIImage(cgImage: image).jpegData(compressionQuality: 0.85)
         else {
-          if !Task.isCancelled, selection == item { failed = true }
+          if !Task.isCancelled { failure = "Puedes elegir otra imagen." }
           return
         }
-        guard !Task.isCancelled, selection == item else { return }
-        selectedAt = Date.now.timeIntervalSince1970
-        photo = thumbnail
+        try Task.checkCancellation()
+        try await save(thumbnail)
       } catch {
-        if !Task.isCancelled, selection == item { failed = true }
+        if !Task.isCancelled { failure = error.localizedDescription }
       }
     }
-    .alert("No se pudo cargar la foto", isPresented: $failed) {
-      Button("Entendido", role: .cancel) {}
+    .alert("No se pudo guardar la foto", isPresented: Binding(
+      get: { failure != nil }, set: { if !$0 { failure = nil } }
+    )) {
+      Button("Entendido", role: .cancel) { failure = nil }
     } message: {
-      Text("Tu foto actual se conservó. Puedes elegir otra imagen.")
+      Text(failure ?? "")
     }
+  }
+}
+
+
+struct AvatarCameraBadge: View {
+  var body: some View {
+    Image(systemName: "camera.fill")
+      .font(.footnote)
+      .padding(7)
+      .foregroundStyle(.white)
+      .background(Palette.ink, in: Circle())
+      .accessibilityHidden(true)
   }
 }

@@ -37,22 +37,30 @@
       let membership: Membership?
       let followsArchive: Bool
       var isClosing = false
+      var notificationPreferences: FamilyNotificationPreferences? = nil
     }
 
     enum InvitationSummary: Equatable {
       case empty
-      case participants(pending: [PendingInvitation], accepted: Int, removed: Int, unknown: Int)
+      case participants([InvitationParticipant])
       case unavailable
     }
 
-    struct PendingInvitation: Equatable, Identifiable {
+    struct InvitationParticipant: Equatable, Identifiable {
+      enum Status: Int {
+        case pending, accepted, removed, unknown
+      }
+
       let id: CKShare.Participant.ID
       let recipient: String?
+      let status: Status
       let isOneTimeLink: Bool
 
       var title: String {
-        recipient
-          ?? (isOneTimeLink ? "Enlace sin usar" : "Invitación sin destinatario identificado")
+        if let recipient { return recipient }
+        if status == .accepted { return "Miembro confirmado" }
+        if isOneTimeLink && status == .pending { return "Enlace sin usar" }
+        return "Invitación sin destinatario identificado"
       }
     }
 
@@ -64,7 +72,7 @@
     enum SessionVerification {
       case confirmed(accountKey: String)
       case ended
-      case pending
+      case pending(verifiedAccountKey: String? = nil)
     }
 
     enum MemberExitPolicy {
@@ -94,7 +102,9 @@
     private(set) var status = "Acceso sin comprobar."
     private(set) var share: CKShare?
     private var confirmedInvitation: ConfirmedInvitation?
-    private(set) var invitationSummary: InvitationSummary?
+    private var notificationSettings: [UUID: FamilyNotificationPreferences] = [:]
+    private var invitationSummary: InvitationSummary?
+    private var invitationSummaryFamilyID: UUID?
     private(set) var deferredExpensePending = false
     private(set) var memberExpensePending = false
     private(set) var accountLedgerKey: String?
@@ -141,15 +151,15 @@
       let revision = accountRevision
       do {
         let availability = try await container.accountStatus()
-        guard revision == accountRevision, !Task.isCancelled else { return .pending }
+        guard revision == accountRevision, !Task.isCancelled else { return .pending() }
         if availability == .noAccount {
           invalidateAccount()
           return .ended
         }
-        guard availability == .available else { return .pending }
+        guard availability == .available else { return .pending() }
 
         let account = try await container.userRecordID()
-        guard revision == accountRevision, !Task.isCancelled else { return .pending }
+        guard revision == accountRevision, !Task.isCancelled else { return .pending() }
         let key = Self.ledgerKey(for: account)
         guard selection.accepts(accountKey: key) else {
           invalidateAccount()
@@ -159,17 +169,23 @@
         while isBusy {
           try await Task.sleep(for: .milliseconds(250))
         }
-        guard revision == accountRevision, !Task.isCancelled else { return .pending }
+        guard revision == accountRevision, !Task.isCancelled else { return .pending() }
+        var temporaryFailure = false
         let verified = await perform(
-          keepingMembershipsWhileChecking: true, expectedAccount: account
+          keepingMembershipsWhileChecking: true, expectedAccount: account,
+          onFailure: { temporaryFailure = Self.isTemporarySessionError($0) }
         ) {
           try await self.loadMemberships()
         }
         guard verified, !Task.isCancelled, accountLedgerKey == key
-        else { return .pending }
+        else {
+          let canUseLocal = temporaryFailure && revision == accountRevision && !Task.isCancelled
+            && selection.accountKey == key
+          return .pending(verifiedAccountKey: canUseLocal ? key : nil)
+        }
         return .confirmed(accountKey: key)
       } catch {
-        return .pending
+        return .pending()
       }
     }
 
@@ -295,6 +311,40 @@
       return true
     }
 
+    func notificationPreferences(for family: Membership) -> FamilyNotificationPreferences? {
+      notificationSettings[family.familyID]
+    }
+
+    private static func notificationPreferences(from record: CKRecord) -> FamilyNotificationPreferences? {
+      guard let data = record["notificationPreferences"] as? Data else {
+        return FamilyNotificationPreferences()
+      }
+      return try? JSONDecoder().decode(FamilyNotificationPreferences.self, from: data)
+    }
+
+    func refreshNotificationPreferences(for family: Membership) async throws {
+      _ = try await verifyBankSessionState(family)
+      guard notificationPreferences(for: family) != nil else { throw Failure.invalidShare }
+    }
+
+    func updateNotificationPreference(
+      _ enabled: Bool, for event: FamilySystemNotifications.Event, in family: Membership
+    ) async throws {
+      guard family.isOwner else { throw Failure.invalidShare }
+      let revision = accountRevision
+      let account = try await container.userRecordID()
+      let database = container.privateCloudDatabase
+      let record = try await readOwnedFamily(family, in: database)
+      guard var preferences = Self.notificationPreferences(from: record),
+        try await container.userRecordID() == account, revision == accountRevision
+      else { throw Failure.invalidShare }
+      preferences.set(enabled, for: event)
+      record["notificationPreferences"] = try JSONEncoder().encode(preferences)
+      try await Self.saveLedgerState(record, in: database)
+      guard revision == accountRevision else { throw Failure.accountChanged }
+      notificationSettings[family.familyID] = preferences
+    }
+
     func contributionGrant(for user: CKRecord.ID, in family: Membership) async throws -> String? {
       let database = family.isOwner ? container.privateCloudDatabase : container.sharedCloudDatabase
       let record = try await readPersonalSyncFamily(family, database: database)
@@ -406,6 +456,7 @@
       guard !state.pending,
         try await container.userRecordID() == account, revision == accountRevision
       else { throw Failure.invalidShare }
+      notificationSettings[family.familyID] = Self.notificationPreferences(from: record)
       return (account, state.number)
     }
 
@@ -773,9 +824,9 @@
         self.diagnosticStep = "Preparar invitación privada"
         if existingShare == nil {
           share.publicPermission = .none
-          share[CKShare.SystemFieldKey.title] = "Cofre de Sueños"
           familyRecord["invitationRevision"] = UUID().uuidString
         }
+        share[CKShare.SystemFieldKey.title] = familyRecord["familyName"] as? String ?? "Cofre de Sueños"
         if resolvedParticipant === participant {
           participant.role = .privateUser
           participant.permission = .readOnly
@@ -853,39 +904,101 @@
         }
         try await self.loadMemberships()
         MemberAcceptanceNotices.remove(for: family.familyID)
+        if let accountKey = self.accountLedgerKey {
+          UserDefaults.standard.removeObject(
+            forKey: self.cancelledInvitationsKey(for: family, accountKey: accountKey))
+        }
         self.status = "La familia propia se cerró."
       }
     }
 
-    func cancelPendingInvitation(_ invitation: PendingInvitation, in family: Membership) async {
-      await perform {
+    func cachedInvitations(in family: Membership) -> InvitationSummary? {
+      guard invitationSummaryFamilyID == family.familyID else { return nil }
+      return invitationSummary
+    }
+
+    func refreshInvitations(in family: Membership) async -> InvitationSummary {
+      guard let accountLedgerKey else { return .unavailable }
+      let revision = accountRevision
+      let database = container.privateCloudDatabase
+      do {
+        async let account = container.userRecordID()
+        async let record = readOwnedFamily(family, in: database)
+        async let currentShare = readOwnedShare(in: family.id, database: database)
+        let (identity, _, share) = try await (account, record, currentShare)
+        guard revision == accountRevision, Self.ledgerKey(for: identity) == accountLedgerKey
+        else { return .unavailable }
+        try Task.checkCancellation()
+        let summary = summarizeInvitations(share, in: family)
+        invitationSummary = summary
+        invitationSummaryFamilyID = family.familyID
+        return summary
+      } catch {
+        if revision == accountRevision, Self.isTemporarySessionError(error),
+          let cached = cachedInvitations(in: family)
+        {
+          return cached
+        }
+        return .unavailable
+      }
+    }
+
+    func cancelPendingInvitation(_ invitation: InvitationParticipant, in family: Membership) async
+      -> Bool
+    {
+      guard let accountLedgerKey else { return false }
+      let revision = accountRevision
+      let succeeded = await perform(keepingMembershipsWhileChecking: true) {
         let database = self.container.privateCloudDatabase
         _ = try await self.readOwnedFamily(family, in: database)
-        let share = try await self.readOwnedShare(in: family.id, database: database)
-        if let share,
+        guard let share = try await self.readOwnedShare(in: family.id, database: database),
           let participant = share.participants.first(where: {
             $0.participantID == invitation.id && $0.role == .privateUser
               && $0.acceptanceStatus == .pending
           })
-        {
-          self.diagnosticStep = "Cancelar invitación pendiente"
-          share.removeParticipant(participant)
-          let resultMessage: String
-          do {
-            _ = try await database.save(share)
-            resultMessage = "Invitación cancelada."
-          } catch let error as CKError where error.code == .invalidArguments {
-            resultMessage =
-              "iCloud no pudo cancelar esta invitación. Vuelve a comprobar su estado."
-          } catch {
-            resultMessage = self.message(for: error)
-          }
-          try await self.loadMemberships()
-          self.status = resultMessage
-        } else {
-          try await self.loadMemberships()
-          self.status = "La invitación ya no está pendiente. Revisa su estado actual."
-        }
+        else { throw Failure.invitationUnavailable }
+
+        self.diagnosticStep = "Cancelar invitación pendiente"
+        share.removeParticipant(participant)
+        let result = try await database.modifyRecords(
+          saving: [share], deleting: [], savePolicy: .ifServerRecordUnchanged, atomically: true)
+        guard let saved = try result.saveResults[share.recordID]?.get() as? CKShare,
+          revision == self.accountRevision
+        else { throw Failure.invalidShare }
+
+        let key = self.cancelledInvitationsKey(for: family, accountKey: accountLedgerKey)
+        var cancelled = UserDefaults.standard.dictionary(forKey: key) as? [String: String] ?? [:]
+        cancelled["cancelled-\(UUID().uuidString)"] = invitation.title
+        UserDefaults.standard.set(cancelled, forKey: key)
+        self.invitationSummary = self.summarizeInvitations(saved, in: family)
+        self.invitationSummaryFamilyID = family.familyID
+        self.status = "Invitación cancelada."
+      }
+      return succeeded
+    }
+
+    func findInvitation(at url: URL) async throws {
+      let revision = accountRevision
+      let results = try await container.shareMetadatas(for: [url])
+      guard let metadata = try results[url]?.get() else { throw Failure.invitationUnavailable }
+      try Task.checkCancellation()
+      guard revision == accountRevision else { throw Failure.accountChanged }
+      try validateInvitation(metadata)
+      receive(metadata)
+    }
+
+    private func validateInvitation(_ metadata: CKShare.Metadata) throws {
+      let shareID = metadata.share.recordID
+      guard metadata.containerIdentifier == container.containerIdentifier,
+        Self.isFamilyZone(shareID.zoneID),
+        shareID.recordName == CKRecordNameZoneWideShare
+      else { throw Failure.invalidShare }
+      guard metadata.share.publicPermission == .none,
+        metadata.participantRole == .privateUser,
+        metadata.participantStatus == .pending || metadata.participantStatus == .accepted
+      else { throw Failure.invitationUnavailable }
+      guard metadata.participantPermission == .readOnly else {
+        throw Failure.readOnlyRequired
       }
     }
 
@@ -894,18 +1007,8 @@
       var waitingForPermissions = false
       await perform {
         let metadata = invitation.metadata
+        try self.validateInvitation(metadata)
         let shareID = metadata.share.recordID
-        guard metadata.containerIdentifier == self.container.containerIdentifier,
-          Self.isFamilyZone(shareID.zoneID),
-          shareID.recordName == CKRecordNameZoneWideShare
-        else { throw Failure.invalidShare }
-        guard metadata.share.publicPermission == .none,
-          metadata.participantRole == .privateUser,
-          metadata.participantStatus == .pending || metadata.participantStatus == .accepted
-        else { throw Failure.invitationUnavailable }
-        guard metadata.participantPermission == .readOnly else {
-          throw Failure.readOnlyRequired
-        }
 
         self.diagnosticStep = "Consultar invitación en la base compartida"
         var membership = try await self.readSharedMembership(shareID: shareID)
@@ -938,6 +1041,7 @@
       accountRevision += 1
       ledgerAccessNeedsCheck = false
       accountLedgerKey = nil
+      notificationSettings.removeAll()
       subscriptionsReady = false
       memberships = []
       ownFamilyIsArchived = false
@@ -951,10 +1055,17 @@
       status = "Vuelve a comprobar tu acceso a iCloud."
     }
 
+    private static func isTemporarySessionError(_ error: Error) -> Bool {
+      let cloudCode = (error as? CKError)?.code
+      return (error as? Failure) == .accountTemporarilyUnavailable
+        || FamilyLedgerSync.isConnectionError(error) || cloudCode == .serviceUnavailable
+        || cloudCode == .requestRateLimited || cloudCode == .zoneBusy
+    }
+
     @discardableResult
     private func perform(
       keepingMembershipsWhileChecking: Bool = false, expectedAccount: CKRecord.ID? = nil,
-      _ operation: () async throws -> Void
+      onFailure: ((Error) -> Void)? = nil, _ operation: () async throws -> Void
     ) async -> Bool {
       guard !isBusy else { return false }
       isBusy = true
@@ -991,12 +1102,9 @@
         ledgerAccessNeedsCheck = false
         succeeded = true
       } catch {
-        let cloudCode = (error as? CKError)?.code
-        let temporarilyUnavailable = (error as? Failure) == .accountTemporarilyUnavailable
-          || FamilyLedgerSync.isConnectionError(error) || cloudCode == .serviceUnavailable
-          || cloudCode == .requestRateLimited || cloudCode == .zoneBusy
+        onFailure?(error)
         let keepAccessForRetry = keepingMembershipsWhileChecking && revision == accountRevision
-          && accountLedgerKey != nil && temporarilyUnavailable
+          && accountLedgerKey != nil && Self.isTemporarySessionError(error)
         ledgerAccessNeedsCheck = keepAccessForRetry
         if keepAccessForRetry {
           memberships = previousMemberships
@@ -1035,7 +1143,12 @@
       closingFamilyID = slot.isClosing ? slot.membership?.familyID : nil
       if var ownedFamily = slot.membership {
         if !slot.isClosing {
-          invitationSummary = await readInvitationSummary(in: &ownedFamily, database: privateDatabase)
+          notificationSettings[ownedFamily.familyID] = slot.notificationPreferences
+          let summary = await readInvitationSummary(in: &ownedFamily, database: privateDatabase)
+          if summary != .unavailable || cachedInvitations(in: ownedFamily) == nil {
+            invitationSummary = summary
+            invitationSummaryFamilyID = ownedFamily.familyID
+          }
           do {
             waitingForInvitee = try await reconcileDeferredExpenses(in: ownedFamily)
           } catch {
@@ -1059,6 +1172,7 @@
           continue
         }
         confirmed.append(shared.membership)
+        notificationSettings[shared.membership.familyID] = Self.notificationPreferences(from: shared.record)
         let expensesReady = try? await hasRequiredExpenseAccess(
           for: shared.membership, record: shared.record, participant: shared.participant)
         if expensesReady != true {
@@ -1122,7 +1236,8 @@
           let membership = Membership(id: record.recordID.zoneID, familyID: familyID, isOwner: true)
           return OwnFamilySlot(
             zoneID: zoneID, membership: membership, followsArchive: zoneID != firstZone,
-            isClosing: (record["closing"] as? Bool) == true)
+            isClosing: (record["closing"] as? Bool) == true,
+            notificationPreferences: Self.notificationPreferences(from: record))
         }
         // Keep the successor stable across devices and retries.
         zoneID = CKRecordZone.ID(zoneName: Self.successorZonePrefix + familyID.uuidString)
@@ -1160,34 +1275,63 @@
         var notices = MemberAcceptanceNotices.load(for: family.familyID)
         notices.observe(Set(accepted.map { Self.familyParticipantKey(for: $0, in: family) }))
         for id in notices.pendingIDs {
-          if await FamilySystemNotifications.shared.schedule(.memberJoined, id: id) {
+          let familyID = family.familyID
+          guard notificationSettings[familyID] != nil else { break }
+          if await FamilySystemNotifications.shared.schedule(
+            .memberJoined, id: id,
+            isEnabled: { self.notificationSettings[familyID]?.allows(.memberJoined) == true }
+          ) {
             notices.markScheduled(id)
           } else {
             break
           }
         }
         notices.save(for: family.familyID)
-        guard let share, !guests.isEmpty
-        else { return .empty }
-        let pending = guests.filter { $0.acceptanceStatus == .pending }.map { participant in
-          let identity = participant.userIdentity
-          let recipient = [
-            identity.nameComponents?.formatted(), identity.lookupInfo?.emailAddress,
-            identity.lookupInfo?.phoneNumber,
-          ].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .first { !$0.isEmpty }
-          let id = participant.participantID
-          let isOneTimeLink =
-            if #available(iOS 26, *) { share.oneTimeURL(for: id) != nil } else { false }
-          return PendingInvitation(id: id, recipient: recipient, isOneTimeLink: isOneTimeLink)
-        }
-        let removed = guests.filter { $0.acceptanceStatus == .removed }.count
-        return .participants(
-          pending: pending, accepted: accepted.count, removed: removed,
-          unknown: guests.count - pending.count - accepted.count - removed)
+        return summarizeInvitations(share, in: family)
       } catch {
         return .unavailable
       }
+    }
+
+    private func summarizeInvitations(_ share: CKShare?, in family: Membership) -> InvitationSummary {
+      let guests = share?.participants.filter { $0.role == .privateUser } ?? []
+      var participants = guests.map { participant in
+        let identity = participant.userIdentity
+        let recipient = [
+          identity.nameComponents?.formatted(), identity.lookupInfo?.emailAddress,
+          identity.lookupInfo?.phoneNumber,
+        ].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+          .first { !$0.isEmpty }
+        let id = participant.participantID
+        let isOneTimeLink =
+          if #available(iOS 26, *) { share?.oneTimeURL(for: id) != nil } else { false }
+        let status: InvitationParticipant.Status
+        switch participant.acceptanceStatus {
+        case .pending: status = .pending
+        case .accepted: status = .accepted
+        case .removed: status = .removed
+        default: status = .unknown
+        }
+        return InvitationParticipant(
+          id: id, recipient: recipient, status: status, isOneTimeLink: isOneTimeLink)
+      }
+      if let accountLedgerKey {
+        let key = cancelledInvitationsKey(for: family, accountKey: accountLedgerKey)
+        let cancelled = UserDefaults.standard.dictionary(forKey: key) as? [String: String] ?? [:]
+        participants += cancelled.map { id, recipient in
+          InvitationParticipant(
+            id: id, recipient: recipient, status: .removed, isOneTimeLink: false)
+        }
+      }
+      guard !participants.isEmpty else { return .empty }
+      return .participants(participants.sorted {
+        if $0.status != $1.status { return $0.status.rawValue < $1.status.rawValue }
+        return $0.title.localizedStandardCompare($1.title) == .orderedAscending
+      })
+    }
+
+    private func cancelledInvitationsKey(for family: Membership, accountKey: String) -> String {
+      "cancelledFamilyInvitations.\(accountKey).\(family.familyID.uuidString)"
     }
 
     private func restoreReadOnlyAccess(in share: CKShare, database: CKDatabase) async throws {

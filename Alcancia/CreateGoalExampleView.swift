@@ -52,14 +52,13 @@ struct CreateGoalExampleView: View {
   }
 
   private var suggestedDate: Date? {
-    guard editing == nil, let workspace,
-      let destination = bankID ?? piggyBankName ?? workspace.personalBankID,
+    guard let workspace, editing == nil || workspace.administrator,
+      let destination = editing?.bankID ?? bankID ?? piggyBankName ?? workspace.personalBankID,
       let weekly = workspace.weeklyAllowance(destination), weekly > 0,
+      let balance = workspace.balance(destination),
       let units = Int(targetAmount), (1...(SavingsGoalDraft.maximumTarget / 100)).contains(units)
     else { return nil }
-    let target = units * 100
-    let weeks = (target + weekly - 1) / weekly
-    return Calendar.current.date(byAdding: .weekOfYear, value: weeks, to: startDate)
+    return SavingsGoalDraft.suggestedDate(target: units * 100, balance: balance, weekly: weekly)
   }
 
   var body: some View {
@@ -98,6 +97,12 @@ struct CreateGoalExampleView: View {
         }
         Toggle("Elegir fecha deseada", isOn: $hasTargetDate)
         if hasTargetDate {
+          if editing != nil, let suggestedDate {
+            Button("Usar fecha sugerida") {
+              targetDate = suggestedDate
+              dateWasEdited = false
+            }
+          }
           DatePicker(
             "¿Cuándo quieres lograrlo?", selection: Binding(
               get: { targetDate },
@@ -121,6 +126,8 @@ struct CreateGoalExampleView: View {
             .font(.headline)
             .frame(maxWidth: .infinity)
         }
+        .buttonStyle(PrimaryActionButtonStyle())
+        .listRowBackground(Color.clear)
         .disabled(draft == nil || saving || showingSummary)
         Text(workspace == nil ? "Demostración: los cambios serán temporales."
           : "Al completar tu meta, registraremos su importe como un gasto.")
@@ -139,7 +146,10 @@ struct CreateGoalExampleView: View {
       }
     }
     .onChange(of: suggestedDate, initial: true) { _, date in
-      if let date, !dateWasEdited { targetDate = date }
+      if editing == nil, let date, !dateWasEdited { targetDate = date }
+    }
+    .onChange(of: targetAmount) { _, _ in
+      if editing != nil, let suggestedDate, !dateWasEdited { targetDate = suggestedDate }
     }
     .scrollContentBackground(.hidden)
     .background(Color(red: 0.99, green: 0.97, blue: 0.95))

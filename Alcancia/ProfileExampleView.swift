@@ -29,19 +29,19 @@ struct ProfileExampleView: View {
     Form {
       Section {
         VStack(spacing: 10) {
-          Group {
-            if let profilePhotoStorageKey {
-              ProfileAvatar(storageKey: profilePhotoStorageKey, defaultAsset: defaultAsset)
-            } else {
-              Image(defaultAsset)
-                .resizable()
-                .scaledToFit()
+          if let profilePhotoStorageKey {
+            ProfilePhotoPicker(storageKey: profilePhotoStorageKey, defaultAsset: defaultAsset) {
+              dismiss()
             }
+          } else {
+            Image(defaultAsset)
+              .resizable()
+              .scaledToFit()
+              .frame(width: 100, height: 100)
+              .background(Color.purple.opacity(0.13), in: Circle())
+              .clipShape(Circle())
+              .accessibilityHidden(true)
           }
-            .frame(width: 100, height: 100)
-            .background(Color.purple.opacity(0.13), in: Circle())
-            .clipShape(Circle())
-            .accessibilityHidden(true)
           Text(role == .administrator ? "Administrador" : "Miembro")
             .font(.headline)
         }
@@ -62,17 +62,6 @@ struct ProfileExampleView: View {
           }
         } footer: {
           Text("Vuelve a comprobar el acceso para elegir una familia.")
-        }
-      }
-      if let profilePhotoStorageKey {
-        Section {
-          ProfilePhotoPicker(storageKey: profilePhotoStorageKey)
-        } header: {
-          Text("Foto de perfil")
-        } footer: {
-          Text(role == .member
-            ? "La foto se guarda en este iPhone y tu administrador ve una versión pequeña."
-            : "La foto se guarda en este iPhone al seleccionarla.")
         }
       }
       if let sessionSettings { sessionSettings() }

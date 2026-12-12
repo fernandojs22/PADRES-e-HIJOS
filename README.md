@@ -352,8 +352,11 @@ CloudKit y la entrega de avisos entre dispositivos.
 
 La app guarda el identificador de la última familia, su rol y una huella
 de la cuenta de iCloud. Al recibir `CKAccountChanged`, comprueba el estado
-de iCloud, la identidad y la membresía. Un fallo temporal mantiene la
-selección guardada y muestra **Reintentar** mientras espera la confirmación.
+de iCloud, la identidad y la membresía. Un fallo temporal conserva Inicio
+si el iPhone reconoce la identidad de la sesión o CloudKit ya confirmó
+la misma cuenta en esta comprobación. Las operaciones remotas esperan
+que iCloud valide también la membresía. Si falta verificar la identidad,
+la app muestra **Reintentar** y vuelve a comprobar automáticamente.
 Una cuenta distinta, una salida de iCloud confirmada, una membresía
 revocada o **Cerrar sesión** devuelven a Bienvenida. La app sigue aceptando
 una selección guardada por la versión anterior y le añade la huella
@@ -389,9 +392,11 @@ persistentes y los avisos del sistema se prueban entrando a una familia
 confirmada y usando el **Inicio** del rol.
 
 El saldo se deriva del libro mayor. Los débitos y las correcciones se
-rechazan si dejarían saldo negativo. El administrador corrige mediante
-un nuevo movimiento inverso. La app conserva el historial original y
-evita guardar dos veces la misma solicitud.
+rechazan si dejarían saldo negativo. Al editar solo el concepto o la
+fecha se conserva el identificador y el importe. Anular genera el
+movimiento inverso. Cambiar el importe genera el reverso y el reemplazo.
+Actualiza ambos iPhone antes de probar ediciones en la alcancía vinculada
+del esquema anterior.
 
 Para repetir las comprobaciones de persistencia, saldo y avisos en la Mac,
 ejecuta desde la raíz del proyecto:
@@ -474,6 +479,40 @@ y el permiso del buzón privado.
 
 El 10 de diciembre de 2026 se verificó que la foto elegida en el XS Max
 apareció en la tarjeta de Xavier del iPhone administrador.
+
+#### Si falta una alcancía compartida en Inicio
+
+Desliza Inicio hacia abajo primero en el iPhone administrador para publicar
+los accesos pendientes. Luego actualiza el iPhone del miembro. El alta se
+reintenta con el mismo identificador y el miembro solo puede leer la zona
+cuando CloudKit confirma el permiso. La foto se consulta por separado.
+Si la alcancía sigue ausente, abre su detalle como administrador y revisa
+**Quién tiene acceso**. Si el miembro ya está marcado, toca **Volver a
+publicar accesos**. Esa acción vuelve a publicar los permisos vigentes.
+Si está desmarcado y quieres darle acceso, márcalo y toca **Guardar accesos**.
+El iPhone del miembro también busca en las zonas privadas de esa familia
+que iCloud ya le compartió y vuelve a comprobar su permiso de lectura.
+Las tarjetas confirmadas se muestran mientras la app consulta los enlaces
+pendientes y las fotos. Para medir el tiempo, cierra y vuelve a abrir la
+app del miembro con una compartida ya aceptada. Cronometra hasta que
+aparezca su tarjeta, aunque la foto aún esté cargando.
+
+#### Foto de una alcancía compartida
+
+Como administrador, abre **Alcancías**, entra en una compartida y toca la
+cámara sobre el avatar. Elige una foto en la fototeca, revisa la vista previa
+y toca **Guardar foto**. Al confirmar iCloud, la app vuelve a Inicio.
+La selección se conserva si hay un error que permita reintentar desde
+el formulario. La app publica un JPEG reducido en el registro `SharedBankPhoto` de la zona privada de esa alcancía.
+Reutiliza el tipo `FamilyBankProfilePhoto` y su campo `thumbnail`. Comprueba
+que CloudKit atribuya la creación y la última edición al propietario.
+Para leer la foto como miembro, la identidad esperada es la del propietario
+de la zona privada confirmada. Si el guardado devuelve metadatos incompletos,
+la app vuelve a leer el registro. Si aparece un error, el aviso indica si
+falló el acceso a la alcancía, el guardado o la comprobación de autoría.
+En el iPhone de un miembro con acceso, desliza Inicio hacia abajo y abre
+la alcancía. La tarjeta y el detalle deben mostrar el mismo avatar.
+Una cuenta fuera de esa compartición no recibe la foto.
 
 #### Configurar y probar la mesada semanal
 
@@ -1146,3 +1185,38 @@ La recuperación de una familia ya usada conserva el recorrido normal.
    accesos. La compartición privada de CloudKit es la fuente del permiso.
    La sincronización normal vuelve a publicar los enlaces autorizados y
    elimina los obsoletos.
+
+
+### Configurar avisos nativos
+
+En **Mi perfil > Configurar notificaciones**, el administrador guarda los
+interruptores de ambos roles en el campo `notificationPreferences` del
+registro privado de la familia. En instalaciones anteriores, los avisos
+siguen activos hasta que se cambien. El miembro consulta su sección
+después de sincronizar. **Abrir Configuración de iOS** abre el permiso
+del dispositivo. Para comprobar el cambio, apaga un aviso, sincroniza el
+iPhone destinatario y genera un evento nuevo. Al volver a activarlo, prueba
+con otro evento nuevo.
+
+### Abrir una invitación con código
+
+Desde **Alcancías > Ver invitaciones**, prepara y comparte la invitación.
+El mensaje incluye el enlace privado y su código cuando el enlace admite
+esa forma. El invitado puede abrir el enlace directamente o pegarlo, entero
+o como código, en **Bienvenida > Tengo una invitación > Buscar invitación**.
+La app consulta los metadatos en CloudKit y muestra **Unirme a la familia**
+solo después de validar la invitación. Usar la Cuenta de Apple invitada.
+**Recuperar acceso** sirve para una familia ya aceptada.
+
+### Ver invitaciones de iCloud
+
+En una sesión de administrador, abre **Alcancías > Ver invitaciones**.
+La pantalla consulta los participantes de la familia activa. Las
+invitaciones pendientes se pueden cancelar deslizando la fila hacia
+la izquierda y confirmando **Cancelar invitación**. La lista reutiliza
+la última lectura de la familia activa y actualiza solo su compartición
+privada. Si el estado cambió entretanto, vuelve a consultar iCloud.
+Tras confirmar una cancelación, CloudKit retira al participante. La app
+conserva la fila gris en ese iPhone por cuenta y familia. Una invitación
+posterior al mismo correo aparece en otra fila. Retirar un miembro que
+ya aceptó se gestiona por separado.

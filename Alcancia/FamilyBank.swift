@@ -13,7 +13,7 @@
     struct Movement: Codable, Identifiable, Equatable {
       let id: UUID
       let amount: Int
-      let concept: String
+      var concept: String
       var date: Date? = nil
       var reverses: UUID? = nil
       var fromMember: Bool? = nil
@@ -71,6 +71,7 @@
     var rejectedRequests: Set<UUID>? = nil
     var weeklyAllowance: WeeklyAllowance? = nil
     var handledAllowanceRequests: Set<UUID>? = nil
+    var handledMovementEdits: Set<UUID>? = nil
 
     var displayName: String { alias ?? name }
     var balance: Int { movements.reduce(0) { $0 + $1.amount } }
@@ -98,22 +99,35 @@
 
     mutating func correct(
       _ id: UUID, reversalID: UUID, replacement: UInt?, replacementID: UUID, concept: String?,
-      recordedAt: Date = .now
+      date: Date? = nil, recordedAt: Date = .now
     ) throws {
-      if movements.contains(where: { $0.id == reversalID && $0.reverses == id }) { return }
-      guard let original = movements.first(where: { $0.id == id }),
-        original.reverses == nil, !movements.contains(where: { $0.reverses == id })
+      if handledMovementEdits?.contains(reversalID) == true
+        || movements.contains(where: { $0.id == reversalID && $0.reverses == id }) { return }
+      guard let index = movements.firstIndex(where: { $0.id == id }),
+        movements[index].reverses == nil, !movements.contains(where: { $0.reverses == id })
       else { throw Failure.invalidBank }
-      var changes: [FamilyBank.Movement] = [
-        .init(id: reversalID, amount: -original.amount, concept: "Corrección de " + original.concept,
-              date: recordedAt, reverses: id),
-      ]
+      let original = movements[index]
       if let replacement {
         guard (1...100_000_000).contains(replacement), let concept,
           !concept.isEmpty, concept.count <= 120
         else { throw Failure.invalidBank }
+        if replacement == UInt(abs(original.amount)) {
+          movements[index].concept = concept
+          movements[index].date = date ?? original.date
+          var handled = handledMovementEdits ?? []
+          handled.insert(reversalID)
+          handledMovementEdits = handled
+          return
+        }
+      }
+      var changes: [Movement] = [
+        .init(id: reversalID, amount: -original.amount, concept: "Corrección de " + original.concept,
+              date: recordedAt, reverses: id),
+      ]
+      if let replacement, let concept {
         let amount = Int(replacement) * (original.amount < 0 ? -1 : 1)
-        changes.append(.init(id: replacementID, amount: amount, concept: concept, date: recordedAt))
+        changes.append(.init(id: replacementID, amount: amount, concept: concept,
+                             date: date ?? original.date))
       }
       guard balance + changes.reduce(0, { $0 + $1.amount }) >= 0
       else { throw Failure.insufficientFunds }

@@ -11,7 +11,7 @@ struct AddMoneyView: View {
 
   private var isDemo: Bool { workspace == nil && submit == nil && destinations.isEmpty }
   @State private var amount = ""
-  @State private var concept = "Mesada semanal"
+  @State private var concept = DepositConcepts.weekly
   @State private var date = Date()
   @State private var showingDetails = false
   @State private var requestID = UUID()
@@ -88,6 +88,8 @@ struct AddMoneyView: View {
           Label(saving ? "Guardando…" : "Completar depósito", systemImage: "checkmark.circle.fill")
             .frame(maxWidth: .infinity)
         }
+        .buttonStyle(PrimaryActionButtonStyle())
+        .listRowBackground(Color.clear)
         .disabled(saving || showingDetails || !amount.contains { $0 != "0" })
         if let saveError {
           Label(saveError, systemImage: "exclamationmark.circle")

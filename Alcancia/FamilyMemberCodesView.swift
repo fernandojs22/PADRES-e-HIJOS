@@ -85,6 +85,8 @@
             Button(enabled ? "Cambiar PIN" : "Activar PIN") {
               Task { await save(pin) }
             }
+            .buttonStyle(PrimaryActionButtonStyle())
+            .listRowBackground(Color.clear)
             .disabled(!MemberExitPIN.isValid(pin) || pin != confirmation)
             if enabled {
               Button("Desactivar PIN", role: .destructive) { showingDisable = true }

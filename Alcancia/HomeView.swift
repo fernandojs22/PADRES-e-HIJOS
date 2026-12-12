@@ -18,12 +18,40 @@ enum MovementActionLabel: View {
     let isDeposit = self == .deposit
     Label(isDeposit ? "Poner dinero" : "Anotar un gasto",
           systemImage: isDeposit ? "plus" : "pencil")
-      .font(.headline)
+      .primaryActionAppearance(isDeposit ? Palette.ink : Palette.coral)
+  }
+}
+
+struct PrimaryActionButtonStyle: ButtonStyle {
+  @Environment(\.isEnabled) private var isEnabled
+
+  var color = Palette.ink
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .primaryActionAppearance(color)
+      .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.45)
+  }
+}
+
+private extension View {
+  func primaryActionAppearance(_ color: Color) -> some View {
+    font(.headline)
       .foregroundStyle(.white)
       .frame(maxWidth: .infinity)
       .padding(18)
-      .background(isDeposit ? Palette.ink : Palette.coral,
-                  in: RoundedRectangle(cornerRadius: 18))
+      .background(color, in: RoundedRectangle(cornerRadius: 18))
+  }
+}
+
+private struct ReturnToRoleHomeKey: EnvironmentKey {
+  static let defaultValue: (() -> Void)? = nil
+}
+
+extension EnvironmentValues {
+  var returnToRoleHome: (() -> Void)? {
+    get { self[ReturnToRoleHomeKey.self] }
+    set { self[ReturnToRoleHomeKey.self] = newValue }
   }
 }
 
@@ -65,6 +93,7 @@ struct HomeView: View {
         .tabItem { Label("Metas", systemImage: "target") }
         .tag(Destination.goals)
     }
+    .environment(\.returnToRoleHome, { selectedTab = .home })
     .tint(Palette.ink)
   }
 }
@@ -137,15 +166,7 @@ private struct PiggyBankListView: View {
     VStack(alignment: .leading, spacing: 20) {
       AddPiggyBankMenu(
         create: { showingCreate = true }, invite: { showingInvite = true })
-      NavigationLink {
-        InvitationStatusView()
-      } label: {
-        Label("Ver invitaciones", systemImage: "envelope.badge")
-          .font(.headline)
-          .frame(maxWidth: .infinity)
-          .padding(18)
-          .background(Color.blue.opacity(0.10), in: RoundedRectangle(cornerRadius: 18))
-      }
+      InvitationStatusLink { InvitationStatusView() }
       Text("Datos de ejemplo: todavía no se crean ni comparten alcancías.")
         .font(.footnote)
         .foregroundStyle(.secondary)
@@ -462,7 +483,7 @@ private struct DashboardView: View {
       }
       SectionTitle(title: "Movimientos recientes")
       if let workspace {
-        recentMovements(workspace.historyEntries.filter { !$0.shared }, showBank: false)
+        recentMovements(workspace.historyEntries, showBank: true)
       } else {
         VStack(spacing: 0) {
           MovementRow(
@@ -483,7 +504,11 @@ private struct DashboardView: View {
         }.cardStyle()
       }
       NavigationLink {
-        PersonalHistoryView().environment(\.movementWorkspace, workspace)
+        if let workspace {
+          FamilyHistoryView(readOnly: true).environment(\.movementWorkspace, workspace)
+        } else {
+          PersonalHistoryView()
+        }
       } label: {
         Label("Ver mis movimientos", systemImage: "clock.arrow.circlepath")
           .font(.headline)
@@ -499,15 +524,27 @@ private struct DashboardView: View {
       if entries.isEmpty {
         Text("Todavía no hay movimientos.").foregroundStyle(.secondary)
       }
-      ForEach(Array(entries.prefix(2))) { entry in
-        MovementRow(
-          symbol: entry.kind == .deposit ? "banknote" : "cart",
-          title: entry.concept,
-          detail: showBank ? entry.bankName : entry.date.formatted(date: .abbreviated, time: .omitted),
-          amount: entry.amount, credit: entry.minorUnits > 0)
-        if entry.id != entries.prefix(2).last?.id {
-          Divider()
+      let recent = Array(entries.prefix(2))
+      ForEach(recent, id: \.historyID) { entry in
+        NavigationLink {
+          MovementDetailView(entry: entry)
+            .environment(\.movementWorkspace, workspace)
+        } label: {
+          HStack(spacing: 8) {
+            MovementRow(
+              symbol: entry.kind == .deposit ? "banknote" : "cart",
+              title: entry.concept,
+              detail: showBank ? entry.bankName : entry.date.formatted(date: .abbreviated, time: .omitted),
+              amount: entry.amount, credit: entry.minorUnits > 0)
+            Image(systemName: "chevron.right")
+              .font(.footnote.weight(.semibold))
+              .foregroundStyle(.secondary)
+              .accessibilityHidden(true)
+          }
+          .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        if entry.historyID != recent.last?.historyID { Divider() }
       }
     }
     .cardStyle()

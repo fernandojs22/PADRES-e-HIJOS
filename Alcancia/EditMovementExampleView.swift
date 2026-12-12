@@ -4,22 +4,29 @@ struct EditMovementExampleView: View {
   let onFinish: () -> Void
   let originalAmount: String
   let credit: Bool
-  let save: ((UInt, String) async throws -> Void)?
+  let save: ((UInt, String, Date?) async throws -> Void)?
   @State private var saving = false
   @State private var issue: String?
   @State private var description: String
   @State private var amount: String
   @State private var showingExample = false
+  @State private var movementDate: Date
+  @State private var dateChanged = false
+  @State private var dateEnabled: Bool
+  private let hasOriginalDate: Bool
 
   init(
     title: String, amount: String, credit: Bool, minorUnits: Int? = nil,
-    save: ((UInt, String) async throws -> Void)? = nil, onFinish: @escaping () -> Void = {}
+    movementDate: Date? = nil, save: ((UInt, String, Date?) async throws -> Void)? = nil, onFinish: @escaping () -> Void = {}
   ) {
     self.originalAmount = amount
     self.credit = credit
     self.onFinish = onFinish
     self.save = save
     _description = State(initialValue: title)
+    _movementDate = State(initialValue: movementDate ?? .now)
+    hasOriginalDate = movementDate != nil || save == nil
+    _dateEnabled = State(initialValue: movementDate != nil || save == nil)
     _amount = State(initialValue: minorUnits.map {
       NSDecimalNumber(decimal: Decimal(abs($0)) / 100).stringValue
     } ?? String(amount.filter { ("0"..."9").contains($0) }))
@@ -32,7 +39,7 @@ struct EditMovementExampleView: View {
           VStack(alignment: .leading, spacing: 4) {
             Text("Corrige el movimiento").font(.headline)
             Text(save == nil ? "Actualiza los datos para ver un ejemplo de corrección."
-              : "Actualiza los datos y conserva el movimiento original en el historial.")
+              : "Cambia el concepto, la fecha o el importe del movimiento.")
               .font(.subheadline)
               .foregroundStyle(.secondary)
           }
@@ -65,15 +72,23 @@ struct EditMovementExampleView: View {
               .multilineTextAlignment(.trailing)
           }
         }
+        if !hasOriginalDate { Toggle("Asignar una fecha", isOn: $dateEnabled) }
+        if dateEnabled {
+          DatePicker("Fecha", selection: Binding(
+            get: { movementDate },
+            set: { movementDate = $0; dateChanged = true }), displayedComponents: .date)
+        }
       }
 
       Section {
         Button {
           Task { await complete() }
         } label: {
-          Label("Completar corrección", systemImage: "checkmark.circle.fill")
+          Label("Guardar cambios", systemImage: "checkmark.circle.fill")
             .frame(maxWidth: .infinity)
         }
+        .buttonStyle(PrimaryActionButtonStyle())
+        .listRowBackground(Color.clear)
         .disabled(
           saving || !amount.contains { $0 != "0" }
             || description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -122,7 +137,8 @@ struct EditMovementExampleView: View {
     defer { saving = false }
     do {
       try await save(NSDecimalNumber(decimal: value * 100).uintValue,
-                     description.trimmingCharacters(in: .whitespacesAndNewlines))
+                     description.trimmingCharacters(in: .whitespacesAndNewlines),
+                     dateEnabled && (dateChanged || !hasOriginalDate) ? movementDate : nil)
       onFinish()
     } catch {
       issue = error.localizedDescription

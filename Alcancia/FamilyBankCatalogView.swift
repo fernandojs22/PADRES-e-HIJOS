@@ -33,6 +33,9 @@
       return visible
     }
     private(set) var busy = false
+    private var refreshTask: Task<Void, Never>?
+    private var removingMember = false
+    private var savingSharedPhoto = false
     private(set) var showingCachedBanks = false
     private var cache: FamilyBankCache?
     private var generation = 0
@@ -141,12 +144,14 @@
           issue = "El permiso de cotitular cambió. Revisa los cambios pendientes."
           continue
         }
-        if case .create(let draft, _) = change.action,
-          !projected.contains(where: { $0.id == draft.id })
-        {
+        if case .create(let draft, _) = change.action {
           do {
             try await change.send(to: catalog, bank: draft)
-            projected.append(draft)
+            if !projected.contains(where: { $0.id == draft.id }) { projected.append(draft) }
+            guard isActive(), self.generation == generation else { return false }
+            let remaining = pending.filter { $0.id != change.id }
+            try cache.savePendingChanges(remaining)
+            pending = remaining
             sent = true
           } catch let error as FamilyBank.Failure {
             blockedBanks.insert(change.bankID)
@@ -206,7 +211,8 @@
     private func removeConfirmedChanges() throws {
       guard let cache, let generation = confirmedSnapshot.ledgerGeneration else { return }
       let remaining = pending.filter { change in
-        change.ledgerGeneration != generation || !confirmedSnapshot.banks.contains {
+        if case .create = change.action { return true }
+        return change.ledgerGeneration != generation || !confirmedSnapshot.banks.contains {
           $0.id == change.bankID && change.isConfirmed(in: $0)
         }
       }
@@ -214,6 +220,32 @@
       try cache.savePendingChanges(remaining)
       pending = remaining
       sentMemberRequests.formIntersection(remaining.map(\.id))
+    }
+
+    func saveSharedPhoto(
+      _ data: Data, bankID: String, catalog: FamilyBankCatalog, isActive: () -> Bool
+    ) async throws {
+      guard let photo = FamilyBankPortrait.thumbnail(from: data) else {
+        throw FamilyBank.Failure.invalidBank
+      }
+      guard isActive(), !savingSharedPhoto, !removingMember else {
+        throw FamilyBank.Failure.invalidAccess
+      }
+      savingSharedPhoto = true
+      defer { savingSharedPhoto = false }
+      await refreshTask?.value
+      try Task.checkCancellation()
+      guard isActive(), !busy else { throw FamilyBank.Failure.invalidAccess }
+      busy = true
+      defer { busy = false }
+      let startedGeneration = generation
+      let confirmed = try await catalog.saveSharedPhoto(photo, bankID: bankID)
+      guard isActive(), startedGeneration == generation else { return }
+      var updated = confirmedSnapshot
+      var photos = updated.sharedPhotos ?? [:]
+      photos[bankID] = confirmed
+      updated.sharedPhotos = photos
+      showConfirmed(updated)
     }
 
     func removeSharedBank(
@@ -235,8 +267,14 @@
       isActive: () -> Bool
     ) async throws {
       let key = FamilyBankCatalog.memberKey(member.id, familyID: catalog.family.familyID)
-      guard !busy, isActive(), catalog.family.isOwner,
+      guard !removingMember, isActive(), catalog.family.isOwner,
         !pending.contains(where: { $0.bankID == key })
+      else { throw FamilyBank.Failure.invalidAccess }
+      removingMember = true
+      defer { removingMember = false }
+      refreshTask?.cancel()
+      await refreshTask?.value
+      guard !busy, isActive(), !pending.contains(where: { $0.bankID == key })
       else { throw FamilyBank.Failure.invalidAccess }
       busy = true
       defer { busy = false }
@@ -248,28 +286,54 @@
       showConfirmed(updated)
     }
 
-    func refresh(_ catalog: FamilyBankCatalog, isActive: () -> Bool) async {
-      guard !busy, isActive() else { return }
+    func refresh(_ catalog: FamilyBankCatalog, isActive: @escaping () -> Bool) async {
+      if let refreshTask {
+        await refreshTask.value
+        guard pending.contains(where: {
+          if case .create = $0.action { return true }
+          return false
+        }) else { return }
+      }
+      guard !busy, !removingMember, !savingSharedPhoto, isActive(), !Task.isCancelled else { return }
       busy = true
-      defer { busy = false }
+      let task = Task {
+        defer {
+          refreshTask = nil
+          busy = false
+        }
+        await refreshCatalog(catalog, isActive: isActive)
+      }
+      refreshTask = task
+      await withTaskCancellationHandler {
+        await task.value
+      } onCancel: {
+        task.cancel()
+      }
+    }
+
+    private func refreshCatalog(_ catalog: FamilyBankCatalog, isActive: () -> Bool) async {
       let startedGeneration = generation
       do {
         let updated = try await catalog.load { readable in
-          guard isActive(), generation == startedGeneration else { return }
-          showConfirmed(readable)
+          guard isActive(), generation == startedGeneration, !Task.isCancelled else { return }
+          var early = readable
+          if !catalog.family.isOwner, early.ledgerGeneration == confirmedSnapshot.ledgerGeneration {
+            early.contributionGrant = confirmedSnapshot.contributionGrant
+          }
+          showConfirmed(early)
         } showPersonal: { bank in
-          guard isActive(), generation == startedGeneration else { return }
+          guard isActive(), generation == startedGeneration, !Task.isCancelled else { return }
           var early = confirmedSnapshot
           early.banks = [bank] + early.banks.filter { $0.personalOwner == nil }
           showConfirmed(early)
         }
-        guard isActive(), generation == startedGeneration else { return }
+        guard isActive(), generation == startedGeneration, !Task.isCancelled else { return }
         showConfirmed(updated)
         try removeConfirmedChanges()
         issue = nil
         if try await sendPending(catalog, generation: startedGeneration, isActive: isActive) {
           let latest = try await catalog.load(showReadable: { _ in }, showPersonal: { _ in })
-          guard isActive(), generation == startedGeneration else { return }
+          guard isActive(), generation == startedGeneration, !Task.isCancelled else { return }
           showConfirmed(latest)
           try removeConfirmedChanges()
         }
@@ -295,10 +359,14 @@
       let personalIDs = Set(value.banks.filter { $0.personalOwner != nil }.map(\.id))
       updated.memberPhotos = (value.memberPhotos ?? confirmedSnapshot.memberPhotos ?? [:])
         .filter { personalIDs.contains($0.key) }
+      let sharedIDs = Set(value.banks.filter { $0.personalOwner == nil }.map(\.id))
+      updated.sharedPhotos = (value.sharedPhotos ?? confirmedSnapshot.sharedPhotos ?? [:])
+        .filter { sharedIDs.contains($0.key) }
       updated.ownerBankID = value.ownerBankID ?? confirmedSnapshot.ownerBankID
       updated.portraitStatus = value.portraitStatus ?? confirmedSnapshot.portraitStatus
       updated.ledgerGeneration = value.ledgerGeneration ?? confirmedSnapshot.ledgerGeneration
       let changed = confirmedSnapshot.members != updated.members || confirmedSnapshot.banks != updated.banks || confirmedSnapshot.memberPhotos != updated.memberPhotos
+        || confirmedSnapshot.sharedPhotos != updated.sharedPhotos
         || confirmedSnapshot.ownerBankID != updated.ownerBankID
         || confirmedSnapshot.portraitStatus != updated.portraitStatus
         || confirmedSnapshot.ledgerGeneration != updated.ledgerGeneration
@@ -346,7 +414,7 @@
                   refresh: refresh)
               } label: {
                 FamilyBankVisualCard(
-                  bank: bank, photo: state.snapshot.memberPhotos?[bank.id],
+                  bank: bank, photo: state.snapshot.memberPhotos?[bank.id] ?? state.snapshot.sharedPhotos?[bank.id],
                   isOwnerBank: state.snapshot.ownerBankID == bank.id)
               }
             }
@@ -358,6 +426,10 @@
                 createTitle: "Crear alcancía compartida",
                 canCreate: !state.snapshot.members.isEmpty && canWrite(),
                 create: { creating = true }, invite: { inviting = true })
+              InvitationStatusLink {
+                FamilyInvitationStatusView(
+                  store: catalog.store, family: catalog.family, isActive: isActive)
+              }
             }
           }
           if state.showingCachedBanks {
@@ -465,20 +537,12 @@
     var body: some View {
       if isActive() {
         let banks = state.snapshot.banks
-        if state.showingCachedBanks {
-          Label("Últimos datos guardados", systemImage: "clock.arrow.circlepath")
-            .font(.footnote).foregroundStyle(.secondary)
-        } else if state.busy && banks.isEmpty {
+        if state.busy && banks.isEmpty {
           ProgressView("Consultando alcancías…")
-        } else if banks.isEmpty, let issue = state.issue {
-          Text(issue).font(.footnote).foregroundStyle(.secondary)
         }
         if !state.pending.isEmpty {
           Label("Cambios pendientes de sincronizar: \(state.pending.count)", systemImage: "clock")
             .font(.footnote).foregroundStyle(.secondary)
-        }
-        if let issue = state.issue, !state.pending.isEmpty {
-          Text(issue).font(.footnote).foregroundStyle(.secondary)
         }
         let ordered = catalog.family.isOwner ? banks
           : banks.filter { $0.personalOwner != nil } + banks.filter { $0.personalOwner == nil }
@@ -524,10 +588,10 @@
         }
       } label: {
         if !catalog.family.isOwner {
-          MemberBankBalanceCard(bank: bank)
+          MemberBankBalanceCard(bank: bank, photo: state.snapshot.sharedPhotos?[bank.id])
         } else {
           FamilyBankVisualCard(
-            bank: bank, photo: state.snapshot.memberPhotos?[bank.id],
+            bank: bank, photo: state.snapshot.memberPhotos?[bank.id] ?? state.snapshot.sharedPhotos?[bank.id],
             isOwnerBank: state.snapshot.ownerBankID == bank.id)
         }
       }
@@ -537,6 +601,7 @@
 
   struct MemberBankBalanceCard: View {
     let bank: FamilyBank
+    let photo: Data?
 
     private var shared: Bool { bank.personalOwner == nil }
 
@@ -556,11 +621,7 @@
         .frame(maxWidth: .infinity, alignment: .leading)
         Group {
           if shared {
-            Image(systemName: bank.symbol ?? "sun.max.fill")
-              .font(.system(size: 32, weight: .semibold))
-              .foregroundStyle(.orange)
-              .frame(width: 62, height: 62)
-              .background(.yellow.opacity(0.18), in: Circle())
+            SharedPiggyBankAvatar(symbol: bank.symbol ?? "sun.max.fill", photo: photo, size: 62)
           } else {
             Image("Mascot").resizable().scaledToFit()
           }
@@ -587,7 +648,7 @@
       if bank.personalOwner == nil {
         SharedPiggyBankCard(
           name: bank.displayName, balance: MovementWorkspace.amount(bank.balance, currency: bank.currency),
-          symbol: bank.symbol ?? "sun.max.fill")
+          symbol: bank.symbol ?? "sun.max.fill", photo: photo)
       } else {
         PiggyBankCard(
           name: bank.displayName, imageName: "Avatar",
@@ -634,6 +695,9 @@
 
   private struct FamilyBankDetail: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.returnToRoleHome) private var returnToRoleHome
+    @State private var editingPhoto = false
+    @State private var photoSaved = false
     @State private var confirmingRemoval = false
     @State private var editingAllowance = false
     @State private var memberToRemove: FamilySharingStore.ConfirmedMember?
@@ -671,12 +735,14 @@
                 .font(.title.bold()).foregroundStyle(.green)
             }
             Spacer()
-            if bank.personalOwner == nil { SharedPiggyBankBadge() }
+            if bank.personalOwner == nil {
+              sharedAvatar(for: bank)
+                .overlay(alignment: .topTrailing) { SharedPiggyBankBadge() }
+            }
           }
         }
         PiggyBankGoalsSection(
-          bank: bank.id, editable: catalog.family.isOwner || bank.personalOwner != nil,
-          bankName: bank.displayName)
+          bank: bank.id, editable: catalog.family.isOwner || bank.personalOwner != nil)
         if catalog.family.isOwner {
           Section("Mesada semanal") {
             Button {
@@ -695,35 +761,31 @@
         let canDeposit = catalog.family.isOwner || state.snapshot.contributionGrant != nil
         if canDeposit || bank.personalOwner != nil {
           Section("Acciones") {
-            VStack(spacing: 12) {
-              if canDeposit {
-                NavigationLink {
-                  AddMoneyView(bankName: bank.displayName) { id, units, concept, date in
-                    try await record(id, units: units, concept: concept, date: date, in: bank)
-                  }
-                } label: {
-                  MovementActionLabel.deposit
-                }
-              }
+            if canDeposit {
               NavigationLink {
-                RegisterExpenseView(bankName: bank.displayName) { id, units, concept, date in
-                  try await record(id, units: units, concept: concept, date: date, in: bank,
-                                   expense: true)
+                AddMoneyView(bankName: bank.displayName) { id, units, concept, date in
+                  try await record(id, units: units, concept: concept, date: date, in: bank)
                 }
               } label: {
-                MovementActionLabel.expense
+                MovementActionLabel.deposit
               }
+              .buttonStyle(.plain)
+              .listRowBackground(Color.clear)
+            }
+            NavigationLink {
+              RegisterExpenseView(bankName: bank.displayName) { id, units, concept, date in
+                try await record(id, units: units, concept: concept, date: date, in: bank,
+                                 expense: true)
+              }
+            } label: {
+              MovementActionLabel.expense
             }
             .buttonStyle(.plain)
             .listRowBackground(Color.clear)
           }
         }
         NavigationLink {
-          if !catalog.family.isOwner && bank.personalOwner != nil {
-            PersonalHistoryView()
-          } else {
-            FamilyHistoryView(bankID: bank.id, readOnly: !catalog.family.isOwner)
-          }
+          FamilyHistoryView(bankID: bank.id, readOnly: !catalog.family.isOwner)
         } label: {
           Label("Ver historial completo", systemImage: "clock.arrow.circlepath")
         }
@@ -732,14 +794,15 @@
             Button("Retirar a \(member.name)", role: .destructive) {
               memberToRemove = member
             }
-            .disabled(removing || state.busy || !canWrite()
+            .disabled(removing || !canWrite()
                       || state.pending.contains { $0.bankID == bankID })
           }
         }
         if catalog.family.isOwner && bank.personalOwner == nil {
           SharedBankAccessEditor(
             bankID: bank.id, catalog: catalog,
-            canEdit: { canWrite() && !removing && !state.showingCachedBanks })
+            canEdit: { canWrite() && !removing && !state.showingCachedBanks },
+            onSaved: { dismiss() })
           Section {
             Button("Eliminar alcancía compartida", role: .destructive) {
               confirmingRemoval = true
@@ -759,6 +822,20 @@
       .navigationTitle(bank.displayName)
       .navigationBarTitleDisplayMode(.inline)
       .refreshable { await refresh() }
+      .sheet(isPresented: $editingPhoto, onDismiss: {
+        guard photoSaved else { return }
+        photoSaved = false
+        dismiss()
+        returnToRoleHome?()
+      }) {
+        SharedBankPhotoEditor(
+          symbol: bank.symbol ?? "sun.max.fill", current: state.snapshot.sharedPhotos?[bank.id]
+        ) { data in
+          try await state.saveSharedPhoto(data, bankID: bank.id, catalog: catalog, isActive: canWrite)
+          photoSaved = true
+          editingPhoto = false
+        }
+      }
       .sheet(isPresented: $editingAllowance) {
         NavigationStack {
           AllowanceEditor(allowance: bank.weeklyAllowance, currency: bank.currency) { allowance in
@@ -792,6 +869,22 @@
         Button("Entendido", role: .cancel) { removalError = nil }
       } message: {
         Text(removalError ?? "")
+      }
+    }
+
+    @ViewBuilder
+    private func sharedAvatar(for bank: FamilyBank) -> some View {
+      let avatar = SharedPiggyBankAvatar(
+        symbol: bank.symbol ?? "sun.max.fill", photo: state.snapshot.sharedPhotos?[bank.id], size: 68)
+      if catalog.family.isOwner {
+        Button { editingPhoto = true } label: {
+          avatar.overlay(alignment: .bottomTrailing) { AvatarCameraBadge() }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Cambiar foto de la alcancía")
+        .disabled(!canWrite() || removing || state.showingCachedBanks)
+      } else {
+        avatar
       }
     }
 
@@ -831,10 +924,69 @@
     }
   }
 
+  private struct SharedBankPhotoEditor: View {
+    @Environment(\.dismiss) private var dismiss
+    let symbol: String
+    let current: Data?
+    let save: (Data) async throws -> Void
+    @State private var draft: Data?
+    @State private var saving = false
+    @State private var error: String?
+
+    var body: some View {
+      NavigationStack {
+        Form {
+          Section {
+            AvatarPhotoPicker(accessibilityTitle: "Elegir de la fototeca", size: 100) {
+              SharedPiggyBankAvatar(symbol: symbol, photo: draft ?? current, size: 100)
+            } save: { photo in
+              draft = photo
+              error = nil
+            }
+            .frame(maxWidth: .infinity)
+            .disabled(saving)
+          }
+          Section {
+            Button {
+              Task { await savePhoto() }
+            } label: {
+              Label(saving ? "Guardando…" : "Guardar foto", systemImage: "checkmark.circle.fill")
+            }
+            .buttonStyle(PrimaryActionButtonStyle())
+            .listRowBackground(Color.clear)
+            .disabled(draft == nil || saving)
+            if let error { Text(error).foregroundStyle(.secondary) }
+          }
+        }
+        .navigationTitle("Foto de la alcancía")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+          ToolbarItem(placement: .cancellationAction) {
+            Button("Cancelar") { dismiss() }.disabled(saving)
+          }
+        }
+      }
+      .interactiveDismissDisabled(saving)
+    }
+
+    private func savePhoto() async {
+      guard let draft, !saving else { return }
+      saving = true
+      error = nil
+      defer { saving = false }
+      do {
+        try await save(draft)
+      } catch {
+        self.error = error.localizedDescription
+      }
+    }
+  }
+
   private struct SharedBankAccessEditor: View {
     let bankID: String
     let catalog: FamilyBankCatalog
     let canEdit: () -> Bool
+    let onSaved: () -> Void
 
     @State private var access: FamilyBankCatalog.SharedAccess?
     @State private var selected = Set<CKRecord.ID>()
@@ -857,10 +1009,12 @@
               .disabled(busy || !canEdit())
           }
           if !access.members.isEmpty {
-            Button("Guardar accesos") {
+            Button(access.selected == selected ? "Volver a publicar accesos" : "Guardar accesos") {
               Task { await save(previous: access.selected) }
             }
-            .disabled(busy || !canEdit() || access.selected == selected)
+            .buttonStyle(PrimaryActionButtonStyle())
+            .listRowBackground(Color.clear)
+            .disabled(busy || !canEdit() || (access.selected.isEmpty && selected.isEmpty))
           }
         }
         if busy {
@@ -895,7 +1049,7 @@
       do {
         apply(try await catalog.updateSharedAccess(
           for: bankID, previous: previous, selected: selected))
-        status = "Accesos guardados."
+        onSaved()
       } catch {
         status = "No pudimos confirmar todos los cambios. Vuelve a guardar."
       }

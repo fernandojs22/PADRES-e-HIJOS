@@ -59,7 +59,6 @@ struct FamilyHistoryView: View {
   }
 
   private func author(for entry: HistoryExample) -> String {
-    if let stored = entry.stored { return stored.fromMember ? entry.bankName : "Administrador" }
     return entry.credit || entry.member != .xavier ? "Fernando" : "Xavier"
   }
 
@@ -145,16 +144,15 @@ struct FamilyHistoryView: View {
                   )
                 } else {
                   NavigationLink {
-                    MovementDetailView(
-                      member: entry.member, title: entry.title, amount: entry.amount,
-                      date: entry.stored.map {
-                        $0.date == .distantPast ? "Fecha no registrada"
-                          : $0.date.formatted(date: .abbreviated, time: .omitted)
-                      } ?? entry.day.rawValue,
-                      author: author(for: entry),
-                      credit: entry.credit,
-                      stored: entry.stored
-                    )
+                    Group {
+                      if let stored = entry.stored {
+                        MovementDetailView(entry: stored)
+                      } else {
+                        MovementDetailView(
+                          member: entry.member, title: entry.title, amount: entry.amount,
+                          date: entry.day.rawValue, author: author(for: entry), credit: entry.credit)
+                      }
+                    }
                     .environment(\.movementWorkspace, workspace)
                   } label: {
                     FamilyHistoryRow(

@@ -82,6 +82,9 @@
         personalName: personal?.displayName,
         weeklyAllowance: { id in
           bankCatalogState.snapshot.banks.first { $0.id == id }?.weeklyAllowance?.amount
+        },
+        balance: { id in
+          bankCatalogState.snapshot.banks.first { $0.id == id }?.balance
         })
     }
 
@@ -217,6 +220,7 @@
             }
           }
         }
+        .environment(\.depositConceptsKey, depositConceptsKey)
         .environment(\.movementWorkspace, workspace)
         .environment(\.savingsGoalWorkspace, goalWorkspace)
         .onChange(of: visibleGoals, initial: true) { _, updated in
@@ -227,6 +231,12 @@
         }
         .onChange(of: bankCatalogState.snapshot.banks) { _, _ in
           Task { await deliverCatalogNotifications() }
+        }
+        .onChange(of: store.notificationPreferences(for: family)) { _, preferences in
+          if let allowanceReminderID, preferences?.allows(.allowanceReminder) != true {
+            FamilySystemNotifications.shared.cancelAllowanceReminder(id: allowanceReminderID)
+          }
+          Task { await deliverNotifications() }
         }
         .onChange(of: canDisplay()) { _, _ in
           updateSnapshot(records)
@@ -252,9 +262,20 @@
         .task(id: scenePhase) {
           guard scenePhase == .active else { return }
           await deliverNotifications()
+          var firstCheck = true
           while !Task.isCancelled {
             await synchronize()
-            try? await Task.sleep(for: .seconds(30))
+            if firstCheck && !family.isOwner
+              && !bankCatalogState.snapshot.banks.contains(where: { $0.personalOwner == nil })
+            {
+              try? await Task.sleep(for: .seconds(8))
+              guard !Task.isCancelled else { return }
+              await bankCatalogState.refresh(bankCatalog, isActive: canDisplay)
+              try? await Task.sleep(for: .seconds(22))
+            } else {
+              try? await Task.sleep(for: .seconds(30))
+            }
+            firstCheck = false
           }
         }
     }
@@ -300,6 +321,11 @@
       canAccess() && !sync.resetting && !sync.resetPending
     }
 
+    private var depositConceptsKey: String? {
+      guard family.isOwner, let accountKey else { return nil }
+      return "depositConcepts.\(accountKey).\(family.familyID.uuidString)"
+    }
+
     private func sessionSettings() -> AnyView {
       AnyView(Group {
         Section(family.isOwner ? "Alcancías" : "Mi alcancía") {
@@ -313,6 +339,13 @@
           }
         }
         Section("Preferencias") {
+          if let depositConceptsKey {
+            NavigationLink {
+              DepositConceptsEditor(storageKey: depositConceptsKey)
+            } label: {
+              Label("Conceptos de depósito", systemImage: "list.bullet")
+            }
+          }
           if family.isOwner, let accountKey {
             TextField("Nombre para el saludo", text: Binding(
               get: { greetingName },
@@ -325,11 +358,15 @@
               .textContentType(.givenName)
               .textInputAutocapitalization(.words)
           }
-          FamilyNotificationPermissionButton {
-            Task {
-              await deliverNotifications()
-              if family.isOwner { await store.refresh() }
+          NavigationLink {
+            FamilyNotificationSettingsView(store: store, family: family) {
+              Task {
+                await deliverNotifications()
+                if family.isOwner { await store.refresh() }
+              }
             }
+          } label: {
+            Label("Configurar notificaciones", systemImage: "bell")
           }
           NavigationLink {
             FamilyLedgerSyncView(
@@ -503,7 +540,7 @@
     }
 
     private func present(_ entry: LocalMovement) -> MovementWorkspace.Entry? {
-      guard role == .administrator || entry.bank == .personal || entry.bank == .shared,
+      guard role == .administrator || entry.bank == .personal,
         let title = entry.kind?.title, let kind = MovementWorkspace.Kind(rawValue: title),
         let bank = ExamplePiggyBank.allCases.first(where: { $0.name == entry.bankName })
       else { return nil }
@@ -557,13 +594,14 @@
     }
 
     private func correct(
-      _ entry: MovementWorkspace.Entry, replacement: UInt?, concept: String?
+      _ entry: MovementWorkspace.Entry, replacement: UInt?, concept: String?, date: Date?
     ) async throws {
       guard role == .administrator else { throw LocalMovementLedger.Failure.notAllowed }
       if let bankID = entry.catalogBankID {
         try bankCatalogState.enqueue(.init(
           id: UUID(), bankID: bankID, action: .correction(
-            original: entry.id, replacement: replacement, replacementID: UUID(), concept: concept)),
+            original: entry.id, replacement: replacement, replacementID: UUID(),
+            concept: concept, date: date)),
           isActive: canQueueCatalogChanges)
         Task { await synchronize() }
       } else {
@@ -571,7 +609,8 @@
         guard let record = records.first(where: { $0.id == entry.id })
         else { throw LocalMovementLedger.Failure.invalidMovement }
         try LocalMovementLedger(context: context).correct(
-          record, role: role, replacement: replacement, concept: concept)
+          record, role: role, replacement: replacement, concept: concept, date: date)
+        reloadSnapshots()
         if record.bank == .personal { Task { await synchronize() } }
       }
     }
@@ -579,14 +618,15 @@
     @discardableResult
     private func deliverCatalogNotifications() async -> Bool {
       let notifications = FamilySystemNotifications.shared
+      guard store.notificationPreferences(for: family) != nil else { return false }
       if !family.isOwner, let allowanceReminderID, canChangeLedger,
-        !bankCatalogState.showingCachedBanks
+        !bankCatalogState.showingCachedBanks, notificationEnabled(.allowanceReminder)
       {
         let personal = bankCatalogState.confirmedSnapshot.banks.first { $0.personalOwner != nil }
         await notifications.updateAllowanceReminder(
           id: allowanceReminderID, weekday: personal?.weeklyAllowance?.weekday,
           bankName: personal?.displayName,
-          isActive: { allowanceRemindersActive && canDisplay() })
+          isActive: { allowanceRemindersActive && canDisplay() && notificationEnabled(.allowanceReminder) })
       }
       guard canChangeLedger, !bankCatalogState.showingCachedBanks,
         await notifications.hasAlertPermission()
@@ -616,7 +656,8 @@
           }
           let posted = await notifications.schedule(
             event, id: bank.id + "." + movement.id.uuidString, reportExisting: false,
-            preview: preview, canDeliver: { canChangeLedger })
+            preview: preview, isEnabled: { notificationEnabled(event) },
+            canDeliver: { canChangeLedger })
           delivered = delivered || posted
         }
         if role == .member, bank.personalOwner != nil {
@@ -627,6 +668,7 @@
               let posted = await notifications.schedule(
                 .goalReached, id: id, reportExisting: false,
                 preview: "«\(goal.name)» en «\(bank.displayName)».",
+                isEnabled: { notificationEnabled(.goalReached) },
                 canDeliver: { canChangeLedger })
               delivered = delivered || posted
             }
@@ -634,6 +676,7 @@
               let posted = await notifications.schedule(
                 .goalCompleted, id: id, reportExisting: false,
                 preview: "Completaste «\(goal.name)» en «\(bank.displayName)».",
+                isEnabled: { notificationEnabled(.goalCompleted) },
                 canDeliver: { canChangeLedger })
               delivered = delivered || posted
             }
@@ -643,13 +686,18 @@
       return delivered
     }
 
+    private func notificationEnabled(_ event: FamilySystemNotifications.Event) -> Bool {
+      store.notificationPreferences(for: family)?.allows(event) == true
+    }
+
     private var allowanceReminderID: String? {
       accountKey.map { "weeklyAllowance.\($0).\(family.familyID.uuidString)" }
     }
 
     @discardableResult
     private func deliverNotifications() async -> Bool {
-      guard canChangeLedger, await FamilySystemNotifications.shared.hasAlertPermission(),
+      guard store.notificationPreferences(for: family) != nil,
+        canChangeLedger, await FamilySystemNotifications.shared.hasAlertPermission(),
         canChangeLedger
       else { return false }
       let movements = (try? context.fetch(
@@ -664,6 +712,7 @@
           let posted = await notifications.schedule(
             .memberExpense, id: entry.id.uuidString, reportExisting: false,
             preview: "Se registró un gasto en «\(entry.bank?.rawValue ?? "Alcancía")».",
+            isEnabled: { notificationEnabled(.memberExpense) },
             canDeliver: { canChangeLedger })
           delivered = delivered || posted
         } else if role == .member && entry.kind == .deposit
@@ -672,6 +721,7 @@
           let posted = await notifications.schedule(
             .depositReceived, id: entry.id.uuidString, reportExisting: false,
             preview: "Se registró un depósito en «\(entry.bank?.rawValue ?? "Alcancía")».",
+            isEnabled: { notificationEnabled(.depositReceived) },
             canDeliver: { canChangeLedger })
           delivered = delivered || posted
         }
@@ -683,6 +733,7 @@
             let posted = await notifications.schedule(
               .goalReached, id: goal.id.uuidString, reportExisting: false,
               preview: "«\(goal.name)» en «\(goal.bank?.rawValue ?? "Alcancía")».",
+              isEnabled: { notificationEnabled(.goalReached) },
               canDeliver: { canChangeLedger })
             delivered = delivered || posted
           }
@@ -690,6 +741,7 @@
             let posted = await notifications.schedule(
               .goalCompleted, id: goal.id.uuidString, reportExisting: false,
               preview: "«\(goal.name)» en «\(goal.bank?.rawValue ?? "Alcancía")».",
+              isEnabled: { notificationEnabled(.goalCompleted) },
               canDeliver: { canChangeLedger })
             delivered = delivered || posted
           }

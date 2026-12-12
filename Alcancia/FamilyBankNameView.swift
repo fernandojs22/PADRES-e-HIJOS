@@ -89,6 +89,8 @@
             Label(saving ? "Guardando…" : "Guardar nombre", systemImage: "checkmark.circle.fill")
               .frame(maxWidth: .infinity)
           }
+          .buttonStyle(PrimaryActionButtonStyle())
+          .listRowBackground(Color.clear)
           .disabled(
             saving || !canEdit()
               || FamilyBank.validatedName(name) == nil || name == bank.displayName)

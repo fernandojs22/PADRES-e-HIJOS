@@ -29,7 +29,8 @@
       case goal(FamilyBank.GoalChange)
       case rename(String)
       case allowance(FamilyBank.WeeklyAllowance?)
-      case correction(original: UUID, replacement: UInt?, replacementID: UUID, concept: String?)
+      case correction(
+        original: UUID, replacement: UInt?, replacementID: UUID, concept: String?, date: Date? = nil)
     }
 
     let id: UUID
@@ -47,8 +48,10 @@
       switch action {
       case .create:
         return bank.id == bankID
-      case .movement, .contribution, .correction:
+      case .movement, .contribution:
         return bank.movements.contains { $0.id == id }
+      case .correction:
+        return bank.handledMovementEdits?.contains(id) == true || bank.movements.contains { $0.id == id }
       case .goal:
         return bank.handledGoalRequests?.contains(id) == true
       case .rename:
@@ -94,11 +97,11 @@
         var handled = bank.handledAllowanceRequests ?? []
         handled.insert(id)
         bank.handledAllowanceRequests = handled
-      case .correction(let original, let replacement, let replacementID, let concept):
+      case .correction(let original, let replacement, let replacementID, let concept, let date):
         guard isOwner else { throw FamilyBank.Failure.invalidAccess }
         try bank.correct(
           original, reversalID: id, replacement: replacement, replacementID: replacementID,
-          concept: concept, recordedAt: createdAt ?? .distantPast)
+          concept: concept, date: date, recordedAt: createdAt ?? .distantPast)
       }
     }
 
@@ -125,10 +128,10 @@
         _ = try await catalog.rename(id: id, bankID: bankID, name: name)
       case .allowance:
         try await catalog.saveAllowance(self)
-      case .correction(let original, let replacement, let replacementID, let concept):
+      case .correction(let original, let replacement, let replacementID, let concept, let date):
         try await catalog.correctMovement(
           original, in: bankID, reversalID: id, replacement: replacement,
-          replacementID: replacementID, concept: concept)
+          replacementID: replacementID, concept: concept, date: date)
       }
     }
   }

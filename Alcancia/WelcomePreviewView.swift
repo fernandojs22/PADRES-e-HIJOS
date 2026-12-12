@@ -2,14 +2,14 @@ import SwiftUI
 
 struct WelcomePreviewView: View {
   var onRecoveryFinished: () -> Void = {}
-  #if DEBUG
+  #if DEBUG || FAMILY_ICLOUD
     var sharing: FamilySharingStore?
     var onFamilySelected: (FamilySharingStore.Membership) -> Void = { _ in }
   #endif
   private let ink = Color(red: 0.13, green: 0.10, blue: 0.31)
 
   private var footer: String {
-    #if DEBUG
+    #if DEBUG || FAMILY_ICLOUD
       if sharing != nil {
         return "Vincula tu cuenta con iCloud."
       }
@@ -38,7 +38,7 @@ struct WelcomePreviewView: View {
 
         VStack(spacing: 14) {
           NavigationLink {
-            #if DEBUG
+            #if DEBUG || FAMILY_ICLOUD
               if let sharing {
                 FamilyAccessView(
                   store: sharing, mode: .administrator, onFamilySelected: onFamilySelected)
@@ -58,7 +58,7 @@ struct WelcomePreviewView: View {
           }
 
           NavigationLink {
-            #if DEBUG
+            #if DEBUG || FAMILY_ICLOUD
               if let sharing {
                 FamilyInvitationLookupView(store: sharing)
               } else {
@@ -78,7 +78,7 @@ struct WelcomePreviewView: View {
         }
 
         NavigationLink {
-          #if DEBUG
+          #if DEBUG || FAMILY_ICLOUD
             if let sharing {
               FamilyAccessView(
                 store: sharing, mode: .recovery, onFamilySelected: onFamilySelected)

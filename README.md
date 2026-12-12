@@ -112,6 +112,29 @@ Terminal `sudo xcodebuild -runFirstLaunch` y sigue las indicaciones.
    confirma que la app se instala y abre. La firma y la presencia del contenedor
    en la consola se comprueban por separado de la lectura desde el dispositivo.
 
+### Compilar Release con iCloud
+
+Release comparte el recorrido de Bienvenida, invitaciones privadas,
+recuperación y pantallas de los roles con Debug. Ambos usan el mismo
+contenedor y el archivo `Configuracion/CloudKit.plist`, que habilita
+la recepción de enlaces de iCloud y las notificaciones remotas en
+segundo plano. **Ver demostración**, los diagnósticos de gastos de
+prueba y el borrado de datos de prueba están disponibles en Debug.
+
+```sh
+xcodebuild -project Alcancia.xcodeproj -scheme Alcancia \
+  -configuration Release -destination 'generic/platform=iOS' build
+```
+
+Para comprobar el recorrido con las familias de prueba, ejecuta Release
+en los iPhone registrados usando la firma de desarrollo. Al distribuir
+mediante TestFlight, despliega primero el esquema en **Production** y
+valida allí con dos cuentas. El despliegue del esquema copia tipos,
+campos e índices. Las familias y movimientos de Development permanecen
+en ese entorno. [Guía de despliegue de CloudKit][cloudkit-production-schema]
+
+[cloudkit-production-schema]: https://developer.apple.com/documentation/cloudkit/deploying-an-icloud-container-s-schema
+
 ### Repetir la consulta de solo lectura
 
 Si la app temporal **Prueba CloudKit** sigue instalada en el iPhone, ciérrala
@@ -448,8 +471,17 @@ local de iCloud, la app solicita comprobar el acceso con internet.
 
 ### Cambiar la foto y el nombre de una alcancía
 
-En ambos roles, abre el avatar de Inicio y toca **Mi perfil > Elegir de la
-fototeca**. iOS entrega la imagen elegida. Una copia reducida queda en ese
+En Debug, el administrador cambia el nombre de una alcancía desde
+**Mi perfil > Administrar familia > Miembros y alcancías**. Al abrir
+un miembro, el nombre de su alcancía aparece antes de **Cotitular**.
+Las propias del administrador y las compartidas están en la misma lista.
+Los datos del saludo, género y fecha de nacimiento se editan en la
+parte superior de **Mi perfil**.
+
+
+Desde Inicio, abre **Mi perfil** con el icono de tres rayas si eres
+administrador o con tu avatar si eres miembro. Toca la foto para elegir
+otra imagen de la fototeca. iOS entrega la imagen elegida. Una copia reducida queda en ese
 iPhone, por cuenta, familia y rol. Inicio y Mi perfil muestran la nueva
 foto. Si cancelas o falla la carga, conservas la foto anterior.
 
@@ -1087,7 +1119,7 @@ Consultar [la política de guardado en CloudKit][cloudkit-save-policy].
 
 1. Ejecuta **Debug** con el contenedor y la firma de desarrollo descritos
    arriba. `Alcancia/Alcancia.entitlements` incluye `aps-environment` y
-   `Configuracion/CloudKitDebug.plist` declara `remote-notification` en
+   `Configuracion/CloudKit.plist` declara `remote-notification` en
    `UIBackgroundModes`. La app se registra con APNs al arrancar.
 2. Con iCloud disponible, `FamilyBackgroundUpdates` comprueba y registra
    suscripciones `CKDatabaseSubscription` separadas para la base privada y
@@ -1187,14 +1219,40 @@ La recuperación de una familia ya usada conserva el recorrido normal.
    elimina los obsoletos.
 
 
+### Comprobar un depósito de administrador en Release
+
+Desde **Inicio > Poner dinero**, elige una alcancía autorizada. Anota
+su saldo, guarda un depósito ficticio y comprueba el aviso al regresar.
+Si el concepto es **Mesada semanal** y la fecha coincide con su día
+configurado, el formulario sugiere el importe hasta que se edite a mano.
+**Pendiente de sincronizar** indica que se guardó en el iPhone.
+**Depósito guardado** aparece cuando el historial de iCloud confirma ese
+mismo movimiento. Abre **Ver todos los movimientos** y filtra por la
+alcancía y por depósitos. Comprueba que el saldo aumente por ese importe
+y que el movimiento aparezca una sola vez. Esta prueba pasó en un
+iPhone 15 Pro Max con Release y CloudKit Development el 12 de diciembre
+de 2026.
+
+### Filtros y sincronización desde las pestañas
+
+En el administrador, **Metas** abre con el filtro **Todas**. Al crear
+una meta desde esa lista, elige su alcancía en el formulario. En
+**Alcancías**, el selector **Tipo de alcancía** ofrece **Todas**,
+**De miembros** y **Compartidas**. Tu alcancía sigue visible por encima
+del selector.
+
+Toca una pestaña para volver a su pantalla principal. Desliza hacia
+abajo desde **Inicio**, **Alcancías** o **Metas**, según las pestañas
+disponibles en tu rol, para consultar y enviar cambios pendientes.
+
 ### Configurar avisos nativos
 
 En **Mi perfil > Configurar notificaciones**, el administrador guarda los
 interruptores de ambos roles en el campo `notificationPreferences` del
 registro privado de la familia. En instalaciones anteriores, los avisos
-siguen activos hasta que se cambien. El miembro consulta su sección
-después de sincronizar. **Abrir Configuración de iOS** abre el permiso
-del dispositivo. Para comprobar el cambio, apaga un aviso, sincroniza el
+siguen activos hasta que se cambien. El miembro recibe la configuración
+familiar al sincronizar y en su perfil solo ve **Abrir Configuración de
+iOS**, que abre el permiso del dispositivo. Para comprobar el cambio, apaga un aviso, sincroniza el
 iPhone destinatario y genera un evento nuevo. Al volver a activarlo, prueba
 con otro evento nuevo.
 

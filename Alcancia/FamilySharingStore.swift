@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEBUG || FAMILY_ICLOUD
   import CloudKit
   import CryptoKit
   import Foundation
@@ -110,6 +110,10 @@
     private(set) var accountLedgerKey: String?
     private var refreshNeeded = false
     private var accountRevision = 0
+    @ObservationIgnored private var preparedMemberExit: (
+      family: Membership, accountKey: String, deadline: ContinuousClock.Instant
+    )?
+    @ObservationIgnored private var memberExitRevision = 0
     private var diagnosticStep = ""
     private var registeringSubscriptions = false
     private var subscriptionsReady = false
@@ -129,6 +133,9 @@
     }
 
     func receive(_ metadata: CKShare.Metadata) {
+      #if !DEBUG
+        guard Self.isFamilyZone(metadata.share.recordID.zoneID) else { return }
+      #endif
       guard invitation?.metadata.share.recordID != metadata.share.recordID else { return }
       confirmedInvitation = nil
       memberExpensePending = false
@@ -205,6 +212,8 @@
 
     func refreshFromRemoteNotification(containerID: String) async -> UIBackgroundFetchResult {
       guard containerID == container.containerIdentifier else { return .noData }
+      memberExitRevision += 1
+      preparedMemberExit = nil
       guard !isBusy else {
         remoteRefreshNeeded = true
         return .noData
@@ -280,6 +289,25 @@
           name: name.flatMap { $0.isEmpty ? nil : $0 }
             ?? "Miembro \(index + 1)")
       }
+    }
+
+    func prepareMemberExit(for family: Membership) async {
+      memberExitRevision += 1
+      let revision = memberExitRevision
+      preparedMemberExit = nil
+      guard !family.isOwner, let account = accountLedgerKey,
+        case .allowed? = try? await memberExitPolicy(for: family),
+        !Task.isCancelled, accountLedgerKey == account, memberExitRevision == revision
+      else { return }
+      preparedMemberExit = (family, account, .now.advanced(by: .seconds(10)))
+    }
+
+    func consumePreparedMemberExit(for family: Membership, accountKey: String?) -> Bool {
+      defer { preparedMemberExit = nil }
+      guard let check = preparedMemberExit, let accountKey, accountLedgerKey == accountKey,
+        check.accountKey == accountKey, check.family == family, ContinuousClock.now < check.deadline
+      else { return false }
+      return true
     }
 
     func memberExitPolicy(for family: Membership) async throws -> MemberExitPolicy {
@@ -1039,6 +1067,8 @@
 
     func invalidateAccount() {
       accountRevision += 1
+      memberExitRevision += 1
+      preparedMemberExit = nil
       ledgerAccessNeedsCheck = false
       accountLedgerKey = nil
       notificationSettings.removeAll()

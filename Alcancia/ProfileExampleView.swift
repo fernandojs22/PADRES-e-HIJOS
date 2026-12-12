@@ -5,6 +5,7 @@ struct ProfileExampleView: View {
   let onExit: () -> Void
   let familyManagement: (() -> AnyView)?
   let sessionSettings: (() -> AnyView)?
+  let profileDetails: (() -> AnyView)?
   @Environment(\.profilePhotoStorageKey) private var profilePhotoStorageKey
   @Environment(\.dismiss) private var dismiss
   @State private var name: String
@@ -14,12 +15,14 @@ struct ProfileExampleView: View {
 
   init(
     role: AppRole, familyManagement: (() -> AnyView)? = nil,
-    sessionSettings: (() -> AnyView)? = nil, onExit: @escaping () -> Void
+    sessionSettings: (() -> AnyView)? = nil, profileDetails: (() -> AnyView)? = nil,
+    onExit: @escaping () -> Void
   ) {
     self.role = role
     self.onExit = onExit
     self.familyManagement = familyManagement
     self.sessionSettings = sessionSettings
+    self.profileDetails = profileDetails
     _name = State(initialValue: role == .administrator ? "Fernando" : "Xavier")
   }
 
@@ -48,6 +51,7 @@ struct ProfileExampleView: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
       }
+      if let profileDetails { profileDetails() }
       if let familyManagement {
         Section {
           NavigationLink {
@@ -55,6 +59,11 @@ struct ProfileExampleView: View {
           } label: {
             Label("Administrar familia", systemImage: "person.2")
           }
+        }
+      }
+      if let sessionSettings { sessionSettings() }
+      if familyManagement != nil && role == .member {
+        Section {
           Button(
             "Cerrar sesión", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive
           ) {
@@ -64,7 +73,6 @@ struct ProfileExampleView: View {
           Text("Vuelve a comprobar el acceso para elegir una familia.")
         }
       }
-      if let sessionSettings { sessionSettings() }
       if familyManagement == nil {
         exampleProfile
       }

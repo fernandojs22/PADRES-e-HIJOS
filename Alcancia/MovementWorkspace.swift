@@ -22,7 +22,8 @@ struct MovementWorkspace {
     var catalogBankName: String?
     var currency: String?
     var portrait: Data? = nil
-    var isOwnerBank = false
+    var localProfileAsset: String? = nil
+    var bankSymbol: String? = nil
 
     var bankID: String { catalogBankID ?? bank.name }
     var bankName: String { catalogBankName ?? bank.name }
@@ -104,5 +105,6 @@ extension EnvironmentValues {
 struct MovementBankDestination: Identifiable {
   let id: String
   let name: String
+  var weeklyAllowance: FamilyBank.WeeklyAllowance? = nil
   let save: (UUID, String, String, Date) async throws -> Void
 }

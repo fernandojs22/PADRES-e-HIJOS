@@ -71,30 +71,47 @@ struct HomeView: View {
   var administratorName: String?
   var refresh: (() async -> Void)?
   @State private var selectedTab: Destination = .home
+  @State private var navigationID = UUID()
+
+  private func openTab(_ destination: Destination) {
+    navigationID = UUID()
+    selectedTab = destination
+  }
 
   var body: some View {
-    TabView(selection: $selectedTab) {
-      NavigationStack {
+    TabView(selection: Binding(get: { selectedTab }, set: openTab)) {
+      tabRoot {
         DashboardView(
           role: role, onExit: onExit, profile: profile, bankCards: bankCards,
           bankActions: bankActions, administratorName: administratorName, refresh: refresh)
       }
       .tabItem { Label("Inicio", systemImage: "house") }
       .tag(Destination.home)
+
       if role == .administrator {
-        NavigationStack {
+        tabRoot {
           if let bankCatalog { bankCatalog() }
           else { PiggyBankListView(showsInvitationExamples: profile == nil) }
         }
-          .tabItem { Label("Alcancías", systemImage: "star") }
-          .tag(Destination.piggyBanks)
+        .tabItem { Label("Alcancías", systemImage: "star") }
+        .tag(Destination.piggyBanks)
       }
-      NavigationStack { SavingsGoalsView(administrator: role == .administrator) }
-        .tabItem { Label("Metas", systemImage: "target") }
-        .tag(Destination.goals)
+
+      tabRoot {
+        SavingsGoalsView(administrator: role == .administrator, refresh: refresh)
+      }
+      .tabItem { Label("Metas", systemImage: "target") }
+      .tag(Destination.goals)
     }
-    .environment(\.returnToRoleHome, { selectedTab = .home })
+    .environment(\.returnToRoleHome, { openTab(.home) })
     .tint(Palette.ink)
+  }
+
+  private func tabRoot<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+    ZStack {
+      NavigationStack(root: content)
+        .id(navigationID)
+    }
   }
 }
 
@@ -228,6 +245,7 @@ private struct DashboardView: View {
   @Environment(\.profilePhotoStorageKey) private var profilePhotoStorageKey
   @Environment(\.savingsGoalWorkspace) private var goalWorkspace
   @Environment(\.movementWorkspace) private var workspace
+  @Environment(\.depositReceiptBanner) private var depositReceiptBanner
   let role: AppRole
   let onExit: () -> Void
   let profile: (() -> AnyView)?
@@ -275,7 +293,12 @@ private struct DashboardView: View {
               .font(.subheadline.weight(.semibold))
           }
         }
-        if role == .administrator { administratorContent } else { memberContent }
+        if role == .administrator {
+          if let depositReceiptBanner { depositReceiptBanner(nil) }
+          administratorContent
+        } else {
+          memberContent
+        }
       }
       .frame(maxWidth: 600, alignment: .leading)
       .padding(20)
@@ -301,20 +324,13 @@ private struct DashboardView: View {
         NavigationLink {
           profileDestination
         } label: {
-          Group {
-            if let profilePhotoStorageKey {
-              ProfileAvatar(storageKey: profilePhotoStorageKey, defaultAsset: "Avatar")
-                .frame(width: 56, height: 56)
-                .background(Color.purple.opacity(0.13), in: Circle())
-                .clipShape(Circle())
-            } else {
-              AdministratorAvatarView()
-            }
-          }
-          .accessibilityHidden(true)
+          Image(systemName: "line.3.horizontal")
+            .font(.title2.weight(.semibold))
+            .frame(width: 56, height: 56)
+            .background(Color.purple.opacity(0.13), in: Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Abrir perfil de Fernando")
+        .accessibilityLabel("Abrir Mi perfil")
       }
       SectionTitle(title: "Tus alcancías")
       if let bankCards { bankCards() }
@@ -439,8 +455,8 @@ private struct DashboardView: View {
         } label: {
           MovementActionLabel.expense
         }
-        SectionTitle(title: "Mi meta")
         if let goal = featuredGoal {
+          SectionTitle(title: "Mi meta")
           NavigationLink {
             GoalDetailExampleView(goal: goal)
           } label: {
@@ -448,15 +464,8 @@ private struct DashboardView: View {
           }
           .buttonStyle(.plain)
           .accessibilityHint("Abre el detalle de esta meta")
-        } else {
-          NavigationLink {
-            CreateGoalExampleView()
-          } label: {
-            Label("Crear mi meta", systemImage: "plus.circle").cardStyle()
-          }
-          .buttonStyle(.plain)
+          Text("Las metas no reservan dinero.").font(.footnote).foregroundStyle(.secondary)
         }
-        Text("Las metas no reservan dinero.").font(.footnote).foregroundStyle(.secondary)
         if workspace == nil {
           SectionTitle(title: "Otras alcancías")
           SharedPiggyBankExampleLink(administrator: false)
@@ -464,22 +473,14 @@ private struct DashboardView: View {
       }
       if let bankCards { bankCards() }
       if let bankActions { bankActions() }
-      if workspace?.personalBankAvailable == false {
+      if workspace?.personalBankAvailable == false, let goal = featuredGoal {
         SectionTitle(title: "Mi meta")
-        if let goal = featuredGoal {
-          NavigationLink {
-            GoalDetailExampleView(goal: goal)
-          } label: {
-            SavingsGoalSummary(goal: goal).cardStyle()
-          }
-          .buttonStyle(.plain)
-        } else if goalWorkspace?.personalBankID != nil {
-          NavigationLink {
-            CreateGoalExampleView()
-          } label: {
-            Label("Crear mi meta", systemImage: "plus.circle").cardStyle()
-          }
+        NavigationLink {
+          GoalDetailExampleView(goal: goal)
+        } label: {
+          SavingsGoalSummary(goal: goal).cardStyle()
         }
+        .buttonStyle(.plain)
       }
       SectionTitle(title: "Movimientos recientes")
       if let workspace {

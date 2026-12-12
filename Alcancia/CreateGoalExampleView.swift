@@ -4,6 +4,7 @@ struct CreateGoalExampleView: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.savingsGoalWorkspace) private var workspace
   @State private var draftID = UUID()
+  @State private var selectedBankID: String?
   @State private var goalName: String
   @State private var targetAmount: String
   @State private var hasTargetDate: Bool
@@ -19,16 +20,19 @@ struct CreateGoalExampleView: View {
   let piggyBankName: String?
   let bankID: String?
   let editing: SavingsGoal?
+  let allowsBankSelection: Bool
   let onExampleEdit: ((SavingsGoalDraft) -> Void)?
   let onDelete: (() -> Void)?
 
   init(
     piggyBankName: String? = nil, bankID: String? = nil, editing: SavingsGoal? = nil,
+    allowsBankSelection: Bool = false,
     onDelete: (() -> Void)? = nil, onExampleEdit: ((SavingsGoalDraft) -> Void)? = nil
   ) {
     self.piggyBankName = piggyBankName
     self.bankID = bankID
     self.editing = editing
+    self.allowsBankSelection = allowsBankSelection
     self.onDelete = onDelete
     self.onExampleEdit = onExampleEdit
     _goalName = State(initialValue: editing?.name ?? "")
@@ -51,9 +55,16 @@ struct CreateGoalExampleView: View {
     return min(today, editing?.targetDate ?? today)
   }
 
+  private var destinationID: String? {
+    if allowsBankSelection, let workspace {
+      return workspace.availableBanks().first { $0.id == selectedBankID }?.id
+    }
+    return editing?.bankID ?? bankID ?? piggyBankName ?? workspace?.personalBankID
+  }
+
   private var suggestedDate: Date? {
     guard let workspace, editing == nil || workspace.administrator,
-      let destination = editing?.bankID ?? bankID ?? piggyBankName ?? workspace.personalBankID,
+      let destination = destinationID,
       let weekly = workspace.weeklyAllowance(destination), weekly > 0,
       let balance = workspace.balance(destination),
       let units = Int(targetAmount), (1...(SavingsGoalDraft.maximumTarget / 100)).contains(units)
@@ -81,7 +92,16 @@ struct CreateGoalExampleView: View {
             .accessibilityHidden(true)
         }
       }
-      if let bankName = editing?.bankName ?? piggyBankName {
+      if allowsBankSelection, let workspace {
+        Section("Alcancía") {
+          Picker("Alcancía", selection: $selectedBankID) {
+            Text("Elige una alcancía").tag(nil as String?)
+            ForEach(workspace.availableBanks()) { bank in
+              Text(bank.name).tag(bank.id)
+            }
+          }
+        }
+      } else if let bankName = editing?.bankName ?? piggyBankName {
         Section("Alcancía") { LabeledContent("Alcancía", value: bankName) }
       }
       Section {
@@ -128,7 +148,8 @@ struct CreateGoalExampleView: View {
         }
         .buttonStyle(PrimaryActionButtonStyle())
         .listRowBackground(Color.clear)
-        .disabled(draft == nil || saving || showingSummary)
+        .disabled(draft == nil || saving || showingSummary
+                  || (allowsBankSelection && workspace != nil && destinationID == nil))
         Text(workspace == nil ? "Demostración: los cambios serán temporales."
           : "Al completar tu meta, registraremos su importe como un gasto.")
           .font(.footnote)
@@ -213,7 +234,7 @@ struct CreateGoalExampleView: View {
         if let editing {
           confirmed = try await workspace.update(editing.id, draft)
         } else {
-          guard let destination = bankID ?? piggyBankName ?? workspace.personalBankID else {
+          guard let destination = destinationID else {
             throw CocoaError(.validationMissingMandatoryProperty)
           }
           confirmed = try await workspace.create(draftID, destination, draft)

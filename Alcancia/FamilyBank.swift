@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEBUG || FAMILY_ICLOUD
   import Foundation
 
   struct FamilyBank: Codable, Identifiable, Equatable {

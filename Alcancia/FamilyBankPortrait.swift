@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEBUG || FAMILY_ICLOUD
   import ImageIO
   import SwiftUI
   import UIKit

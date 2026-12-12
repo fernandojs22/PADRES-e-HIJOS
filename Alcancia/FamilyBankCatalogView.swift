@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEBUG || FAMILY_ICLOUD
   import CloudKit
   import Observation
   import SwiftUI
@@ -32,6 +32,22 @@
       }
       return visible
     }
+    var administratorBanks: [FamilyBank] {
+      let visible = snapshot
+      return visible.banks.sorted { first, second in
+        let firstOrder = bankOrder(first, ownerBankID: visible.ownerBankID)
+        let secondOrder = bankOrder(second, ownerBankID: visible.ownerBankID)
+        if firstOrder != secondOrder { return firstOrder < secondOrder }
+        let order = first.displayName.localizedStandardCompare(second.displayName)
+        return order == .orderedSame ? first.id < second.id : order == .orderedAscending
+      }
+    }
+
+    private func bankOrder(_ bank: FamilyBank, ownerBankID: String?) -> Int {
+      if bank.id == ownerBankID { return 0 }
+      return bank.personalOwner == nil ? 2 : 1
+    }
+
     private(set) var busy = false
     private var refreshTask: Task<Void, Never>?
     private var removingMember = false
@@ -389,11 +405,27 @@
   }
 
   struct FamilyBankCatalogView: View {
+    private enum BankFilter: String, CaseIterable {
+      case all = "Todas"
+      case members = "De miembros"
+      case shared = "Compartidas"
+
+      func includes(_ bank: FamilyBank) -> Bool {
+        switch self {
+        case .all: return true
+        case .members: return bank.personalOwner != nil
+        case .shared: return bank.personalOwner == nil
+        }
+      }
+    }
+
     let catalog: FamilyBankCatalog
     let state: FamilyBankCatalogState
     let isActive: () -> Bool
     let canWrite: () -> Bool
     var legacyDestination: (() -> AnyView)?
+    var manualRefresh: (() async -> Void)?
+    @State private var filter: BankFilter = .all
     @State private var creating = false
     @State private var inviting = false
 
@@ -404,19 +436,34 @@
           Text("Aquí puedes ver las alcancías de tu familia y cuánto tienen disponible.")
             .font(.subheadline).foregroundStyle(.secondary)
           if isActive() {
-            if let legacyDestination {
+            let banks = state.administratorBanks
+            let ownerID = state.snapshot.ownerBankID
+            if let personal = banks.first(where: { $0.id == ownerID }) {
+              bankLink(personal)
+            }
+            HStack {
+              Text("Tipo de alcancía").font(.headline)
+              Spacer()
+              Picker("Tipo de alcancía", selection: $filter) {
+                ForEach(BankFilter.allCases, id: \.self) { option in
+                  Text(option.rawValue).tag(option)
+                }
+              }
+              .labelsHidden()
+            }
+            .padding(16)
+            .background(.white, in: RoundedRectangle(cornerRadius: 18))
+            if filter != .shared, let legacyDestination {
               NavigationLink("Alcancía vinculada anteriormente", destination: legacyDestination)
             }
-            ForEach(state.snapshot.banks) { bank in
-              NavigationLink {
-                FamilyBankDetail(
-                  bankID: bank.id, catalog: catalog, state: state, isActive: isActive, canWrite: canWrite,
-                  refresh: refresh)
-              } label: {
-                FamilyBankVisualCard(
-                  bank: bank, photo: state.snapshot.memberPhotos?[bank.id] ?? state.snapshot.sharedPhotos?[bank.id],
-                  isOwnerBank: state.snapshot.ownerBankID == bank.id)
-              }
+            let filtered = banks.filter { $0.id != ownerID && filter.includes($0) }
+            ForEach(filtered) { bank in
+              bankLink(bank)
+            }
+            if filter != .all && filtered.isEmpty && (filter == .shared || legacyDestination == nil) {
+              Text(filter == .shared ? "Todavía no hay alcancías compartidas."
+                : "Todavía no hay alcancías de miembros.")
+                .foregroundStyle(.secondary)
             }
             if state.snapshot.banks.isEmpty, legacyDestination == nil, !state.busy {
               Text("Todavía no hay alcancías disponibles.").foregroundStyle(.secondary)
@@ -448,7 +495,10 @@
       .navigationBarTitleDisplayMode(.inline)
       .navigationTitle("Alcancías")
       .task { await refresh() }
-      .refreshable { await refresh() }
+      .refreshable {
+        if let manualRefresh { await manualRefresh() }
+        else { await refresh() }
+      }
       .sheet(isPresented: $creating) {
         NavigationStack {
           FamilyBankCreation(state: state, canWrite: canWrite, refresh: refresh)
@@ -460,6 +510,18 @@
         }
       }
 
+    }
+
+    private func bankLink(_ bank: FamilyBank) -> some View {
+      NavigationLink {
+        FamilyBankDetail(
+          bankID: bank.id, catalog: catalog, state: state, isActive: isActive, canWrite: canWrite,
+          refresh: refresh)
+      } label: {
+        FamilyBankVisualCard(
+          bank: bank, photo: state.snapshot.memberPhotos?[bank.id] ?? state.snapshot.sharedPhotos?[bank.id],
+          isOwnerBank: state.snapshot.ownerBankID == bank.id)
+      }
     }
 
     private func refresh() async {
@@ -503,7 +565,9 @@
       let ordered = catalog.family.isOwner ? banks
         : banks.filter { $0.personalOwner != nil } + banks.filter { $0.personalOwner == nil }
       var result = ordered.map { bank in
-        MovementBankDestination(id: bank.id, name: bank.displayName) { id, units, concept, date in
+        MovementBankDestination(
+          id: bank.id, name: bank.displayName, weeklyAllowance: bank.weeklyAllowance
+        ) { id, units, concept, date in
           guard catalog.family.isOwner || state.snapshot.contributionGrant != nil else {
             throw FamilyBank.Failure.invalidAccess
           }
@@ -544,7 +608,7 @@
           Label("Cambios pendientes de sincronizar: \(state.pending.count)", systemImage: "clock")
             .font(.footnote).foregroundStyle(.secondary)
         }
-        let ordered = catalog.family.isOwner ? banks
+        let ordered = catalog.family.isOwner ? state.administratorBanks
           : banks.filter { $0.personalOwner != nil } + banks.filter { $0.personalOwner == nil }
         if ordered.count == 1, let bank = ordered.first {
           bankLink(bank)
@@ -695,6 +759,7 @@
 
   private struct FamilyBankDetail: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.depositReceiptBanner) private var depositReceiptBanner
     @Environment(\.returnToRoleHome) private var returnToRoleHome
     @State private var editingPhoto = false
     @State private var photoSaved = false
@@ -726,6 +791,7 @@
 
     private func detail(for bank: FamilyBank) -> some View {
       Form {
+        if let depositReceiptBanner { depositReceiptBanner(bank.id) }
         Section {
           HStack {
             VStack(alignment: .leading, spacing: 5) {
@@ -763,7 +829,9 @@
           Section("Acciones") {
             if canDeposit {
               NavigationLink {
-                AddMoneyView(bankName: bank.displayName) { id, units, concept, date in
+                AddMoneyView(
+                  bankName: bank.displayName, bankID: bank.id, weeklyAllowance: bank.weeklyAllowance
+                ) { id, units, concept, date in
                   try await record(id, units: units, concept: concept, date: date, in: bank)
                 }
               } label: {

@@ -1,16 +1,46 @@
 import SwiftUI
 
+struct DepositReceipt: Identifiable {
+  let id: UUID
+  let bankName: String
+  let bankID: String?
+}
+
+private struct DepositReceiptHandlerKey: EnvironmentKey {
+  static let defaultValue: ((DepositReceipt) -> Void)? = nil
+}
+
+private struct DepositReceiptBannerKey: EnvironmentKey {
+  static let defaultValue: ((String?) -> AnyView)? = nil
+}
+
+extension EnvironmentValues {
+  var depositReceiptHandler: ((DepositReceipt) -> Void)? {
+    get { self[DepositReceiptHandlerKey.self] }
+    set { self[DepositReceiptHandlerKey.self] = newValue }
+  }
+
+  var depositReceiptBanner: ((String?) -> AnyView)? {
+    get { self[DepositReceiptBannerKey.self] }
+    set { self[DepositReceiptBannerKey.self] = newValue }
+  }
+}
+
 struct AddMoneyView: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.movementWorkspace) private var workspace
+  @Environment(\.depositReceiptHandler) private var showReceipt
   private let destinations: [MovementBankDestination]
   private let bankName: String?
+  private let bankID: String?
+  private let weeklyAllowance: FamilyBank.WeeklyAllowance?
   private let submit: ((UUID, String, String, Date) async throws -> Void)?
   @State private var saving = false
   @State private var selectedMember: String
 
   private var isDemo: Bool { workspace == nil && submit == nil && destinations.isEmpty }
   @State private var amount = ""
+  @State private var amountWasEdited = false
   @State private var concept = DepositConcepts.weekly
   @State private var date = Date()
   @State private var showingDetails = false
@@ -18,14 +48,25 @@ struct AddMoneyView: View {
   @State private var saveError: String?
 
   init(
-    initialPiggyBank: String = "Xavier", bankName: String? = nil,
-    destinations: [MovementBankDestination] = [],
+    initialPiggyBank: String = "Xavier", bankName: String? = nil, bankID: String? = nil,
+    destinations: [MovementBankDestination] = [], weeklyAllowance: FamilyBank.WeeklyAllowance? = nil,
     submit: ((UUID, String, String, Date) async throws -> Void)? = nil
   ) {
     self.bankName = bankName
+    self.bankID = bankID
+    self.weeklyAllowance = weeklyAllowance
     self.destinations = destinations
     self.submit = submit
     _selectedMember = State(initialValue: destinations.first?.id ?? initialPiggyBank)
+  }
+
+  private var suggestedAmount: String {
+    let allowance = destinations.first { $0.id == selectedMember }?.weeklyAllowance ?? weeklyAllowance
+    guard concept == DepositConcepts.weekly, let allowance, allowance.isValid,
+      allowance.amount.isMultiple(of: 100),
+      Calendar.current.component(.weekday, from: date) == allowance.weekday
+    else { return "" }
+    return String(allowance.amount / 100)
   }
 
   var body: some View {
@@ -72,11 +113,13 @@ struct AddMoneyView: View {
           .accessibilityValue(
             selectedMember == "Vacaciones" ? "Vacaciones, compartida" : selectedMember)
         }
-        TextField("Importe en unidades enteras", text: $amount)
+        TextField("Importe en unidades enteras", text: Binding(
+          get: { amount },
+          set: {
+            amountWasEdited = true
+            amount = String($0.filter { ("0"..."9").contains($0) })
+          }))
           .keyboardType(.numberPad)
-          .onChange(of: amount) { _, newValue in
-            amount = String(newValue.filter { ("0"..."9").contains($0) })
-          }
         DepositConceptPicker(selection: $concept)
         DatePicker("Fecha", selection: $date, displayedComponents: .date)
       }
@@ -99,6 +142,9 @@ struct AddMoneyView: View {
             .foregroundStyle(.secondary)
         }
       }
+    }
+    .onChange(of: suggestedAmount, initial: true) { _, suggestion in
+      if !amountWasEdited { amount = suggestion }
     }
     .scrollContentBackground(.hidden)
     .background(Color(red: 0.99, green: 0.97, blue: 0.95))
@@ -133,6 +179,10 @@ struct AddMoneyView: View {
       if isDemo {
         showingDetails = true
       } else {
+        let destination = destinations.first { $0.id == selectedMember }
+        showReceipt?(.init(
+          id: requestID, bankName: destination?.name ?? bankName ?? selectedMember,
+          bankID: destination?.id ?? bankID))
         dismiss()
       }
     } catch {

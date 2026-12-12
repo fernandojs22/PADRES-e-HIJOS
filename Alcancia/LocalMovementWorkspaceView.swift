@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEBUG || FAMILY_ICLOUD
   import CloudKit
   import Foundation
   import SwiftData
@@ -7,7 +7,6 @@
   struct LocalMovementWorkspaceView: View {
     let role: AppRole
     let onExit: () -> Void
-    let profile: (@escaping () -> AnyView) -> AnyView
     let familyStore: Result<ModelContainer, Error>
     let family: FamilySharingStore.Membership
     let store: FamilySharingStore
@@ -20,7 +19,7 @@
       switch familyStore {
       case .success(let container):
         LocalMovementWorkspaceContent(
-          role: role, onExit: onExit, profile: profile, family: family, store: store, accountKey: accountKey,
+          role: role, onExit: onExit, family: family, store: store, accountKey: accountKey,
           canAccess: canAccess, canDisplay: canDisplay, isSelected: isSelected)
           .modelContainer(container)
       case .failure:
@@ -51,12 +50,15 @@
     @State private var allowanceRemindersActive = false
     @State private var lastPortraitUpload: (selectedAt: Double, photo: Data, uploadedAt: Date)?
     @State private var remoteObserverID = UUID()
-    @State private var confirmingReset = false
-    @State private var resetMessage = ""
-    @State private var showingResetResult = false
+    @State private var depositReceipt: DepositReceipt?
+    @State private var confirmingAdministratorExit = false
+    #if DEBUG
+      @State private var confirmingReset = false
+      @State private var resetMessage = ""
+      @State private var showingResetResult = false
+    #endif
     let role: AppRole
     let onExit: () -> Void
-    let profile: (@escaping () -> AnyView) -> AnyView
     let family: FamilySharingStore.Membership
     let store: FamilySharingStore
     let accountKey: String?
@@ -198,7 +200,7 @@
 
     var body: some View {
       HomeView(
-        role: role, onExit: onExit, profile: { profile(sessionSettings) },
+        role: role, onExit: onExit, profile: { profileView() },
         bankCatalog: bankCatalogDestination,
         bankCards: {
           AnyView(FamilyBankHomeCards(
@@ -220,6 +222,8 @@
             }
           }
         }
+        .environment(\.depositReceiptHandler, family.isOwner ? { depositReceipt = $0 } : nil)
+        .environment(\.depositReceiptBanner, depositBanner)
         .environment(\.depositConceptsKey, depositConceptsKey)
         .environment(\.movementWorkspace, workspace)
         .environment(\.savingsGoalWorkspace, goalWorkspace)
@@ -280,6 +284,49 @@
         }
     }
 
+    private var depositBanner: ((String?) -> AnyView)? {
+      guard family.isOwner, let depositReceipt, canDisplay() else { return nil }
+      let banner = AnyView(depositConfirmation(depositReceipt))
+      return { bankID in
+        bankID == nil || bankID == depositReceipt.bankID ? banner : AnyView(EmptyView())
+      }
+    }
+
+    private func depositConfirmation(_ receipt: DepositReceipt) -> some View {
+      let banks = bankCatalogState.confirmedSnapshot.banks
+      let confirmed = sync.publishedMovementIDs.contains(receipt.id)
+        || banks.contains { bank in bank.movements.contains { $0.id == receipt.id } }
+      let rejected = banks.contains { $0.rejectedRequests?.contains(receipt.id) == true }
+      let title = rejected ? "Depósito pendiente de revisión"
+        : (confirmed ? "Depósito guardado" : "Pendiente de sincronizar")
+      let symbol = rejected ? "exclamationmark.circle"
+        : (confirmed ? "checkmark.circle.fill" : "clock")
+      return HStack(spacing: 12) {
+        Image(systemName: symbol)
+          .foregroundStyle(confirmed ? .green : .orange)
+          .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 3) {
+          Text(title).font(.headline)
+          Text(confirmed || rejected ? receipt.bankName : "Guardado en este iPhone · \(receipt.bankName)")
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+        }
+        Spacer()
+        Button("Cerrar aviso", systemImage: "xmark") { depositReceipt = nil }
+          .labelStyle(.iconOnly)
+          .padding(8)
+      }
+      .padding(12)
+      .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
+      .id(receipt.id)
+      .task(id: confirmed) {
+        guard confirmed else { return }
+        try? await Task.sleep(for: .seconds(8))
+        guard !Task.isCancelled, depositReceipt?.id == receipt.id else { return }
+        depositReceipt = nil
+      }
+    }
+
     private var bankCatalog: FamilyBankCatalog {
       FamilyBankCatalog(store: store, family: family, expectedAccountKey: accountKey)
     }
@@ -293,7 +340,8 @@
               member: .xavier,
               cotitularDeposit: !family.isOwner && bankCatalogState.snapshot.contributionGrant != nil
                 ? submitLegacyContribution : nil))
-          } : nil))
+          } : nil,
+        manualRefresh: { await synchronize(manual: true) }))
     }
 
     private func submitLegacyContribution(
@@ -326,18 +374,53 @@
       return "depositConcepts.\(accountKey).\(family.familyID.uuidString)"
     }
 
-    private func sessionSettings() -> AnyView {
+    private func profileView() -> AnyView {
+      AnyView(ProfileExampleView(
+        role: role,
+        familyManagement: {
+          AnyView(FamilyProfileView(store: store, membership: family, onExit: onExit) {
+            AnyView(FamilyMemberCodesView(
+              store: store, family: family, catalog: bankCatalog, state: bankCatalogState,
+              canEdit: canQueueCatalogChanges, isActive: canDisplay))
+          })
+        },
+        sessionSettings: sessionSettings,
+        profileDetails: profileDetails,
+        onExit: onExit)
+        .task(id: scenePhase) {
+          guard scenePhase == .active, !family.isOwner else { return }
+          await store.prepareMemberExit(for: family)
+        })
+    }
+
+    private func profileDetails() -> AnyView {
       AnyView(Group {
-        Section(family.isOwner ? "Alcancías" : "Mi alcancía") {
-          NavigationLink {
-            FamilyBankNamesView(
-              catalog: bankCatalog, state: bankCatalogState,
-              canEdit: canQueueCatalogChanges, isActive: canDisplay)
-          } label: {
-            Label(family.isOwner ? "Nombres de alcancías" : "Cambiar nombre de mi alcancía",
-                  systemImage: "tag")
+        if let accountKey {
+          Section("Datos de mi perfil") {
+            if !family.isOwner {
+              NavigationLink {
+                FamilyBankNamesView(
+                  catalog: bankCatalog, state: bankCatalogState,
+                  canEdit: canQueueCatalogChanges, isActive: canDisplay)
+              } label: {
+                Label("Cambiar nombre de mi alcancía", systemImage: "tag")
+              }
+            }
+            FamilyProfileFields(
+              key: FamilyOnboardingProfile.photoKey(account: accountKey, family: family),
+              nickname: family.isOwner ? (family.ownerNickname ?? family.ownerGivenName ?? "") : "",
+              isOwner: family.isOwner, greeting: greetingName
+            ) { name in
+              greetingName = name
+              UserDefaults.standard.set(name, forKey: "administrator.greeting.\(accountKey)")
+            }
           }
         }
+      })
+    }
+
+    private func sessionSettings() -> AnyView {
+      AnyView(Group {
         Section("Preferencias") {
           if let depositConceptsKey {
             NavigationLink {
@@ -345,18 +428,6 @@
             } label: {
               Label("Conceptos de depósito", systemImage: "list.bullet")
             }
-          }
-          if family.isOwner, let accountKey {
-            TextField("Nombre para el saludo", text: Binding(
-              get: { greetingName },
-              set: { value in
-                greetingName = String(value.prefix(40))
-                UserDefaults.standard.set(
-                  greetingName.trimmingCharacters(in: .whitespacesAndNewlines),
-                  forKey: "administrator.greeting.\(accountKey)")
-              }))
-              .textContentType(.givenName)
-              .textInputAutocapitalization(.words)
           }
           NavigationLink {
             FamilyNotificationSettingsView(store: store, family: family) {
@@ -381,41 +452,56 @@
         }
         if family.isOwner {
           Section {
-            if sync.resetting {
-              ProgressView("Borrando datos de la familia…")
-            } else {
-              Button("Borrar datos de la familia", systemImage: "trash", role: .destructive) {
-                confirmingReset = true
-              }
-              .disabled(!canAccess() || !bankCatalogState.pending.isEmpty
-                        || store.closingFamilyID == family.familyID)
+            Button("Cerrar sesión", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+              confirmingAdministratorExit = true
             }
+            .alert("¿Cerrar sesión?", isPresented: $confirmingAdministratorExit) {
+              Button("Cancelar", role: .cancel) {}
+              Button("Cerrar sesión", role: .destructive, action: onExit)
+            } message: {
+              Text("Volverás a Bienvenida. Tu cuenta de iCloud seguirá activa.")
+            }
+            #if DEBUG
+              if sync.resetting {
+                ProgressView("Borrando datos de la familia…")
+              } else {
+                Button("Borrar datos de la familia", systemImage: "trash", role: .destructive) {
+                  confirmingReset = true
+                }
+                .disabled(!canAccess() || !bankCatalogState.pending.isEmpty
+                          || store.closingFamilyID == family.familyID)
+              }
+            #endif
           } footer: {
-            Text("Reinicia los saldos, los movimientos y las metas de esta familia.")
+            #if DEBUG
+              Text("Reinicia los saldos, los movimientos y las metas de esta familia.")
+            #endif
           }
-          .alert("¿Borrar los datos de esta familia?", isPresented: $confirmingReset) {
-            Button("Cancelar", role: .cancel) {}
-            Button("Borrar datos", role: .destructive) {
-              Task {
-                bankCatalogState.clearCache()
-                resetMessage = await sync.reset(
-                  family: family, store: store, context: context, isSelected: isSelected)
-                reloadSnapshots()
-                showingResetResult = true
+          #if DEBUG
+            .alert("¿Borrar los datos de esta familia?", isPresented: $confirmingReset) {
+              Button("Cancelar", role: .cancel) {}
+              Button("Borrar datos", role: .destructive) {
+                Task {
+                  bankCatalogState.clearCache()
+                  resetMessage = await sync.reset(
+                    family: family, store: store, context: context, isSelected: isSelected)
+                  reloadSnapshots()
+                  showingResetResult = true
+                }
               }
+            } message: {
+              Text(
+                "Se borrarán los movimientos y las metas, incluso los gastos pendientes. "
+                  + "Los saldos volverán a cero cuando cada iPhone sincronice. "
+                  + "La familia y los miembros seguirán vinculados. El borrado es permanente."
+              )
             }
-          } message: {
-            Text(
-              "Se borrarán los movimientos y las metas, incluso los gastos pendientes. "
-                + "Los saldos volverán a cero cuando cada iPhone sincronice. "
-                + "La familia y los miembros seguirán vinculados. El borrado es permanente."
-            )
-          }
-          .alert("Borrado de datos", isPresented: $showingResetResult) {
-            Button("Entendido", role: .cancel) {}
-          } message: {
-            Text(resetMessage)
-          }
+            .alert("Borrado de datos", isPresented: $showingResetResult) {
+              Button("Entendido", role: .cancel) {}
+            } message: {
+              Text(resetMessage)
+            }
+          #endif
         }
       })
     }
@@ -547,7 +633,7 @@
       return MovementWorkspace.Entry(
         id: entry.id, bank: bank, kind: kind, minorUnits: entry.minorUnits, concept: entry.concept,
         date: entry.movementDate ?? entry.recordedAt, fromMember: entry.fromMember,
-        reverses: entry.reverses)
+        reverses: entry.reverses, localProfileAsset: role == .member && entry.bank == .personal ? "Xavier" : nil)
     }
 
     private func save(
@@ -579,7 +665,8 @@
 
     private func catalogHistory() -> [MovementWorkspace.Entry] {
       guard canDisplay() else { return [] }
-      return bankCatalogState.snapshot.banks.flatMap { bank in
+      let catalog = bankCatalogState.snapshot
+      return catalog.banks.flatMap { bank in
         bank.movements.reversed().map { movement in
           MovementWorkspace.Entry(
             id: movement.id, bank: bank.personalOwner == nil ? .vacaciones : .xavier,
@@ -587,8 +674,12 @@
             minorUnits: movement.amount, concept: movement.concept,
             date: movement.date ?? .distantPast, fromMember: movement.fromMember == true,
             reverses: movement.reverses, catalogBankID: bank.id, catalogBankName: bank.displayName,
-            currency: bank.currency, portrait: bankCatalogState.snapshot.memberPhotos?[bank.id],
-            isOwnerBank: bankCatalogState.snapshot.ownerBankID == bank.id)
+            currency: bank.currency,
+            portrait: bank.personalOwner == nil ? catalog.sharedPhotos?[bank.id] : catalog.memberPhotos?[bank.id],
+            localProfileAsset: family.isOwner
+              ? (catalog.ownerBankID == bank.id ? "Avatar" : nil)
+              : (bank.personalOwner == nil ? nil : "Xavier"),
+            bankSymbol: bank.symbol)
         }
       }
     }

@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEBUG || FAMILY_ICLOUD
   import SwiftUI
 
   struct FamilyLedgerSyncView: View {
@@ -20,31 +20,35 @@
           }
           if case .current(let date) = sync.phase {
             LabeledContent("Última comprobación") { Text(date, style: .time) }
-            if let count = sync.synchronizedGoalCount {
+          }
+          #if DEBUG
+            if case .current = sync.phase, let count = sync.synchronizedGoalCount {
               LabeledContent(family.isOwner ? "Metas publicadas" : "Metas recibidas") {
                 Text(count, format: .number)
               }
             }
-          }
-          if let detail = sync.detail { Text(detail).foregroundStyle(.secondary) }
-          if let count = sync.memberGoalCount {
-            LabeledContent(family.isOwner ? "Metas recibidas del miembro" : "Metas enviadas") {
-              Text(count, format: .number)
+            if let detail = sync.detail { Text(detail).foregroundStyle(.secondary) }
+            if let count = sync.memberGoalCount {
+              LabeledContent(family.isOwner ? "Metas recibidas del miembro" : "Metas enviadas") {
+                Text(count, format: .number)
+              }
             }
-          }
-          if let balance = sync.publishedBalance {
-            LabeledContent("Saldo del historial en iCloud", value: MovementWorkspace.amount(balance))
-          }
-          if let spending = sync.memberLocalSpending, spending > 0 {
-            LabeledContent("Gastos solo en este iPhone", value: MovementWorkspace.amount(spending))
-          }
+            if let balance = sync.publishedBalance {
+              LabeledContent("Saldo del historial en iCloud", value: MovementWorkspace.amount(balance))
+            }
+            if let spending = sync.memberLocalSpending, spending > 0 {
+              LabeledContent("Gastos solo en este iPhone", value: MovementWorkspace.amount(spending))
+            }
+          #endif
           Button("Comprobar ahora") { Task { await refresh() } }
             .disabled(sync.checkingManually || sync.resetting)
         }
 
-        Section("Foto de perfil") {
-          Text(family.isOwner ? (catalogState.snapshot.portraitStatus ?? "Aún no se han comprobado las fotos.") : portraitStatus)
-        }
+        #if DEBUG
+          Section("Foto de perfil") {
+            Text(family.isOwner ? (catalogState.snapshot.portraitStatus ?? "Aún no se han comprobado las fotos.") : portraitStatus)
+          }
+        #endif
         if !catalogState.pending.isEmpty {
           Section("Cambios pendientes") {
             LabeledContent("Guardados en este iPhone", value: "\(catalogState.pending.count)")

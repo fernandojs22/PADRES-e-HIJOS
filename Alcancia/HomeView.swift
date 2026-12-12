@@ -26,18 +26,19 @@ struct PrimaryActionButtonStyle: ButtonStyle {
   @Environment(\.isEnabled) private var isEnabled
 
   var color = Palette.ink
+  var labelColor = Color.white
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .primaryActionAppearance(color)
+      .primaryActionAppearance(color, labelColor: labelColor)
       .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.45)
   }
 }
 
 private extension View {
-  func primaryActionAppearance(_ color: Color) -> some View {
+  func primaryActionAppearance(_ color: Color, labelColor: Color = .white) -> some View {
     font(.headline)
-      .foregroundStyle(.white)
+      .foregroundStyle(labelColor)
       .frame(maxWidth: .infinity)
       .padding(18)
       .background(color, in: RoundedRectangle(cornerRadius: 18))
@@ -364,11 +365,13 @@ private struct DashboardView: View {
         } label: {
           MovementActionLabel.deposit
         }
+        .navigationLinkIndicatorVisibility(.hidden)
         NavigationLink {
           RegisterExpenseView().environment(\.movementWorkspace, workspace)
         } label: {
           MovementActionLabel.expense
         }
+        .navigationLinkIndicatorVisibility(.hidden)
       }
       SectionTitle(title: "Actividad reciente")
       if let workspace {
@@ -450,10 +453,13 @@ private struct DashboardView: View {
         }
         .padding(20).frame(maxWidth: .infinity, alignment: .leading)
         .background(Palette.mint, in: RoundedRectangle(cornerRadius: 24))
-        NavigationLink {
-          RegisterExpenseView(member: .xavier).environment(\.movementWorkspace, workspace)
-        } label: {
-          MovementActionLabel.expense
+        if bankActions == nil {
+          NavigationLink {
+            RegisterExpenseView(member: .xavier).environment(\.movementWorkspace, workspace)
+          } label: {
+            MovementActionLabel.expense
+          }
+          .navigationLinkIndicatorVisibility(.hidden)
         }
         if let goal = featuredGoal {
           SectionTitle(title: "Mi meta")

@@ -14,12 +14,13 @@ struct WeeklySavingsExampleView: View {
     ScrollView {
       if let goal = currentGoal {
         VStack(alignment: .leading, spacing: 20) {
-          Label("Mi ahorro cada semana", systemImage: "calendar.badge.clock")
+          Label(goal.shared ? "Ahorro familiar por semana" : "Mi ahorro cada semana",
+                systemImage: "calendar.badge.clock")
             .font(.largeTitle.bold())
             .accessibilityAddTraits(.isHeader)
           VStack(alignment: .leading, spacing: 12) {
             HStack {
-              Text("Tu meta: \(goal.name)").font(.title2.bold())
+              Text(goal.name).font(.title2.bold())
               if goal.shared { SharedPiggyBankBadge() }
             }
             Text("Objetivo: \(MovementWorkspace.amount(goal.target, currency: goal.currency))")
@@ -47,7 +48,7 @@ struct WeeklySavingsExampleView: View {
     }
     .background(Color(red: 0.99, green: 0.97, blue: 0.95).ignoresSafeArea())
     .foregroundStyle(ink)
-    .navigationTitle("Mi ahorro cada semana")
+    .navigationTitle(currentGoal?.shared == true ? "Ahorro familiar" : "Mi ahorro cada semana")
     .navigationBarTitleDisplayMode(.inline)
   }
 
@@ -68,9 +69,9 @@ struct WeeklySavingsExampleView: View {
           Text("Repartido en \(plan.weeks) semanas.")
         }
       } else if goal.targetDate == nil {
-        Text("Elige una fecha en la meta para calcular cuánto guardar cada semana.")
+        Text("El cálculo semanal estará disponible cuando la meta tenga una fecha.")
       } else {
-        Text("La fecha pasó. Si quieres seguir con esta meta, puedes elegir una nueva fecha.")
+        Text("La fecha pasó. El cálculo semanal necesita una nueva fecha.")
       }
     }
   }

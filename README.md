@@ -121,6 +121,22 @@ Para revisar la cola o reintentar, abre **Mi perfil > Sincronización >
 Comprobar ahora**. Si iCloud rechazó un cambio que puedes descartar, Inicio
 ofrece **Revisar cambios pendientes**.
 
+### Validar el recorrido del miembro
+
+Usa Release y una familia con una cuenta de administrador, un miembro
+confirmado con saldo y una alcancía compartida autorizada.
+
+1. En Inicio del miembro, comprueba el saldo. Abre **Ver mis movimientos**,
+   filtra por alcancía y abre un movimiento. El detalle permite consultar
+   sus datos. En el detalle de una compartida, el historial ya está filtrado.
+2. En **Metas**, crea y edita una meta personal. Comprueba que la
+   compartida indica su alcancía y permite consultar su progreso. Verifica
+   que completar la meta personal con saldo suficiente registra un gasto.
+3. Sin conexión, anota un gasto personal. Verifica que el saldo local
+   cambia, que el gasto aparece en el detalle del historial con un reloj
+   y que el aviso desaparece. Vuelve a conectar y confirma que, al recibir
+   el movimiento, se quita el reloj y queda una sola entrada en ambos iPhone.
+
 ### Compilar Release con iCloud
 
 Release comparte el recorrido de Bienvenida, invitaciones privadas,
@@ -1178,25 +1194,46 @@ compilar para comprobar que desapareció.
 
 Las decisiones y el alcance se encuentran en `AGENTS.md` y `security/AGENTS.md`.
 
-### Verificar cotitulares y eliminación de metas en Debug
+### Verificar Cotitular en Release
 
-1. Actualiza ambos iPhone. Como administrador, abre **Mi perfil >
-   Administrar familia > Miembros y códigos** y activa **Cotitular** en un
-   miembro confirmado. En su iPhone, comprueba la sincronización y abre
-   **Inicio > Poner dinero** para elegir su alcancía o una compartida
-   autorizada.
-2. Prueba un depósito en la propia y un depósito y un gasto en la
-   compartida. Sincroniza como administrador y después como miembro.
-   El buzón recibe la solicitud. El historial de solo lectura publica el
-   resultado confirmado, sin duplicar operaciones al reintentar.
-3. Desactiva **Cotitular** y vuelve a comprobar en ambos dispositivos.
-   Verifica que la compartida vuelva a mostrar solo acciones de consulta
-   y que el permiso de familia de iCloud siga siendo de solo lectura.
-   Comprueba que **Poner dinero** desaparece de Inicio y que el miembro
-   puede seguir anotando gastos en su propia alcancía.
-4. Desde **Metas**, elimina una meta de un miembro como administrador.
-   Comprueba en ambos iPhone que desaparezca. Si la meta estaba completada,
-   compara el historial para verificar que conserva el gasto.
+Usa dos iPhone con la misma familia y Release. Prepara una alcancía compartida
+autorizada, otra sin acceso para el miembro y saldo para probar gastos ficticios.
+
+1. Con **Cotitular** desactivado, el miembro puede gastar en su alcancía
+   y consultar la compartida autorizada. **Poner dinero** no aparece en Inicio.
+2. En el iPhone administrador, abre **Mi perfil > Administrar familia >
+   Miembros y alcancías**, selecciona al miembro y activa **Cotitular**.
+   Actualiza Inicio en el iPhone del miembro. **Poner dinero** y **Anotar
+   un gasto** listan primero su alcancía y luego las compartidas autorizadas.
+   La alcancía sin acceso y las personales ajenas quedan fuera del selector
+   y del historial.
+3. Como cotitular, deposita $5 en la propia y $3 en la compartida. Anota un
+   gasto de $2 seleccionando la compartida desde Inicio. Comprueba la
+   sincronización en el administrador y luego en el miembro. Verifica un movimiento por
+   operación en ambos historiales, con un aumento de $5 en la propia y $1
+   en la compartida respecto a los saldos antes de esta parte de la prueba.
+4. Intenta gastar más del saldo de la compartida. El formulario debe
+   rechazarlo y conservar el saldo y el historial. Repite la sincronización
+   en ambos iPhone y comprueba que las operaciones aprobadas sigan una sola vez.
+5. Desactiva **Cotitular** y sincroniza ambos iPhone. El miembro conserva
+   su gasto propio y la consulta de la compartida, pero pierde **Poner
+   dinero** y las acciones de depósito y gasto en la compartida. Sus
+   movimientos confirmados se conservan y el historial sigue en solo lectura.
+6. Para probar la revocación con un envío pendiente, deja abierta la
+   pantalla de Cotitular en el administrador. Activa el permiso y
+   registra otro depósito desde el miembro. Mientras muestre el reloj,
+   desconecta el iPhone del miembro y desactiva Cotitular desde el
+   administrador. Reconecta y sincroniza. Si el administrador aún no había
+   confirmado el depósito, verifica que no se aplique. Reactiva el
+   permiso y registra otro depósito con un concepto distinto. Solo la
+   operación nueva debe confirmarse. Si el depósito anterior ya estaba
+   confirmado al revocar, repite la prueba con un envío pendiente.
+
+### Verificar la eliminación de metas
+
+Desde **Metas**, elimina una meta de un miembro como administrador y
+comprueba en ambos iPhone que desaparezca. Si ya estaba completada, verifica
+que el gasto siga apareciendo en el historial.
 
 
 ### Verificar el registro inicial

@@ -69,6 +69,7 @@ struct RegisterExpenseView: View {
               Text(destination.name).tag(destination.id)
             }
           }
+          .pickerStyle(.menu)
         } else if member != nil || bankName != nil {
           LabeledContent("Tu alcancía", value: destinationName)
         } else {
@@ -84,12 +85,17 @@ struct RegisterExpenseView: View {
           .accessibilityValue(
             selectedMember == "Vacaciones" ? "Vacaciones, compartida" : selectedMember)
         }
-        TextField("Importe en unidades enteras", text: $amount)
+        TextField("Importe", text: $amount)
+          .font(.title2.weight(.semibold))
+          .padding(.vertical, 6)
           .keyboardType(.numberPad)
+          .accessibilityHint("Escribe el importe en unidades enteras.")
           .onChange(of: amount) { _, newValue in
             amount = String(newValue.filter { ("0"..."9").contains($0) })
           }
-        TextField("Descripción", text: $expenseDescription)
+        TextField("Concepto", text: $expenseDescription)
+          .font(.title2.weight(.semibold))
+          .padding(.vertical, 6)
         DatePicker("Fecha", selection: $date, displayedComponents: .date)
       }
 

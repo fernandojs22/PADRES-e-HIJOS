@@ -99,6 +99,7 @@ struct AddMoneyView: View {
               Text(destination.name).tag(destination.id)
             }
           }
+          .pickerStyle(.menu)
         } else if let bankName {
           LabeledContent("Alcancía", value: bankName)
         } else {
@@ -114,13 +115,16 @@ struct AddMoneyView: View {
           .accessibilityValue(
             selectedMember == "Vacaciones" ? "Vacaciones, compartida" : selectedMember)
         }
-        TextField("Importe en unidades enteras", text: Binding(
+        TextField("Importe", text: Binding(
           get: { amount },
           set: {
             amountWasEdited = true
             amount = String($0.filter { ("0"..."9").contains($0) })
           }))
+          .font(.title2.weight(.semibold))
+          .padding(.vertical, 6)
           .keyboardType(.numberPad)
+          .accessibilityHint("Escribe el importe en unidades enteras.")
         DepositConceptPicker(selection: $concept)
         DatePicker("Fecha", selection: $date, displayedComponents: .date)
       }

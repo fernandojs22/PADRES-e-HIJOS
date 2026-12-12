@@ -59,11 +59,13 @@ membresía, los envíos pendientes con el permiso anterior caducan.
 Solo el administrador elimina metas de otra persona. El borrado se
 sincroniza y conserva cualquier gasto ya registrado al completarla.
 
-En Inicio del cotitular, **Poner dinero** ofrece primero su alcancía y
-después las compartidas autorizadas. Quitar Cotitular devuelve al miembro
-a sus permisos habituales al comprobar el cambio. Las solicitudes se
-siguen validando contra el permiso vigente. El creador confirmó el
-funcionamiento de la ronda anterior de Cotitular y eliminación de metas.
+En Inicio del cotitular, **Poner dinero** y **Anotar un gasto** permiten
+seleccionar su alcancía primero y luego las compartidas autorizadas.
+Quitar Cotitular devuelve al miembro a sus permisos habituales al
+comprobar el cambio. Las solicitudes se siguen validando contra el
+permiso vigente. El creador confirmó la ronda de aceptación de Cotitular
+en Release. El selector de gasto añadido después de esa ronda queda
+pendiente de revisión visual.
 
 Antes de entrar por primera vez con una familia nueva o una invitación
 aceptada, pedir el apodo y ofrecer género, fecha de nacimiento opcional
@@ -110,6 +112,23 @@ aparezca en el historial confirmado. Los datos de diagnóstico y la cola
 se consultan en **Mi perfil > Sincronización**. Inicio muestra un acceso
 directo a esa pantalla si hay cambios rechazados que el usuario pueda
 revisar. Los avisos rutinarios del administrador duran 2.5 segundos.
+
+### Módulo 8 cerrado en Release
+
+El miembro puede abrir el detalle de los movimientos de su alcancía y de
+las compartidas autorizadas desde el historial. El detalle es de solo
+lectura, conserva el reloj mientras el movimiento esté pendiente y deja
+de mostrar sus datos cuando el movimiento desaparece del historial
+autorizado. En **Metas**, indicar de qué alcancía compartida viene cada
+meta y reservar la creación y edición del miembro para su alcancía
+personal. Conservar los permisos vigentes de cotitular para movimientos.
+
+El creador confirmó la prueba de aceptación en Release con el iPhone
+administrador y el iPhone de Xavier como miembro. El gasto registrado
+sin conexión se sincronizó una sola vez al reconectar, los saldos
+coincidieron y el reloj de pendiente desapareció. También confirmó el
+funcionamiento del historial y las metas. Ver
+[la prueba de aceptación](README.md#validar-el-recorrido-del-miembro).
 
 ### Módulo 7 cerrado para la prueba funcional en Release
 

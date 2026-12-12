@@ -37,7 +37,7 @@ struct GoalDetailExampleView: View {
     .scrollContentBackground(.hidden)
     .background(Color(red: 0.99, green: 0.97, blue: 0.95))
     .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
-    .navigationTitle("Mi meta")
+    .navigationTitle(currentGoal?.shared == true ? "Meta compartida" : "Mi meta")
     .navigationBarTitleDisplayMode(.inline)
     .alert("¿Completaste tu meta?", isPresented: $showingConfirmation) {
       Button("Cancelar", role: .cancel) {}

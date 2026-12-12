@@ -10,11 +10,17 @@ struct MovementDetailView: View {
   let author: String
   let credit: Bool
   var stored: MovementWorkspace.Entry?
+  var readOnly = false
   @State private var showingDeleteExample = false
   @State private var showingEdit = false
   @State private var didCompleteEdit = false
   @State private var correctionError: String?
   @State private var correcting = false
+
+  private var currentEntry: MovementWorkspace.Entry? {
+    guard let stored else { return nil }
+    return workspace?.historyEntries.first { $0.historyID == stored.historyID }
+  }
 
   private var isReversed: Bool {
     guard let stored, let workspace else { return false }
@@ -22,7 +28,7 @@ struct MovementDetailView: View {
   }
 
   private var canCorrect: Bool {
-    guard let stored, workspace?.administrator == true else { return false }
+    guard !readOnly, let stored, workspace?.administrator == true else { return false }
     return stored.kind != .correction && !isReversed
   }
 
@@ -36,6 +42,19 @@ struct MovementDetailView: View {
   }
 
   var body: some View {
+    Group {
+      if stored == nil || currentEntry != nil {
+        movementForm
+      } else {
+        ContentUnavailableView("Movimiento no disponible", systemImage: "doc.text.magnifyingglass")
+      }
+    }
+    .background(Palette.background.ignoresSafeArea())
+    .navigationTitle("Movimiento")
+    .navigationBarTitleDisplayMode(.inline)
+  }
+
+  private var movementForm: some View {
     Form {
       Section {
         Label {
@@ -63,14 +82,22 @@ struct MovementDetailView: View {
         LabeledContent("Descripción", value: title)
         LabeledContent("Fecha", value: date)
         LabeledContent("Autor", value: author)
+        if currentEntry?.isPending == true {
+          Label("Pendiente de sincronizar", systemImage: "clock")
+            .foregroundStyle(.secondary)
+        }
       }
 
       if canCorrect {
         Section {
           Button("Editar movimiento", systemImage: "pencil") { showingEdit = true }
+            .buttonStyle(PrimaryActionButtonStyle(color: .white, labelColor: Palette.ink))
+            .listRowBackground(Color.clear)
           Button("Anular movimiento", systemImage: "arrow.uturn.backward.circle", role: .destructive) {
             showingDeleteExample = true
           }
+          .buttonStyle(PrimaryActionButtonStyle(color: Palette.coral))
+          .listRowBackground(Color.clear)
           .disabled(correcting)
           if let correctionError {
             Label(correctionError, systemImage: "exclamationmark.circle")
@@ -115,8 +142,6 @@ struct MovementDetailView: View {
     .scrollContentBackground(.hidden)
     .background(Color(red: 0.99, green: 0.97, blue: 0.95))
     .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
-    .navigationTitle("Movimiento")
-    .navigationBarTitleDisplayMode(.inline)
     .sheet(
       isPresented: $showingEdit,
       onDismiss: {
@@ -174,13 +199,13 @@ struct MovementDetailView: View {
 }
 
 extension MovementDetailView {
-  init(entry: MovementWorkspace.Entry) {
+  init(entry: MovementWorkspace.Entry, readOnly: Bool = false) {
     self.init(
       member: entry.bank, title: entry.concept, amount: entry.amount,
       date: entry.date == .distantPast ? "Fecha no registrada"
         : entry.date.formatted(date: .abbreviated, time: .omitted),
       author: entry.fromMember ? entry.bankName : "Administrador",
-      credit: entry.minorUnits > 0, stored: entry)
+      credit: entry.minorUnits > 0, stored: entry, readOnly: readOnly)
   }
 }
 

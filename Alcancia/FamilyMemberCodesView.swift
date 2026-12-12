@@ -1,9 +1,13 @@
-#if DEBUG
+#if DEBUG || FAMILY_ICLOUD
   import SwiftUI
 
   struct FamilyMemberCodesView: View {
     let store: FamilySharingStore
     let family: FamilySharingStore.Membership
+    let catalog: FamilyBankCatalog
+    let state: FamilyBankCatalogState
+    let canEdit: () -> Bool
+    let isActive: () -> Bool
     @State private var members: [FamilySharingStore.ConfirmedMember] = []
     @State private var isLoading = true
     @State private var loadFailed = false
@@ -22,15 +26,41 @@
           } else {
             ForEach(members) { member in
               NavigationLink(member.name) {
-                FamilyMemberCodeView(store: store, family: family, member: member)
+                let key = FamilyBankCatalog.memberKey(member.id, familyID: family.familyID)
+                FamilyMemberCodeView(store: store, family: family, member: member) {
+                  if let bank = state.snapshot.banks.first(where: { $0.personalOwner == key }) {
+                    NavigationLink {
+                      FamilyBankNameEditor(
+                        bank: bank, catalog: catalog, state: state, canEdit: canEdit, isActive: isActive)
+                    } label: {
+                      LabeledContent("Nombre de la alcancía", value: bank.displayName)
+                    }
+                  } else {
+                    Text("La alcancía aparecerá cuando iCloud confirme el acceso.")
+                      .foregroundStyle(.secondary)
+                  }
+                }
               }
             }
           }
         } footer: {
           Text("El PIN de cada miembro protege el cierre de su sesión.")
         }
+        let otherBanks = state.snapshot.banks.filter {
+          $0.personalOwner == nil || $0.id == state.snapshot.ownerBankID
+        }
+        if !otherBanks.isEmpty {
+          Section("Mis alcancías y compartidas") {
+            ForEach(otherBanks) { bank in
+              NavigationLink(bank.displayName) {
+                FamilyBankNameEditor(
+                  bank: bank, catalog: catalog, state: state, canEdit: canEdit, isActive: isActive)
+              }
+            }
+          }
+        }
       }
-      .navigationTitle("Miembros y códigos")
+      .navigationTitle("Miembros y alcancías")
       .task { await load() }
     }
 
@@ -46,11 +76,12 @@
     }
   }
 
-  private struct FamilyMemberCodeView: View {
+  private struct FamilyMemberCodeView<BankName: View>: View {
     @Environment(\.dismiss) private var dismiss
     let store: FamilySharingStore
     let family: FamilySharingStore.Membership
     let member: FamilySharingStore.ConfirmedMember
+    @ViewBuilder let bankName: () -> BankName
 
     @State private var enabled: Bool?
     @State private var isWorking = true
@@ -62,6 +93,7 @@
 
     var body: some View {
       Form {
+        Section { bankName() }
         if let cotitular {
           Section {
             Toggle("Cotitular", isOn: Binding(get: { cotitular }, set: { value in

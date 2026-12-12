@@ -220,8 +220,8 @@ private struct FamilyHistoryRow: View {
 
   @ViewBuilder
   private var avatar: some View {
-    if stored?.isOwnerBank == true, let profilePhotoStorageKey {
-      ProfileAvatar(storageKey: profilePhotoStorageKey, defaultAsset: "Avatar")
+    if let asset = stored?.localProfileAsset, let profilePhotoStorageKey {
+      ProfileAvatar(storageKey: profilePhotoStorageKey, defaultAsset: asset)
     } else if let data = stored?.portrait, let photo = UIImage(data: data) {
       Image(uiImage: photo).resizable().scaledToFill()
     } else if stored != nil {
@@ -234,11 +234,8 @@ private struct FamilyHistoryRow: View {
   var body: some View {
     HStack(spacing: 12) {
       if member == .vacaciones {
-        Image(systemName: "sun.max.fill")
-          .foregroundStyle(.orange)
-          .frame(width: 44, height: 44)
-          .background(Color.yellow.opacity(0.15), in: Circle())
-          .accessibilityHidden(true)
+        SharedPiggyBankAvatar(
+          symbol: stored?.bankSymbol ?? "sun.max.fill", photo: stored?.portrait, size: 44)
       } else {
         avatar
           .frame(width: 44, height: 44)

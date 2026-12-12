@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEBUG || FAMILY_ICLOUD
   import Foundation
   import SwiftData
 

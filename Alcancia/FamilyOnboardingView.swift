@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEBUG || FAMILY_ICLOUD
   import SwiftUI
 
   struct FamilyOnboardingProfile: Codable {
@@ -25,8 +25,8 @@
     }
 
     let nickname: String
-    let gender: Gender
-    let birthDate: Date?
+    var gender: Gender
+    var birthDate: Date?
     let avatar: String
     var pendingNickname: UUID? = nil
 
@@ -64,6 +64,65 @@
 
     private static func file(for key: String) -> URL {
       URL.applicationSupportDirectory.appending(path: "Onboarding-\(key).json")
+    }
+  }
+
+  struct FamilyProfileFields: View {
+    @Environment(\.dismiss) private var dismiss
+    let key: String
+    let isOwner: Bool
+    let onGreetingSaved: (String) -> Void
+    @State private var greeting: String
+    @State private var profile: FamilyOnboardingProfile
+    @State private var error: String?
+
+    init(
+      key: String, nickname: String, isOwner: Bool, greeting: String,
+      onGreetingSaved: @escaping (String) -> Void
+    ) {
+      self.key = key
+      self.isOwner = isOwner
+      self.onGreetingSaved = onGreetingSaved
+      _greeting = State(initialValue: greeting)
+      _profile = State(initialValue: FamilyOnboardingProfile.load(at: key) ?? .init(
+        nickname: nickname, gender: .unspecified, birthDate: nil, avatar: ""))
+    }
+
+    var body: some View {
+      if isOwner {
+        TextField("Nombre para el saludo", text: $greeting)
+          .textContentType(.givenName)
+          .textInputAutocapitalization(.words)
+          .onChange(of: greeting) { _, value in greeting = String(value.prefix(40)) }
+      }
+      Picker("Género", selection: $profile.gender) {
+        ForEach(FamilyOnboardingProfile.Gender.allCases, id: \.self) {
+          Text($0.title(isOwner: isOwner)).tag($0)
+        }
+      }
+      Toggle("Indicar fecha de nacimiento", isOn: Binding(
+        get: { profile.birthDate != nil },
+        set: { profile.birthDate = $0 ? Calendar.current.startOfDay(for: .now) : nil }))
+      if profile.birthDate != nil {
+        DatePicker("Fecha de nacimiento", selection: Binding(
+          get: { profile.birthDate ?? .now },
+          set: { profile.birthDate = $0 }), in: ...Date.now, displayedComponents: .date)
+      }
+      Button("Aplicar cambios", systemImage: "checkmark.circle.fill", action: save)
+        .buttonStyle(PrimaryActionButtonStyle())
+        .listRowBackground(Color.clear)
+      if let error { Text(error).foregroundStyle(.secondary) }
+    }
+
+    private func save() {
+      do {
+        try profile.save(at: key)
+        error = nil
+        if isOwner { onGreetingSaved(greeting.trimmingCharacters(in: .whitespacesAndNewlines)) }
+        dismiss()
+      } catch {
+        self.error = "No se pudieron guardar los datos de tu perfil."
+      }
     }
   }
 

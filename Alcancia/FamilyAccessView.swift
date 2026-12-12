@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEBUG || FAMILY_ICLOUD
   import CloudKit
   import SwiftData
   import SwiftUI
@@ -15,7 +15,9 @@
     @State private var sessionNeedsCheck = true
     @State private var sessionCheckRunning = true
     @State private var sessionCheckID = UUID()
-    @State private var expenseTrial: ExpenseSharingTrial.InvitationScope?
+    #if DEBUG
+      @State private var expenseTrial: ExpenseSharingTrial.InvitationScope?
+    #endif
     @State private var exitRequest: FamilySharingStore.Membership?
     @State private var localSessionAvailable = false
     @State private var checkedLocalAccount: String?
@@ -47,6 +49,24 @@
       }
     }
 
+    private var showingExpenseTrial: Bool {
+      #if DEBUG
+        expenseTrial != nil
+      #else
+        false
+      #endif
+    }
+
+    @ViewBuilder
+    private var welcomeEntry: some View {
+      if sessionNeedsCheck {
+        sessionCheckStatus
+          .navigationTitle("Recuperar acceso")
+      } else {
+        WelcomePreviewView(sharing: store, onFamilySelected: open)
+      }
+    }
+
     var body: some View {
       Group {
         if let memberSetup, let account = store.accountLedgerKey {
@@ -69,7 +89,7 @@
               self.memberSetup == memberSetup && store.accountLedgerKey == account
             }
           }
-        } else if let selectedFamily, let selectedLedger, expenseTrial == nil {
+        } else if let selectedFamily, let selectedLedger, !showingExpenseTrial {
           confirmedHome(for: selectedFamily, ledger: selectedLedger)
             .opacity(canUseSession ? 1 : 0)
             .allowsHitTesting(canUseSession)
@@ -79,33 +99,38 @@
             }
         } else {
           NavigationStack {
-            if let expenseTrial {
-              ExpenseSharingTrialView(store: store, invitedFamilyID: expenseTrial.familyID)
-                .toolbar {
-                  ToolbarItem(placement: .cancellationAction) {
-                    Button("Volver") { self.expenseTrial = nil }
+            #if DEBUG
+              if let expenseTrial {
+                ExpenseSharingTrialView(store: store, invitedFamilyID: expenseTrial.familyID)
+                  .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                      Button("Volver") { self.expenseTrial = nil }
+                    }
                   }
-                }
-            } else if sessionNeedsCheck {
-              sessionCheckStatus
-                .navigationTitle("Recuperar acceso")
-            } else {
-              WelcomePreviewView(sharing: store, onFamilySelected: open)
+              } else {
+                welcomeEntry
               }
+            #else
+              welcomeEntry
+            #endif
           }
         }
       }
       .id(selectedFamily?.id)
       .sheet(item: availableInvitation) { invitation in
-        if let scope = ExpenseSharingTrial.InvitationScope(
-          zoneName: invitation.metadata.share.recordID.zoneID.zoneName)
-        {
-          ExpenseTrialInvitationView(trial: scope.trial, invitation: invitation, store: store) {
-            expenseTrial = scope
+        #if DEBUG
+          if let scope = ExpenseSharingTrial.InvitationScope(
+            zoneName: invitation.metadata.share.recordID.zoneID.zoneName)
+          {
+            ExpenseTrialInvitationView(trial: scope.trial, invitation: invitation, store: store) {
+              expenseTrial = scope
+            }
+          } else {
+            FamilyInvitationView(store: store, invitation: invitation, onFamilySelected: startMemberSetup)
           }
-        } else {
+        #else
           FamilyInvitationView(store: store, invitation: invitation, onFamilySelected: startMemberSetup)
-        }
+        #endif
       }
       .sheet(item: $exitRequest) { family in
         if let account = store.accountLedgerKey {
@@ -139,9 +164,10 @@
           exitRequest = nil
           memberSetup = nil
           store.invalidateAccount()
-          if lastConfirmedFamily.isEmpty {
-            expenseTrial = nil
-          } else {
+          #if DEBUG
+            if lastConfirmedFamily.isEmpty { expenseTrial = nil }
+          #endif
+          if !lastConfirmedFamily.isEmpty {
             requestSessionCheck()
             restoreLocalSession()
           }
@@ -222,15 +248,6 @@
       let account = selectedAccount
       return LocalMovementWorkspaceView(
         role: role, onExit: requestExit,
-        profile: { settings in
-          AnyView(
-            ProfileExampleView(
-              role: role,
-              familyManagement: {
-                AnyView(FamilyProfileView(store: store, membership: family, onExit: requestExit))
-              },
-              sessionSettings: settings, onExit: requestExit))
-        },
         familyStore: ledger,
         family: family, store: store, accountKey: account,
         canAccess: {
@@ -251,9 +268,13 @@
     }
 
     private func requestExit() {
-      guard !protectsSession else { return }
       if let selectedFamily, !selectedFamily.isOwner {
-        exitRequest = selectedFamily
+        guard !protectsSession else { return }
+        if store.consumePreparedMemberExit(for: selectedFamily, accountKey: selectedAccount) {
+          returnToWelcome()
+        } else {
+          exitRequest = selectedFamily
+        }
       } else {
         returnToWelcome()
       }
@@ -269,10 +290,13 @@
       checkedLocalAccount = nil
       sessionNeedsCheck = false
       sessionCheckRunning = false
+      sessionCheckID = UUID()
       selectedFamily = nil
       selectedAccount = nil
       selectedLedger = nil
-      expenseTrial = nil
+      #if DEBUG
+        expenseTrial = nil
+      #endif
     }
 
     private func requestSessionCheck() {
@@ -526,13 +550,16 @@
     }
   }
 
-  private struct FamilyProfileView: View {
+  struct FamilyProfileView: View {
     let store: FamilySharingStore
     let membership: FamilySharingStore.Membership
     let onExit: () -> Void
+    let manageMembers: () -> AnyView
     @State private var confirmingClose = false
     @State private var showingClosed = false
-    @State private var showingDemo = false
+    #if DEBUG
+      @State private var showingDemo = false
+    #endif
 
     private var isConfirmed: Bool {
       !store.isBusy && store.memberships.contains(membership)
@@ -556,26 +583,6 @@
           }
         }
         memberManagement
-        if isConfirmed && !isClosing {
-          Section("Verificación de permisos") {
-            NavigationLink("Acceso a gastos") {
-              ExpenseSharingTrialView(store: store, family: membership)
-            }
-          }
-        }
-        if membership.isOwner && (isConfirmed || (isClosing && !store.isBusy)) {
-          Section("Administrar familia") {
-            if isClosing {
-              Button("Completar cierre", role: .destructive) {
-                Task { showingClosed = await store.closeFamily(membership) }
-              }
-            } else {
-              Button("Cerrar familia", role: .destructive) {
-                confirmingClose = true
-              }
-            }
-          }
-        }
         Section("Estado de iCloud") {
           if store.isBusy {
             ProgressView("Esperando a iCloud")
@@ -587,21 +594,38 @@
           }
           .disabled(store.isBusy)
         }
-        if membership.isOwner {
+        if membership.isOwner && (isConfirmed || (isClosing && !store.isBusy)) {
           Section {
-            Button("Ver demostración") { showingDemo = true }
+            if isClosing {
+              Button("Completar cierre", role: .destructive) {
+                Task { showingClosed = await store.closeFamily(membership) }
+              }
+            } else {
+              Button("Cerrar familia", role: .destructive) {
+                confirmingClose = true
+              }
+            }
           }
         }
+        #if DEBUG
+          if membership.isOwner {
+            Section {
+              Button("Ver demostración") { showingDemo = true }
+            }
+          }
+        #endif
       }
       .navigationTitle(membership.isOwner ? "Mi familia" : "Familia invitada")
       .navigationBarTitleDisplayMode(.inline)
-      .sheet(isPresented: $showingDemo) {
-        RoleSelectionView(onClose: { showingDemo = false })
-          .environment(\.movementWorkspace, nil)
-          .environment(\.savingsGoalWorkspace, nil)
-          .environment(\.profilePhotoStorageKey, nil)
-          .environment(\.depositConceptsKey, nil)
-      }
+      #if DEBUG
+        .sheet(isPresented: $showingDemo) {
+          RoleSelectionView(onClose: { showingDemo = false })
+            .environment(\.movementWorkspace, nil)
+            .environment(\.savingsGoalWorkspace, nil)
+            .environment(\.profilePhotoStorageKey, nil)
+            .environment(\.depositConceptsKey, nil)
+        }
+      #endif
       .alert("¿Cerrar tu familia?", isPresented: $confirmingClose) {
         Button("Volver", role: .cancel) {}
         Button("Cerrar familia", role: .destructive) {
@@ -623,9 +647,9 @@
       if isConfirmed && membership.isOwner && !isClosing {
         Section {
           NavigationLink {
-            FamilyMemberCodesView(store: store, family: membership)
+            manageMembers()
           } label: {
-            Label("Miembros y códigos", systemImage: "lock")
+            Label("Miembros y alcancías", systemImage: "person.2")
           }
         }
       }

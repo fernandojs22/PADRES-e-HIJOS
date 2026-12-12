@@ -3,27 +3,38 @@ import SwiftUI
 struct SavingsGoalsView: View {
   @Environment(\.savingsGoalWorkspace) private var workspace
   var administrator = false
-  @State private var selectedBank = "Xavier"
+  var refresh: (() async -> Void)? = nil
+  @State private var selectedBank: String?
   private let ink = Color(red: 0.13, green: 0.10, blue: 0.31)
 
   private var banks: [MovementWorkspace.BankOption] { workspace?.availableBanks() ?? [] }
 
   private var destination: MovementWorkspace.BankOption? {
     if administrator {
-      return banks.first { $0.id == selectedBank } ?? banks.first
+      return banks.first { $0.id == selectedBank }
     }
     return banks.first { $0.id == workspace?.personalBankID }
   }
 
   private var goals: [SavingsGoal] {
     if let workspace {
-      if administrator { return destination.map { workspace.goals(for: $0.id) } ?? [] }
+      if administrator, let destination { return workspace.goals(for: destination.id) }
       return banks.flatMap { workspace.goals(for: $0.id) }
     }
-    return [SavingsGoal.skates, .trip, .familyTrip, .book].filter { $0.bankName == selectedBank }
+    return [SavingsGoal.skates, .trip, .familyTrip, .book].filter {
+      administrator ? selectedBank == nil || $0.bankName == selectedBank : $0.bankName == "Xavier"
+    }
   }
 
   var body: some View {
+    if let refresh {
+      content.refreshable { await refresh() }
+    } else {
+      content
+    }
+  }
+
+  private var content: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 20) {
         Text(administrator ? "Metas de ahorro" : "Mis metas")
@@ -37,6 +48,7 @@ struct SavingsGoalsView: View {
             Text("Alcancía").font(.headline)
             Spacer()
             Picker("Alcancía", selection: $selectedBank) {
+              Text("Todas").tag(nil as String?)
               if workspace == nil {
                 Text("Fernando").tag("Fernando")
                 Text("Xavier").tag("Xavier")
@@ -51,7 +63,7 @@ struct SavingsGoalsView: View {
             }
             .accessibilityValue(
               destination.map { $0.shared ? $0.name + ", compartida" : $0.name }
-                ?? (selectedBank == "Vacaciones" ? "Vacaciones, compartida" : selectedBank))
+                ?? (selectedBank == "Vacaciones" ? "Vacaciones, compartida" : selectedBank ?? "Todas"))
             .fixedSize(horizontal: true, vertical: false)
           }
           .padding(16)
@@ -62,7 +74,7 @@ struct SavingsGoalsView: View {
           let exampleName = administrator ? selectedBank : nil
           CreateGoalExampleView(
             piggyBankName: workspace == nil ? exampleName : destination?.name,
-            bankID: destination?.id)
+            bankID: destination?.id, allowsBankSelection: administrator && selectedBank == nil)
         } label: {
           Label(administrator ? "Crear una meta" : "Crear mi meta", systemImage: "plus.circle.fill")
             .font(.headline)
@@ -71,9 +83,10 @@ struct SavingsGoalsView: View {
             .padding(18)
             .background(ink, in: RoundedRectangle(cornerRadius: 18))
         }
-        .disabled(workspace != nil && destination == nil)
-        if workspace != nil && destination == nil {
-          Text("La alcancía personal aparecerá cuando termine de comprobarse el acceso.")
+        .disabled(workspace != nil && (administrator ? banks.isEmpty : destination == nil))
+        if workspace != nil && (administrator ? banks.isEmpty : destination == nil) {
+          Text(administrator ? "Las alcancías aparecerán cuando termine de comprobarse el acceso."
+            : "La alcancía personal aparecerá cuando termine de comprobarse el acceso.")
             .font(.footnote)
             .foregroundStyle(.secondary)
         }
@@ -92,8 +105,8 @@ struct SavingsGoalsView: View {
     .background(Color(red: 0.99, green: 0.97, blue: 0.95).ignoresSafeArea())
     .foregroundStyle(ink)
     .onChange(of: banks.map(\.id), initial: true) { _, identifiers in
-      if workspace != nil, !identifiers.contains(selectedBank), let first = identifiers.first {
-        selectedBank = first
+      if workspace != nil, let selectedBank, !identifiers.contains(selectedBank) {
+        self.selectedBank = nil
       }
     }
     .navigationTitle("Metas")
@@ -117,6 +130,11 @@ struct SavingsGoalsView: View {
     ForEach(goals) { goal in
       VStack(alignment: .leading, spacing: 12) {
         SavingsGoalSummary(goal: goal)
+        if administrator && selectedBank == nil {
+          Label(goal.bankName, systemImage: goal.shared ? "person.2.fill" : "tag")
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+        }
         NavigationLink {
           GoalDetailExampleView(goal: goal, editable: administrator || !goal.shared)
         } label: {

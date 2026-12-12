@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEBUG || FAMILY_ICLOUD
   import Foundation
   import SwiftUI
   import UIKit
@@ -146,45 +146,43 @@
 
     var body: some View {
       Form {
-        if let preferences = store.notificationPreferences(for: family) {
-          if family.isOwner {
+        if family.isOwner {
+          if let preferences = store.notificationPreferences(for: family) {
             Section("Administrador") {
               setting(.memberJoined, preferences: preferences)
               setting(.memberExpense, preferences: preferences)
             }
-          }
-          Section {
-            setting(.depositReceived, preferences: preferences)
-            setting(.allowanceReminder, preferences: preferences)
-            setting(.goalReached, preferences: preferences)
-            setting(.goalCompleted, preferences: preferences)
-          } header: {
-            Text("Miembro")
-          } footer: {
-            Text(family.isOwner
-              ? "Se aplica a los miembros de esta familia al sincronizar."
-              : "El administrador elige qué avisos envía la familia.")
-          }
-        }
-        if working { ProgressView("Comprobando iCloud…") }
-        if let message { Text(message).foregroundStyle(.secondary) }
-        Section {
-          if !alertsEnabled {
-            Button("Activar notificaciones", systemImage: "bell") {
-              Task {
-                _ = try? await FamilySystemNotifications.shared.requestPermission()
-                await checkPermission()
-              }
+            Section {
+              setting(.depositReceived, preferences: preferences)
+              setting(.allowanceReminder, preferences: preferences)
+              setting(.goalReached, preferences: preferences)
+              setting(.goalCompleted, preferences: preferences)
+            } header: {
+              Text("Miembro")
+            } footer: {
+              Text("Se aplica a los miembros de esta familia al sincronizar.")
             }
           }
-          Button("Abrir Configuración de iOS", systemImage: "gear") {
-            if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+          if working { ProgressView("Comprobando iCloud…") }
+          if let message { Text(message).foregroundStyle(.secondary) }
+          Section {
+            if !alertsEnabled {
+              Button("Activar notificaciones", systemImage: "bell") {
+                Task {
+                  _ = try? await FamilySystemNotifications.shared.requestPermission()
+                  await checkPermission()
+                }
+              }
+            }
+            systemSettingsButton
+          } header: {
+            Text("Permiso en este iPhone")
+          } footer: {
+            Text(alertsEnabled ? "Los avisos están permitidos en este iPhone."
+              : "Habilita los avisos en iOS para recibir los que estén activos.")
           }
-        } header: {
-          Text("Permiso en este iPhone")
-        } footer: {
-          Text(alertsEnabled ? "Los avisos están permitidos en este iPhone."
-            : "Habilita los avisos en iOS para recibir los que estén activos.")
+        } else {
+          systemSettingsButton
         }
       }
       .scrollContentBackground(.hidden)
@@ -192,9 +190,17 @@
       .tint(Palette.ink)
       .navigationTitle("Configurar notificaciones")
       .navigationBarTitleDisplayMode(.inline)
-      .task { await load() }
+      .task {
+        if family.isOwner { await load() }
+      }
       .task(id: scenePhase) {
         if scenePhase == .active { await checkPermission() }
+      }
+    }
+
+    private var systemSettingsButton: some View {
+      Button("Abrir Configuración de iOS", systemImage: "gear") {
+        if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
       }
     }
 

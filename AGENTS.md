@@ -49,7 +49,7 @@ una etiqueta accesible para VoiceOver. La interfaz no sustituye la autorización
 real, que debe comprobarse para cada operación.
 
 Solo el administrador activa **Cotitular** para un miembro confirmado en
-**Mi perfil > Administrar familia > Miembros y códigos**. Puede poner
+**Mi perfil > Administrar familia > Miembros y alcancías**. Puede poner
 dinero en su alcancía y registrar depósitos y gastos en las compartidas
 que ya puede consultar. La familia y los historiales siguen en solo
 lectura en CloudKit. La aplicación envía cada operación por el buzón
@@ -99,6 +99,62 @@ Los importes se representan en unidades menores (`Int`, por ejemplo centavos),
 nunca como `Double`.
 
 ## Planificación por módulos: Fase 1
+
+### Módulo 7 cerrado para la prueba funcional en Release
+
+El 12 de diciembre de 2026, en Release con CloudKit Development, se probó
+un depósito ficticio de $1 en la alcancía propia del administrador.
+El saldo pasó de $0 a $1, el aviso cambió de **Pendiente de sincronizar**
+a **Depósito guardado** y el historial de la alcancía mostró el depósito
+una sola vez. Las pruebas locales de movimientos verificaron la
+separación de historiales. La matriz de aislamiento con dos familias
+en iCloud queda en la validación del módulo 9.
+
+Volver a la pantalla anterior al guardar un depósito y mostrar el estado
+del movimiento en esa sesión. Marcarlo como guardado al ver su mismo
+identificador en el historial confirmado. Mantener la advertencia de
+dinero ficticio en el formulario.
+En **Poner dinero**, sugerir el importe configurado si el concepto es
+**Mesada semanal** y la fecha del depósito coincide con su día. Conservar
+el importe si lo escribe el usuario. El miembro crea metas desde
+**Metas**. En el historial, mostrar la foto de la alcancía del movimiento
+si está disponible. Las compartidas usan el símbolo elegido como
+alternativa. Usar únicamente las fotos y datos autorizados.
+
+### Cierre de los cambios previos al módulo 7
+
+El creador confirmó el 12 de diciembre de 2026 que probó los cambios
+anteriores al módulo 7 en Debug. Esa tanda está cerrada. El recorrido
+funcional se comparte con Release desde esta integración. Conservar la
+validación en TestFlight como parte de la preparación de publicación.
+
+En el perfil del administrador, los datos de saludo, género y fecha
+de nacimiento quedan arriba. El género y la fecha siguen siendo
+locales. **Cerrar sesión** se muestra antes de **Borrar datos de la
+familia** y vuelve a Bienvenida sin esperar la comprobación de iCloud.
+En **Administrar familia**, **Miembros y alcancías** reúne el nombre
+de cada alcancía personal, Cotitular y los códigos. El cierre de
+familia queda al fondo, antes de **Ver demostración**.
+
+Los dos roles guardan género y fecha con **Aplicar cambios**. El
+administrador guarda también el nombre para el saludo con ese botón.
+El miembro edita el nombre de su alcancía junto con género y fecha
+en la parte superior de Mi perfil. **Cerrar sesión** queda al fondo.
+Al abrir el perfil, comprobar el PIN por adelantado. Reutilizar solo
+una confirmación reciente de ausencia de PIN de la misma cuenta y
+familia. Ante cambios de cuenta, señales de iCloud o una comprobación
+vencida, volver a consultar. Mantener el PIN y el límite de intentos
+si están activos. El detalle de familia del miembro oculta **Acceso
+a gastos**.
+
+En el administrador, **Metas** abre con **Todas** como filtro. Para crear
+una meta desde ese filtro, se debe elegir su alcancía. En el carrusel y
+en **Alcancías**, mostrar primero la propia del administrador, luego las
+de miembros y por último las compartidas, con orden alfabético dentro
+de cada grupo. El selector **Tipo de alcancía** filtra los dos últimos
+grupos. Tocar una pestaña vuelve a su raíz. Deslizar hacia abajo en
+cualquier pestaña disponible ejecuta la sincronización manual.
+
 
 El administrador puede configurar el monto y el día de la mesada semanal
 por alcancía. Al crear una meta, ambos roles sugieren la fecha de hoy
@@ -214,16 +270,18 @@ Para regresar a Bienvenida desde una sesión activa, usar **Cerrar sesión**
 en Mi perfil. Queda pendiente retirar por completo la demostración. Usar los nombres normales de familia, alcancías
 y gastos en los textos visibles.
 
-Antes de publicar, sustituir la pantalla provisional de **Release** por el
-mismo diseño y flujo real de iCloud aprobados en **Debug**, desde Bienvenida
-hasta el Inicio del rol confirmado. Validar acceso, invitaciones,
-recuperación y sincronización con una compilación de TestFlight. Mientras
-se integra ese flujo, Release muestra un aviso de disponibilidad y
-omite cualquier entrada a la demostración.
+**Release** usa las pantallas y el flujo real de iCloud aprobados en
+**Debug**, desde Bienvenida hasta el Inicio del rol confirmado. **Ver
+demostración**, la prueba ficticia de gastos, el borrado de datos de
+prueba y el diagnóstico detallado quedan en Debug. El botón **Comprobar
+ahora** sigue disponible en Release. Antes de publicar, validar acceso,
+invitaciones, recuperación y sincronización con una compilación
+distribuida mediante TestFlight en el entorno Production de CloudKit.
 
 Después de verificar una membresía en iCloud, abrir el **Inicio** aprobado
-del rol. Desde el avatar superior derecho, **Mi perfil > Administrar
-familia** abre la familia confirmada y permite cerrar la familia propia.
+del rol. El administrador abre **Mi perfil** desde el icono de menú
+superior derecho y el miembro desde su avatar. **Administrar familia**
+abre la familia confirmada y permite cerrar la familia propia.
 En **Alcancías > Ver invitaciones**, el administrador puede invitar,
 consultar los estados reales y cancelar una invitación pendiente al
 deslizar hacia la izquierda y confirmar. Las aceptadas muestran la
@@ -282,7 +340,8 @@ Integrar la entrega remota donde corresponda en el módulo 6.
 En **Mi perfil > Configurar notificaciones**, el administrador puede
 activar o desactivar cada aviso para su familia en las secciones
 **Administrador** y **Miembro**. La sección Miembro aplica a los
-miembros cuando sincronizan. Cada iPhone conserva su permiso de iOS.
+miembros cuando sincronizan. En el perfil del miembro solo se muestra
+**Abrir Configuración de iOS**. Cada iPhone conserva su permiso de iOS.
 Los avisos existentes están activos por defecto. Desactivar la mesada
 cancela el recordatorio semanal cuando el iPhone del miembro recibe el
 cambio. La columna vacía identifica los avisos sin implementar.
@@ -651,7 +710,7 @@ borrado definitivo será una acción separada con confirmación explícita.
 El padre o adulto responsable puede ayudar al miembro a aceptar la
 invitación en su iPhone con la Cuenta de Apple del miembro. Usar un
 PIN opcional de cuatro dígitos por miembro y familia, configurado en
-**Mi perfil > Administrar familia > Miembros y códigos** por el
+**Mi perfil > Administrar familia > Miembros y alcancías** por el
 administrador autorizado. Verificarlo al cerrar sesión o volver a la
 bienvenida desde el espacio del miembro. Mientras haya una sesión de miembro
 activa, conservar los enlaces de invitación pendientes hasta salir. Mantener
@@ -1027,6 +1086,9 @@ app cuando el creador haya elegido una opción.
 [usage-log]: logs/llm-usage.md
 [usage-guide]: LLM_USAGE_METRICS.md
 
+- Antes de entregar cambios en la app de iOS, compilar Debug y Release
+  e informar el resultado de ambas configuraciones. Si una compilación
+  está bloqueada, indicar la causa.
 - Guardar las herramientas de automatización reutilizables en `tooling/`.
   Parametrizar rutas y entradas para que puedan ejecutarse desde Terminal y
   documentar sus dependencias y ejemplos en [el manual](tooling/README.md).

@@ -108,7 +108,7 @@ private struct InvitationList<Content: View>: View {
   }
 }
 
-#if DEBUG
+#if DEBUG || FAMILY_ICLOUD
   struct FamilyInvitationStatusView: View {
     let store: FamilySharingStore
     let family: FamilySharingStore.Membership

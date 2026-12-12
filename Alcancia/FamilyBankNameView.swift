@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEBUG || FAMILY_ICLOUD
   import SwiftUI
 
   struct FamilyBankNamesView: View {
@@ -48,7 +48,7 @@
     }
   }
 
-  private struct FamilyBankNameEditor: View {
+  struct FamilyBankNameEditor: View {
     @Environment(\.dismiss) private var dismiss
     let bank: FamilyBank
     let catalog: FamilyBankCatalog

@@ -206,7 +206,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = Z22XSK9R47;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = Configuracion/CloudKitDebug.plist;
+				INFOPLIST_FILE = Configuracion/CloudKit.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Cofre de Sueños";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -228,11 +228,13 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = Z22XSK9R47;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Configuracion/CloudKit.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Cofre de Sueños";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.alcancia;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "FAMILY_ICLOUD $(inherited)";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
 			};

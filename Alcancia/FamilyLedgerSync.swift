@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEBUG || FAMILY_ICLOUD
   import CloudKit
   import Foundation
   import Observation
@@ -117,6 +117,7 @@
     private(set) var synchronizedGoalCount: Int?
     private(set) var memberGoalCount: Int?
     private(set) var publishedBalance: Int?
+    private(set) var publishedMovementIDs: Set<UUID> = []
     private(set) var memberLocalSpending: Int?
 
     private enum Step: String {
@@ -164,6 +165,7 @@
       synchronizedGoalCount = nil
       memberGoalCount = nil
       publishedBalance = nil
+      publishedMovementIDs = []
       memberLocalSpending = nil
     }
 
@@ -357,6 +359,8 @@
           try await Self.publish(
             snapshot, previous: record, scope: scope)
           goalCount = snapshot.goals.count
+          guard canAccess(), !Task.isCancelled else { return false }
+          publishedMovementIDs = Set(snapshot.movements.map(\.id))
           publishedBalance = snapshot.movements.reduce(0) { $0 + $1.minorUnits }
         } else if let record {
           step = .apply

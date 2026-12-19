@@ -44,6 +44,13 @@
       return request.grant
     }
 
+    var isOwnerLedgerWrite: Bool {
+      switch action {
+      case .movement, .correction: return true
+      default: return false
+      }
+    }
+
     func isConfirmed(in bank: FamilyBank) -> Bool {
       switch action {
       case .create:

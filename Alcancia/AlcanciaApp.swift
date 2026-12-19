@@ -9,5 +9,8 @@ struct AlcanciaApp: App {
       FamilySessionView()
         .preferredColorScheme(.light)
     }
+    .backgroundTask(.appRefresh(FamilyBackgroundUpdates.queueRetryID)) {
+      await FamilyBackgroundUpdates.retrySavedChanges()
+    }
   }
 }

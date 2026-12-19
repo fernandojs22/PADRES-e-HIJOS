@@ -549,15 +549,65 @@
 
     func addMovement(
       id: UUID, to bank: FamilyBank, amount: Int, concept: String, date: Date? = nil,
-      fromMember: Bool? = nil, verifyRecipient: Bool = false
+      fromMember: Bool? = nil
+    ) async throws -> FamilyBank {
+      try await addMovement(
+        id: id, bankID: bank.id, amount: amount, concept: concept, date: date,
+        fromMember: fromMember, verifyRecipient: false)
+    }
+
+    func publishQueuedOwnerMovements(
+      _ pending: [FamilyBankPendingChange], isActive: () -> Bool,
+      onConfirmed: (FamilyBank) throws -> Void
+    ) async throws {
+      guard family.isOwner, pending.contains(where: \.isOwnerLedgerWrite), isActive() else { return }
+      let generation = try await verifiedSession().generation
+      var catalog = self
+      catalog.expectedGeneration = generation
+      var blockedBanks = Set<String>()
+      for change in pending where change.ledgerGeneration == generation {
+        guard isActive() else { return }
+        guard !blockedBanks.contains(change.bankID) else { continue }
+        guard change.isOwnerLedgerWrite else {
+          blockedBanks.insert(change.bankID)
+          continue
+        }
+        do {
+          let bank: FamilyBank
+          switch change.action {
+          case .movement(let amount, let concept, let date):
+            bank = try await catalog.addMovement(
+              id: change.id, bankID: change.bankID, amount: amount, concept: concept, date: date,
+              fromMember: nil, verifyRecipient: true, isActive: isActive)
+          case .correction(let original, let replacement, let replacementID, let concept, let date):
+            bank = try await catalog.correctMovement(
+              original, in: change.bankID, reversalID: change.id, replacement: replacement,
+              replacementID: replacementID, concept: concept, date: date,
+              verifyRecipient: true, isActive: isActive)
+          default:
+            continue
+          }
+          guard isActive() else { return }
+          try onConfirmed(bank)
+        } catch is FamilyBank.Failure {
+          blockedBanks.insert(change.bankID)
+        } catch let error as CKError where error.code == .unknownItem || error.code == .zoneNotFound {
+          blockedBanks.insert(change.bankID)
+        }
+      }
+    }
+
+    private func addMovement(
+      id: UUID, bankID: String, amount: Int, concept: String, date: Date?,
+      fromMember: Bool?, verifyRecipient: Bool, isActive: () -> Bool = { true }
     ) async throws -> FamilyBank {
       let account = try await verifySession()
       guard family.isOwner, amount != 0, (-100_000_000...100_000_000).contains(amount),
         !concept.isEmpty, concept.count <= 120
       else { throw Failure.invalidBank }
-      let record = try await database.record(for: bankRecordID(zoneID(bank.id)))
+      let record = try await database.record(for: bankRecordID(zoneID(bankID)))
       var latest = try decode(record)
-      guard latest.id == bank.id else { throw Failure.invalidBank }
+      guard latest.id == bankID else { throw Failure.invalidBank }
       if verifyRecipient, let recipient = latest.personalOwner,
         recipient != Self.memberKey(account, familyID: family.familyID)
       {
@@ -576,23 +626,38 @@
       latest.movements.append(.init(
         id: id, amount: amount, concept: concept, date: date, fromMember: fromMember))
       latest.markReachedGoals()
+      guard isActive() else { throw CancellationError() }
       try await saveBank(latest, in: record)
       return latest
     }
 
+    @discardableResult
     func correctMovement(
       _ id: UUID, in bankID: String, reversalID: UUID, replacement: UInt?,
-      replacementID: UUID, concept: String?, date: Date?
-    ) async throws {
-      _ = try await verifySession()
+      replacementID: UUID, concept: String?, date: Date?, verifyRecipient: Bool = false,
+      isActive: () -> Bool = { true }
+    ) async throws -> FamilyBank {
+      let account = try await verifySession()
       guard family.isOwner else { throw Failure.invalidAccess }
       let record = try await database.record(for: bankRecordID(zoneID(bankID)))
       var bank = try decode(record)
       guard bank.id == bankID else { throw Failure.invalidBank }
+      if verifyRecipient, let recipient = bank.personalOwner,
+        recipient != Self.memberKey(account, familyID: family.familyID)
+      {
+        let members = try await store.confirmedMembers(in: family)
+        guard members.contains(where: { Self.memberKey($0.id, familyID: family.familyID) == recipient })
+        else { throw Failure.invalidAccess }
+      }
+      if bank.handledMovementEdits?.contains(reversalID) == true
+        || bank.movements.contains(where: { $0.id == reversalID })
+      { return bank }
       try bank.correct(
         id, reversalID: reversalID, replacement: replacement, replacementID: replacementID,
         concept: concept, date: date)
+      guard isActive() else { throw CancellationError() }
       try await saveBank(bank, in: record)
+      return bank
     }
 
     private func saveBank(_ bank: FamilyBank, in record: CKRecord) async throws {

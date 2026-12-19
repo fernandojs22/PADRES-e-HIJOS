@@ -143,8 +143,8 @@ Release comparte el recorrido de Bienvenida, invitaciones privadas,
 recuperación y pantallas de los roles con Debug. Ambos usan el mismo
 contenedor y el archivo `Configuracion/CloudKit.plist`, que habilita
 la recepción de enlaces de iCloud y las notificaciones remotas en
-segundo plano. **Ver demostración**, los diagnósticos de gastos de
-prueba y el borrado de datos de prueba están disponibles en Debug.
+segundo plano. **Ver demostración** y los diagnósticos de gastos de
+prueba están disponibles en Debug.
 
 ```sh
 xcodebuild -project Alcancia.xcodeproj -scheme Alcancia \
@@ -170,12 +170,26 @@ y un miembro confirmado. Mantén intacta la familia habitual.
 | Prueba | Resultado esperado |
 | --- | --- |
 | Sin conexión | Apaga Wi-Fi y datos en el iPhone miembro, registra un gasto ficticio y vuelve a abrir la app. El gasto y el nuevo saldo siguen visibles con el reloj. Reconecta y desliza en Inicio del miembro, del administrador y del miembro otra vez. El reloj desaparece, los saldos coinciden y repetir la sincronización mantiene un solo movimiento. |
-| Notificaciones | Permite banners de Cofre de Sueños en iOS y desactiva un modo de concentración que los silencie. Con el destinatario en segundo plano y la pantalla bloqueada, prueba un depósito, un gasto, una invitación aceptada y los avisos de meta habilitados. Verifica el destinatario y que repetir la sincronización no duplique el aviso. Si tarda, registra si llegó en segundo plano o al volver a abrir. |
+| Notificaciones | Permite banners y Actualización en segundo plano para Cofre de Sueños en iOS. Con el destinatario en segundo plano y la pantalla bloqueada, prueba un depósito, un gasto, una invitación aceptada y los avisos de meta habilitados. Verifica el destinatario y que repetir la sincronización no duplique el aviso. Registra si llegó en segundo plano o al volver a abrir. |
 | Accesibilidad | Activa VoiceOver y un tamaño grande de texto. Recorre Inicio, el selector de alcancías, el formulario de gasto, su historial y Metas. Verifica que se lean el importe y los botones, que se anuncie el reloj y que se pueda volver a Inicio. |
 | Aislamiento | Usa una segunda familia de prueba con una cuenta ajena a la primera. Crea una alcancía y un movimiento identificables por familia. Cada sesión solo debe mostrar sus datos autorizados. Confirma que una cuenta ajena no entra con un enlace privado reenviado. |
 | Revocación de Cotitular | Desactiva el permiso antes de que el administrador apruebe una solicitud pendiente con concepto único. Reconecta y comprueba que se descarte y se conserve el saldo. Reactiva y prueba una operación nueva. Si la solicitud anterior ya se había aprobado, puede publicarse una sola vez. |
 
 ### Probar un depósito en segundo plano
+
+Si Sincronización muestra un fallo de conexión con CloudKit, la cola
+conserva el cambio. Release 1.8.2 incluye toda la cola persistente del
+catálogo de ambos roles. El reintento usa `BGAppRefreshTaskRequest`.
+iOS decide cuándo ejecutarlo. Mantén activa **Actualización en segundo
+plano** durante la prueba. Tras un cierre forzado, abre la app para
+reanudar la cola.
+
+Para probar una anulación antes de TestFlight, abre un movimiento de
+una alcancía compartida en el iPhone administrador y confirma **Anular
+movimiento**. Espera la confirmación indicada en el detalle antes de
+bloquear el iPhone. En el iPhone del miembro deben verse el movimiento
+original y un solo reverso. Repite sin conexión y verifica que la app
+indique que el cambio sigue pendiente y que se confirme al reconectar.
 
 Guarda una mesada en Release y sal a la pantalla de inicio de iOS o bloquea
 el iPhone inmediatamente. Desde el iPhone del miembro, consulta el historial
@@ -1148,15 +1162,15 @@ la app. Queda por medir la entrega automática con la app en segundo plano.
 
 [cloudkit-network-failure]: https://developer.apple.com/documentation/cloudkit/ckerror/code/networkfailure
 
-### Borrar los datos de una familia de prueba
+### Borrar los datos de la familia
 
-En ambos iPhone, instala la misma compilación Debug actualizada. El
-administrador abre el avatar de Inicio y toca **Mi perfil > Borrar datos
+En ambos iPhone, instala una compilación actualizada de Debug o Release.
+El administrador abre el menú de Inicio y toca **Mi perfil > Borrar datos
 de la familia**. La confirmación **Borrar datos** es permanente. Restablece
 a cero los saldos de esa familia y elimina sus movimientos, solicitudes
-pendientes y metas. Conserva las membresías, invitaciones, accesos y PIN,
-además de los datos de cualquier otra familia. Las tarjetas de alcancías
-de prueba siguen disponibles para empezar de nuevo.
+pendientes, metas y alcancías compartidas. Conserva las membresías,
+invitaciones y PIN, además de los datos de cualquier otra familia.
+Las alcancías personales vuelven a crearse con saldo cero.
 
 Los iPhone que estén desconectados aplican el borrado cuando vuelven a
 sincronizar con esa familia. Si corresponde, abre Cofre de Sueños en el
@@ -1169,8 +1183,8 @@ En CloudKit, el registro de familia tiene `ledgerGeneration` y
 `ledgerResetPending`. La generación cero mantiene la compatibilidad con
 el historial anterior. El administrador guarda la nueva generación con
 la política de comparar la versión del registro, elimina los datos del
-historial y del buzón de esa familia y confirma la operación. Las zonas
-y las comparticiones permanecen disponibles. La réplica usa nombres
+historial y del buzón de esa familia, elimina sus alcancías del catálogo y
+confirma la operación. La réplica usa nombres
 de registro específicos de la generación y desestima los envíos antiguos.
 Cada almacén SwiftData aplica la generación de forma transaccional al
 vaciar las dos tablas de datos. Si se interrumpe, volver a tocar

@@ -24,7 +24,7 @@
 - Registrar movimientos como libro mayor inmutable. Corregir con una entrada
   compensatoria vinculada al movimiento original; no editar ni eliminar
   historial financiero como corrección. El borrado integral de los datos de
-  una familia de prueba en Debug requiere verificar al propietario y su
+  una familia en Debug o Release requiere verificar al propietario y su
   familia activa, confirmación permanente y una nueva generación que
   descarte las copias anteriores. Mantener el aislamiento de las otras
   familias y proteger las comparticiones y credenciales.

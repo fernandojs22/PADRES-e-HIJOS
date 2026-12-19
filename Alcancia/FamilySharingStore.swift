@@ -222,8 +222,16 @@
       let verified = await perform(keepingMembershipsWhileChecking: true) {
         try await self.loadMemberships()
       }
-      guard verified else { return .failed }
-      let ledgerChanged = await ledgerObserver?.refresh() ?? false
+      guard verified else {
+        FamilyBackgroundUpdates.scheduleQueueRetry()
+        return .failed
+      }
+      let ledgerChanged: Bool
+      if let ledgerObserver {
+        ledgerChanged = await ledgerObserver.refresh()
+      } else {
+        ledgerChanged = await FamilyBackgroundUpdates.refreshSelectedFamily()
+      }
       let current = (memberships, invitationSummary, deferredExpensePending, memberExpensePending)
       return previous != current || ledgerChanged ? .newData : .noData
     }

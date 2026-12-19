@@ -309,11 +309,22 @@ private struct DashboardView: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItem(placement: .principal) {
-        Text(workspace == nil ? "Datos de ejemplo" : "Inicio")
+        Text(workspace == nil ? "Datos de ejemplo" : buildVersion)
           .font(.caption.weight(.semibold))
           .foregroundStyle(.secondary)
       }
     }
+  }
+
+  private var buildVersion: String {
+    #if DEBUG
+      let configuration = "Debug"
+    #else
+      let configuration = "Release"
+    #endif
+    guard let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
+    else { return configuration }
+    return "\(configuration) \(version)"
   }
 
   private var administratorContent: some View {

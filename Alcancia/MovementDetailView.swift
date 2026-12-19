@@ -99,13 +99,10 @@ struct MovementDetailView: View {
           .buttonStyle(PrimaryActionButtonStyle(color: Palette.coral))
           .listRowBackground(Color.clear)
           .disabled(correcting)
-          if let correctionError {
-            Label(correctionError, systemImage: "exclamationmark.circle")
-          }
         } footer: {
           Text("Anular o cambiar el importe genera una corrección. El concepto y la fecha se pueden editar directamente.")
         }
-      } else if isReversed {
+      } else if isReversed && !correcting && correctionError == nil {
         Section {
           Label("Movimiento compensado", systemImage: "arrow.uturn.backward.circle")
           Text("Este movimiento ya tiene un reverso. Si hay un reemplazo, puedes abrirlo desde el historial.")
@@ -136,6 +133,15 @@ struct MovementDetailView: View {
             .foregroundStyle(.secondary)
         } footer: {
           Text("Demostración: no se guardará ninguna corrección ni cambiará el saldo.")
+        }
+      }
+      if correcting || correctionError != nil {
+        Section {
+          if correcting {
+            ProgressView("Confirmando en iCloud…")
+          } else if let correctionError {
+            Label(correctionError, systemImage: "clock")
+          }
         }
       }
     }

@@ -1,4 +1,5 @@
 #if DEBUG || FAMILY_ICLOUD
+  import BackgroundTasks
   import CloudKit
   import Observation
   import SwiftUI
@@ -11,6 +12,11 @@
     private(set) var pending: [FamilyBankPendingChange] = []
     private var sentMemberRequests = Set<UUID>()
     private var queueReadable = false
+    private let persistsCache: Bool
+
+    init(persistsCache: Bool = true) {
+      self.persistsCache = persistsCache
+    }
 
     var snapshot: FamilyBankCatalog.Snapshot {
       var visible = confirmedSnapshot
@@ -52,6 +58,9 @@
     private var refreshTask: Task<Void, Never>?
     private var backgroundExecution: FamilyBackgroundExecution?
     private var refreshAfterWrite = false
+    private var retryNetworkFailure = false
+    private(set) var backgroundRetryAfter: TimeInterval?
+    private(set) var confirmedBackgroundRead = false
     private var removingMember = false
     private var savingSharedPhoto = false
     private(set) var showingCachedBanks = false
@@ -103,6 +112,7 @@
         ledgerGeneration: generation)]
       try cache.savePendingChanges(updated)
       pending = updated
+      FamilyBackgroundUpdates.scheduleQueueRetry()
     }
 
     func enqueue(_ change: FamilyBankPendingChange, isActive: () -> Bool) throws {
@@ -117,6 +127,7 @@
       let updated = pending + [change]
       try cache.savePendingChanges(updated)
       pending = updated
+      FamilyBackgroundUpdates.scheduleQueueRetry()
     }
 
     func record(
@@ -168,7 +179,7 @@
             if !projected.contains(where: { $0.id == draft.id }) { projected.append(draft) }
             guard isActive(), self.generation == generation else { return false }
             let remaining = pending.filter { $0.id != change.id }
-            try cache.savePendingChanges(remaining)
+            if persistsCache { try cache.savePendingChanges(remaining) }
             pending = remaining
             sent = true
           } catch let error as FamilyBank.Failure {
@@ -235,7 +246,7 @@
         }
       }
       guard remaining.count != pending.count else { return }
-      try cache.savePendingChanges(remaining)
+      if persistsCache { try cache.savePendingChanges(remaining) }
       pending = remaining
       sentMemberRequests.formIntersection(remaining.map(\.id))
     }
@@ -312,6 +323,21 @@
       startRefresh(catalog, isActive: isActive)
     }
 
+    func confirmSavedCorrection(
+      _ change: FamilyBankPendingChange, catalog: FamilyBankCatalog, isActive: @escaping () -> Bool
+    ) async -> Bool {
+      synchronizeSavedMovement(catalog, isActive: isActive)
+      let deadline = ContinuousClock.now + .seconds(12)
+      while isActive(), !Task.isCancelled, refreshTask != nil,
+        pending.contains(where: { $0.id == change.id }), ContinuousClock.now < deadline
+      {
+        try? await Task.sleep(for: .milliseconds(250))
+      }
+      return isActive() && confirmedSnapshot.banks.contains {
+        $0.id == change.bankID && change.isConfirmed(in: $0)
+      }
+    }
+
     func refresh(_ catalog: FamilyBankCatalog, isActive: @escaping () -> Bool) async {
       if let refreshTask {
         await refreshTask.value
@@ -327,6 +353,9 @@
 
     private func startRefresh(_ catalog: FamilyBankCatalog, isActive: @escaping () -> Bool) {
       guard refreshTask != nil || (!busy && !removingMember && !savingSharedPhoto) else { return }
+      if !pending.isEmpty {
+        FamilyBackgroundUpdates.scheduleQueueRetry()
+      }
       if !pending.isEmpty, backgroundExecution == nil {
         backgroundExecution = FamilyBackgroundExecution { [weak self] in
           self?.refreshTask?.cancel()
@@ -341,16 +370,33 @@
           refreshAfterWrite = false
           refreshTask = nil
           busy = false
+          if isActive(), pending.isEmpty {
+            BGTaskScheduler.shared.cancel(
+              taskRequestWithIdentifier: FamilyBackgroundUpdates.queueRetryID)
+          }
         }
         repeat {
           refreshAfterWrite = false
           await refreshCatalog(catalog, isActive: isActive)
+          for seconds in [2, 5] where !pending.isEmpty {
+            guard retryNetworkFailure, isActive(), !Task.isCancelled else { break }
+            try? await Task.sleep(for: .seconds(seconds))
+            guard !Task.isCancelled else { break }
+            await refreshCatalog(catalog, isActive: isActive)
+          }
         } while refreshAfterWrite && isActive() && !Task.isCancelled
       }
     }
 
+    func refreshInBackground(_ catalog: FamilyBankCatalog, isActive: () -> Bool) async {
+      await refreshCatalog(catalog, isActive: isActive)
+    }
+
     private func refreshCatalog(_ catalog: FamilyBankCatalog, isActive: () -> Bool) async {
       let startedGeneration = generation
+      retryNetworkFailure = false
+      backgroundRetryAfter = nil
+      confirmedBackgroundRead = false
       do {
         try await publishOwnerMovements(catalog) {
           isActive() && generation == startedGeneration && !Task.isCancelled
@@ -379,6 +425,7 @@
           showConfirmed(latest)
           try removeConfirmedChanges()
         }
+        confirmedBackgroundRead = true
       } catch {
         guard isActive(), generation == startedGeneration, !Task.isCancelled else { return }
         let cloudCode = (error as? CKError)?.code
@@ -392,40 +439,30 @@
             ledgerGeneration: confirmedSnapshot.ledgerGeneration)
           showingCachedBanks = !available.isEmpty
         }
-        issue = error.localizedDescription
+        retryNetworkFailure = cloudCode == .networkFailure
+        if FamilyLedgerSync.isConnectionError(error) || cloudCode == .serviceUnavailable
+            || cloudCode == .requestRateLimited || cloudCode == .zoneBusy
+            || cloudCode == .serverRecordChanged
+        {
+          backgroundRetryAfter = max(60, (error as? CKError)?.retryAfterSeconds ?? 60)
+        }
+        if persistsCache, !pending.isEmpty, let backgroundRetryAfter {
+          FamilyBackgroundUpdates.scheduleQueueRetry(after: backgroundRetryAfter)
+        }
+        issue = retryNetworkFailure
+          ? "Conexión con iCloud interrumpida. El cambio sigue guardado para reintentar."
+          : error.localizedDescription
       }
     }
 
     private func publishOwnerMovements(_ catalog: FamilyBankCatalog, isActive: () -> Bool) async throws {
-      guard catalog.family.isOwner, let ledgerGeneration = confirmedSnapshot.ledgerGeneration,
-        queueReadable
-      else { return }
-      var catalog = catalog
-      catalog.expectedGeneration = ledgerGeneration
-      var blockedBanks = Set<String>()
-      for change in pending where change.ledgerGeneration == ledgerGeneration {
-        guard isActive() else { return }
-        guard !blockedBanks.contains(change.bankID) else { continue }
-        guard case .movement(let amount, let concept, let date) = change.action,
-          let bank = confirmedSnapshot.banks.first(where: { $0.id == change.bankID })
-        else {
-          blockedBanks.insert(change.bankID)
-          continue
-        }
-        do {
-          let updated = try await catalog.addMovement(
-            id: change.id, to: bank, amount: amount, concept: concept, date: date,
-            verifyRecipient: true)
-          guard isActive(), let index = confirmedSnapshot.banks.firstIndex(where: { $0.id == bank.id })
-          else { return }
-          confirmedSnapshot.banks[index] = updated
-          storeCurrentCache()
-          try removeConfirmedChanges()
-        } catch is FamilyBank.Failure {
-          blockedBanks.insert(change.bankID)
-        } catch let error as CKError where error.code == .unknownItem || error.code == .zoneNotFound {
-          blockedBanks.insert(change.bankID)
-        }
+      guard queueReadable else { return }
+      try await catalog.publishQueuedOwnerMovements(pending, isActive: isActive) { updated in
+        guard let index = confirmedSnapshot.banks.firstIndex(where: { $0.id == updated.id })
+        else { return }
+        confirmedSnapshot.banks[index] = updated
+        storeCurrentCache()
+        try removeConfirmedChanges()
       }
     }
 
@@ -454,6 +491,7 @@
     }
 
     private func storeCurrentCache() {
+      guard persistsCache else { return }
       cache?.save(
         confirmedSnapshot.banks, memberPhotos: confirmedSnapshot.memberPhotos ?? [:],
         ownerBankID: confirmedSnapshot.ownerBankID,

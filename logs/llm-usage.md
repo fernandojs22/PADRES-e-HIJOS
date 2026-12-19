@@ -57,6 +57,8 @@ verificables para este proyecto.
 | T41 | Borrado familiar en Release | Mostrar la acción existente y confirmar el alcance | Compilar Debug y Release | Codex | | | | | | | | | In review | Debug y Release compilaron. Release 1.8.3 instalado en el iPhone administrador. PDF 177. Prueba de borrado y contadores pendientes (partial). |
 | T42 | Confirmación de anulaciones | Priorizar correcciones y mostrar confirmación de iCloud | Compilar Debug y Release y verificar entre iPhone | Codex | | | | | | | | | In review | Anulación de Gasolina pendiente observada en 1.8.3. Debug y Release compilaron; Release 1.8.4 instalado. Pruebas locales aprobadas. PDF 178. Validación física y contadores pendientes (partial). |
 | T43 | Recepción en segundo plano | Consultar el catálogo y emitir avisos sin depender de Inicio | Compilar Debug y Release y verificar en iPhone | Codex | | | | | | | | | In review | Debug y Release compilaron, pruebas locales aprobadas. El iPhone bloqueado impidió la instalación. PDF 179. Validación física y contadores pendientes (partial). |
+| T44 | Texto grande | Ajustar el carrusel y el filtro de Metas | Compilar Debug y Release | Codex | | | | | | | | | Done | Debug y Release compilaron para el simulador. PDF 180. El creador confirmó la prueba de Release 1.8.6. Contadores parciales. |
+| T45 | Cierre y preparación de TestFlight | Registrar la aceptación y archivar Release para iPhone | Verificar versión y firma local del archivo | Codex | | | | | | | | | Done | Módulo 9 cerrado. Archivo 1.8.6 (6) firmado para desarrollo. Distribución y validación en CloudKit Production pendientes. Contadores parciales. |
 
 ### Cobertura de M6
 

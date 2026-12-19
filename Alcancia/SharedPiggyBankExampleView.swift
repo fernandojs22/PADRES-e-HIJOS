@@ -53,18 +53,23 @@ struct SharedPiggyBankAvatar: View {
 }
 
 struct SharedPiggyBankCard: View {
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   let name: String
   let balance: String
   var symbol = "sun.max.fill"
   var photo: Data? = nil
 
   var body: some View {
-    HStack(alignment: .top, spacing: 12) {
+    let stacked = dynamicTypeSize.isAccessibilitySize
+    let layout = stacked
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+      : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+    layout {
       SharedPiggyBankAvatar(symbol: symbol, photo: photo, size: 90)
       VStack(alignment: .leading, spacing: 5) {
         Text(name)
           .font(.title2.bold())
-          .lineLimit(1)
+          .lineLimit(stacked ? nil : 1)
           .minimumScaleFactor(0.75)
         Text("Disponible").font(.subheadline).foregroundStyle(.secondary)
         Text(balance)

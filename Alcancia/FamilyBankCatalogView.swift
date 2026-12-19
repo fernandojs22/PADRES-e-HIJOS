@@ -774,18 +774,27 @@
   }
 
   struct MemberBankBalanceCard: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let bank: FamilyBank
     let photo: Data?
 
     private var shared: Bool { bank.personalOwner == nil }
 
     var body: some View {
-      HStack(spacing: 12) {
+      let stacked = dynamicTypeSize.isAccessibilitySize
+      let layout = stacked
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+        : AnyLayout(HStackLayout(spacing: 12))
+      layout {
         VStack(alignment: .leading, spacing: 8) {
-          Text(shared ? bank.displayName : "Dinero que tienes")
+          let title = Text(shared ? bank.displayName : "Dinero que tienes")
             .font(.headline)
-            .lineLimit(2, reservesSpace: true)
             .minimumScaleFactor(0.75)
+          if stacked {
+            title
+          } else {
+            title.lineLimit(2, reservesSpace: true)
+          }
           Text(MovementWorkspace.amount(bank.balance, currency: bank.currency))
             .font(.largeTitle.bold())
             .lineLimit(1)

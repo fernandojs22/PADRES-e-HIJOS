@@ -160,6 +160,47 @@ en ese entorno. [Guía de despliegue de CloudKit][cloudkit-production-schema]
 
 [cloudkit-production-schema]: https://developer.apple.com/documentation/cloudkit/deploying-an-icloud-container-s-schema
 
+### Preparar la primera beta en TestFlight
+
+1. En App Store Connect, verifica que **Cofre de Sueños** exista en el equipo
+   correcto y que el identificador de la app coincida con el Bundle ID
+   configurado en el target. Confirma que el número de compilación esté
+   disponible para la versión 1.8.6.
+   [Registrar una app en App Store Connect][app-store-connect-record].
+2. En CloudKit Console, selecciona el contenedor de los entitlements y
+   despliega el esquema de **Development** a **Production**. Comprueba
+   los tipos, campos e índices que necesita la compilación, incluido
+   `FamilyCotitularApproval`. Prepara una familia nueva para la beta.
+   [Desplegar el esquema de CloudKit][cloudkit-production-schema].
+3. En Xcode, selecciona **Any iOS Device** y usa **Product > Archive**.
+   El esquema `Alcancia` ya archiva en Release. En **Organizer**, valida
+   el archivo y usa **Distribute App > App Store Connect** para subirlo.
+   Este método permite probar con invitados externos después de la
+   revisión beta. Usa **TestFlight Internal Only** solo si la compilación
+   se limitará al equipo de App Store Connect.
+   [Distribuir con Xcode][xcode-distribute].
+4. Cuando Apple termine de procesar la compilación, completa la información
+   beta que solicite App Store Connect. Añádela primero al grupo interno,
+   instala desde TestFlight y ejecuta la matriz de Release con dos cuentas
+   en Production. Para equipos externos, crea un grupo externo y tramita la
+   revisión beta antes de enviar invitaciones.
+   [Pruebas internas][testflight-internal].
+   [Pruebas externas][testflight-external].
+
+Texto para **Qué probar** en la primera beta.
+
+> Crea una familia de prueba e invita a un miembro. Comprueba depósitos,
+> gastos y metas entre dos iPhone. Registra un gasto sin conexión y verifica
+> que aparezca una sola vez al reconectar. Prueba las notificaciones con la
+> pantalla bloqueada y revisa la navegación con texto grande y VoiceOver.
+> Si encuentras un problema, indica el modelo de iPhone, la versión de iOS,
+> el rol y los pasos para reproducirlo.
+
+[app-store-connect-record]: https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/
+[xcode-distribute]: https://developer.apple.com/documentation/xcode/distributing-your-app-for-beta-testing-and-releases
+[testflight-internal]: https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/
+[testflight-external]: https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers/
+
 ### Validar el módulo 9 en Release
 
 En Xcode, selecciona **Product > Scheme > Edit Scheme > Run > Info**,

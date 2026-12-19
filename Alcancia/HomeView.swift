@@ -604,6 +604,7 @@ private struct PiggyBankLink: View {
 }
 
 struct PiggyBankCard: View {
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   let name: String
   let imageName: String
   let balance: String
@@ -611,7 +612,11 @@ struct PiggyBankCard: View {
   var customAvatar: AnyView?
 
   var body: some View {
-    HStack(alignment: .top, spacing: 12) {
+    let stacked = dynamicTypeSize.isAccessibilitySize
+    let layout = stacked
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+      : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+    layout {
       Group {
         if let customAvatar {
           customAvatar
@@ -624,21 +629,31 @@ struct PiggyBankCard: View {
       .clipShape(Circle())
       .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 5) {
-        Text(name).font(.title2.bold()).lineLimit(2).minimumScaleFactor(0.75)
+        Text(name).font(.title2.bold())
+          .lineLimit(stacked ? nil : 2).minimumScaleFactor(0.75)
         Text("Disponible").font(.subheadline).foregroundStyle(Palette.green)
         Text(balance).font(.title.bold()).foregroundStyle(Palette.green)
           .lineLimit(1).minimumScaleFactor(0.55)
       }
-      Spacer(minLength: 0)
-      Image(systemName: symbol)
-        .font(.headline)
-        .foregroundStyle(Palette.ink)
-        .padding(8)
-        .background(Color.blue.opacity(0.10), in: Circle())
-        .scaleEffect(0.6, anchor: .topTrailing)
-        .accessibilityHidden(true)
+      if !stacked {
+        Spacer(minLength: 0)
+        symbolBadge
+      }
     }
     .cardStyle()
+    .overlay(alignment: .topTrailing) {
+      if stacked { symbolBadge.padding(16) }
+    }
+  }
+
+  private var symbolBadge: some View {
+    Image(systemName: symbol)
+      .font(.headline)
+      .foregroundStyle(Palette.ink)
+      .padding(8)
+      .background(Color.blue.opacity(0.10), in: Circle())
+      .scaleEffect(0.6, anchor: .topTrailing)
+      .accessibilityHidden(true)
   }
 }
 

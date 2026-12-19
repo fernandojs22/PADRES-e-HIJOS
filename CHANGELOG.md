@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+- **1.8.6** da más espacio al texto de las tarjetas del carrusel y al
+  filtro de Metas con los tamaños de accesibilidad de iOS.
+  El creador confirmó su prueba en Release y el cierre del módulo 9.
+  [Preparación de la primera beta](README.md#preparar-la-primera-beta-en-testflight).
+
 - **1.8.5** consulta cambios y prepara avisos nativos cuando iOS despierta
   la app, incluso si Inicio aún no está cargado.
 

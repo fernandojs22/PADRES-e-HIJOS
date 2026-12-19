@@ -124,12 +124,19 @@ se consultan en **Mi perfil > Sincronización**. Inicio muestra un acceso
 directo a esa pantalla si hay cambios rechazados que el usuario pueda
 revisar. Los avisos rutinarios del administrador duran 2.5 segundos.
 
-### Módulo 9 en validación
+### Módulo 9 cerrado en Release
 
-La regresión final en Release abarca trabajo sin conexión, banners nativos,
-VoiceOver y texto grande, revocación de Cotitular e aislamiento entre
-familias. Mantener el módulo abierto hasta registrar los resultados de las
-pruebas físicas. Ver [la matriz de aceptación](README.md#validar-el-módulo-9-en-release).
+El creador confirmó que probó Release 1.8.6 y aprobó el cierre del módulo.
+La primera beta debe repetir la matriz con dos cuentas de prueba en
+CloudKit Production. Registrar los resultados por caso antes de ampliar
+la distribución.
+[Matriz de aceptación](README.md#validar-el-módulo-9-en-release).
+[Preparación de TestFlight](README.md#preparar-la-primera-beta-en-testflight).
+
+Desde 1.8.6, las tarjetas del carrusel y el filtro de Metas se apilan
+con los tamaños de accesibilidad de iOS. Los tamaños normales conservan
+la composición horizontal aprobada. La matriz de la beta conserva la
+comprobación de texto grande y los anuncios de VoiceOver.
 
 Una señal silenciosa de CloudKit puede consultar el catálogo de la familia
 seleccionada aunque la pantalla del rol no esté cargada. Revalidar cuenta

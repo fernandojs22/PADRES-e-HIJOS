@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SavingsGoalsView: View {
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(\.savingsGoalWorkspace) private var workspace
   var administrator = false
   var refresh: (() async -> Void)? = nil
@@ -44,9 +45,14 @@ struct SavingsGoalsView: View {
           .foregroundStyle(.secondary)
 
         if administrator {
-          HStack {
+          let stacked = dynamicTypeSize.isAccessibilitySize
+          let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout())
+          layout {
             Text("Alcancía").font(.headline)
-            Spacer()
+              .accessibilityHidden(true)
+            if !stacked { Spacer() }
             Picker("Alcancía", selection: $selectedBank) {
               Text("Todas").tag(nil as String?)
               if workspace == nil {
@@ -64,8 +70,9 @@ struct SavingsGoalsView: View {
             .accessibilityValue(
               destination.map { $0.shared ? $0.name + ", compartida" : $0.name }
                 ?? (selectedBank == "Vacaciones" ? "Vacaciones, compartida" : selectedBank ?? "Todas"))
-            .fixedSize(horizontal: true, vertical: false)
+            .fixedSize(horizontal: !stacked, vertical: false)
           }
+          .frame(maxWidth: .infinity, alignment: .leading)
           .padding(16)
           .background(.white, in: RoundedRectangle(cornerRadius: 18))
         }

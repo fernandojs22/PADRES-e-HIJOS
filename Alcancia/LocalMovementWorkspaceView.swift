@@ -687,7 +687,11 @@
         id: id, bank: bank, kind: kind == .deposit ? .deposit : .expense,
         unsignedMinorUnits: minorUnits, concept: concept, role: role, date: date)
       if bank == .personal {
-        Task { await synchronize() }
+        sync.synchronizeSavedMovement(family: family, store: store, context: context,
+                                      isSelected: isSelected) {
+          reloadSnapshots()
+          _ = await deliverNotifications()
+        }
       } else {
         Task { await deliverNotifications() }
       }

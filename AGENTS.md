@@ -64,8 +64,12 @@ seleccionar su alcancía primero y luego las compartidas autorizadas.
 Quitar Cotitular devuelve al miembro a sus permisos habituales al
 comprobar el cambio. Las solicitudes se siguen validando contra el
 permiso vigente. El creador confirmó la ronda de aceptación de Cotitular
-en Release. El selector de gasto añadido después de esa ronda queda
-pendiente de revisión visual.
+en Release, el selector en ambos formularios y los botones sin chevrón.
+La autorización de una solicitud de cotitular se decide en la misma
+transacción de CloudKit que actualiza la revisión del permiso familiar.
+Si la revocación se guarda primero, la solicitud antigua no se aprueba.
+Si la aprobación se guarda primero, la operación puede publicarse después
+una sola vez, con la generación y el saldo aún válidos.
 
 Antes de entrar por primera vez con una familia nueva o una invitación
 aceptada, pedir el apodo y ofrecer género, fecha de nacimiento opcional
@@ -112,6 +116,21 @@ aparezca en el historial confirmado. Los datos de diagnóstico y la cola
 se consultan en **Mi perfil > Sincronización**. Inicio muestra un acceso
 directo a esa pantalla si hay cambios rechazados que el usuario pueda
 revisar. Los avisos rutinarios del administrador duran 2.5 segundos.
+
+### Módulo 9 en validación
+
+La regresión final en Release abarca trabajo sin conexión, banners nativos,
+VoiceOver y texto grande, revocación de Cotitular e aislamiento entre
+familias. Mantener el módulo abierto hasta registrar los resultados de las
+pruebas físicas. Ver [la matriz de aceptación](README.md#validar-el-módulo-9-en-release).
+
+Al guardar un movimiento, iniciar el envío desde la cola persistente y
+solicitar a iOS tiempo para terminarlo si la app pasa a segundo plano.
+La sincronización compartida continúa al salir de Inicio. En el
+administrador, priorizar los movimientos del catálogo antes de descargar
+el resto de los datos. Conservar el identificador de cada envío y el
+reloj hasta su confirmación. Si iOS interrumpe el envío o el usuario
+fuerza el cierre, conservar la operación para el siguiente intento.
 
 ### Módulo 8 cerrado en Release
 

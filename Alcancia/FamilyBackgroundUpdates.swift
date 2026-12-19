@@ -1,5 +1,25 @@
 #if DEBUG || FAMILY_ICLOUD
   import CloudKit
+  import UIKit
+
+  @MainActor
+  final class FamilyBackgroundExecution {
+    private var identifier: UIBackgroundTaskIdentifier = .invalid
+
+    init(onExpiration: @escaping @MainActor () -> Void) {
+      identifier = UIApplication.shared.beginBackgroundTask(withName: "Sincronizar alcancía") {
+        [weak self] in
+        onExpiration()
+        self?.finish()
+      }
+    }
+
+    func finish() {
+      guard identifier != .invalid else { return }
+      UIApplication.shared.endBackgroundTask(identifier)
+      identifier = .invalid
+    }
+  }
 
   enum FamilyBackgroundUpdates {
     private static let privateID = "cofre.family.private.v1"

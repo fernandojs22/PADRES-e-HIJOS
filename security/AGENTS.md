@@ -9,10 +9,18 @@
   para cada operación en un componente de confianza.
 - Un miembro puede leer su alcancía, metas y movimientos propios y solicitar
   gastos manuales para ella. También puede consultar el saldo y movimientos de
-  las alcancías compartidas a las que fue autorizado, sin crear ni modificar
-  movimientos o datos de esas alcancías. Un administrador solo opera las
+  las alcancías compartidas a las que fue autorizado. Cotitular permite
+  solicitar depósitos en la propia y depósitos y gastos en las compartidas
+  autorizadas. El buzón privado recibe las solicitudes y el historial conserva
+  el permiso de lectura. Un administrador solo opera las
   alcancías y administra las metas autorizadas de su familia. La edad o el parentesco no conceden
   permisos automáticamente.
+- Aprobar una solicitud de Cotitular con el permiso vigente y una revisión
+  condicional del registro familiar, en una escritura atómica de su zona.
+  Validar autoría y contenido del comprobante al recuperar la aprobación.
+  Si la revocación gana, las solicitudes sin aprobación del permiso anterior
+  caducan. Una aprobación anterior puede publicarse una vez, previa
+  validación de generación y saldo.
 - Registrar movimientos como libro mayor inmutable. Corregir con una entrada
   compensatoria vinculada al movimiento original; no editar ni eliminar
   historial financiero como corrección. El borrado integral de los datos de

@@ -49,6 +49,8 @@ verificables para este proyecto.
 | M8 | Experiencia del miembro | Detalle de historial y metas compartidas | Verificar el recorrido Release entre dos cuentas | Codex | | | | | | | | | Done | El creador confirmó en ambos iPhone el gasto sin conexión sincronizado una sola vez, saldos iguales, desaparición del reloj, historial y metas. Debug y Release compilaron. PDF 169. Contadores pendientes (partial). |
 | T35 | Campos y acciones de movimientos | Tamaños de texto y botones, guía de Cotitular | Compilar Debug y Release | Codex | | | | | | | | | Done | Ambas configuraciones compilaron. PDF 170 y prueba de Cotitular documentada para dos iPhone. Contadores pendientes (partial). |
 | T36 | Selector de Cotitular y revisión de seguridad | Enlaces sin chevrón y destinos autorizados | Compilar Debug y Release, revisar autorización | Codex | | | | | | | | | Done | Ambas configuraciones compilaron y 13 pruebas locales de autorización pasaron. PDF 171. Revisión visual y contadores pendientes (partial). |
+| M9 | Calidad y primera prueba | Revocación de Cotitular y matriz de Release | Validar funcionamiento entre cuentas y accesibilidad | Codex | | | | | | | | | In review | Debug y Release compilaron. Pasaron 13 pruebas de autorización y las pruebas del libro mayor. Release instalado en dos iPhone. PDF 172. Pruebas físicas y contadores pendientes (partial). |
+| T37 | Envío de depósitos en segundo plano | Proteger el envío y priorizar la cola | Compilar ambas configuraciones y probar en iPhone | Codex | | | | | | | | | In review | Debug y Release compilaron. Release instalado en el iPhone administrador. Pruebas locales aprobadas. PDF 173. Validación entre dos iPhone y contadores pendientes (partial). |
 
 ### Cobertura de M6
 

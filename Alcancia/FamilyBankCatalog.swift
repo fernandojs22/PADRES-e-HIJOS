@@ -134,7 +134,9 @@
           id: key, name: member.name, currency: "DOP", personalOwner: key, movements: [])
         if member.id != legacyMember {
           try await prepare(bank, recipients: [member.id])
-        } else if try await store.contributionGrant(for: member.id, in: family) == nil {
+        } else if !knownZones.contains(zoneID(key + inboxSuffix)),
+          try await store.contributionGrant(for: member.id, in: family) == nil
+        {
           continue
         }
         try await prepareExpenseInbox(key: key, member: member.id)
@@ -547,14 +549,22 @@
 
     func addMovement(
       id: UUID, to bank: FamilyBank, amount: Int, concept: String, date: Date? = nil,
-      fromMember: Bool? = nil
+      fromMember: Bool? = nil, verifyRecipient: Bool = false
     ) async throws -> FamilyBank {
-      _ = try await verifySession()
+      let account = try await verifySession()
       guard family.isOwner, amount != 0, (-100_000_000...100_000_000).contains(amount),
         !concept.isEmpty, concept.count <= 120
       else { throw Failure.invalidBank }
       let record = try await database.record(for: bankRecordID(zoneID(bank.id)))
       var latest = try decode(record)
+      guard latest.id == bank.id else { throw Failure.invalidBank }
+      if verifyRecipient, let recipient = latest.personalOwner,
+        recipient != Self.memberKey(account, familyID: family.familyID)
+      {
+        let members = try await store.confirmedMembers(in: family)
+        guard members.contains(where: { Self.memberKey($0.id, familyID: family.familyID) == recipient })
+        else { throw Failure.invalidAccess }
+      }
       guard latest.rejectedRequests?.contains(id) != true else { throw Failure.invalidBank }
       if let existing = latest.movements.first(where: { $0.id == id }) {
         guard existing.amount == amount, existing.concept == concept else {
@@ -724,10 +734,12 @@
       guard !bank.movements.contains(where: { $0.id == movement.id }),
         bank.rejectedRequests?.contains(movement.id) != true,
         try await verifiedSession().generation == generation,
-        try await store.contributionGrant(for: member, in: family) == request.grant
+        try await store.approveCotitularContribution(request, from: member, in: family)
       else { return }
       do {
-        _ = try await addMovement(
+        var catalog = self
+        catalog.expectedGeneration = generation
+        _ = try await catalog.addMovement(
           id: movement.id, to: bank, amount: movement.amount,
           concept: movement.concept, date: movement.date, fromMember: true)
       } catch Failure.insufficientFunds {

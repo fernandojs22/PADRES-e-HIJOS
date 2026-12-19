@@ -385,6 +385,74 @@
       return try JSONDecoder().decode([String: String].self, from: data)
     }
 
+    func approveCotitularContribution(
+      _ request: FamilyBankCatalog.Contribution, from member: CKRecord.ID, in family: Membership
+    ) async throws -> Bool {
+      guard family.isOwner, request.isValid else { throw Failure.invalidShare }
+      let session = try await verifyBankSessionState(family)
+      guard session.generation == request.generation else { return false }
+      let revision = accountRevision
+      let database = container.privateCloudDatabase
+      let id = CKRecord.ID(
+        recordName: "CotitularApproval-\(request.movement.id.uuidString)", zoneID: family.id)
+      let key = FamilyBankCatalog.memberKey(member, familyID: family.familyID)
+      let encoder = JSONEncoder()
+      encoder.outputFormatting = .sortedKeys
+      let digest = Data(SHA256.hash(data: Data(key.utf8) + (try encoder.encode(request))))
+
+      for attempt in 0..<3 {
+        let record = try await readOwnedFamily(family, in: database)
+        let state = try Self.ledgerState(from: record)
+        guard !state.pending, state.number == request.generation else { return false }
+        do {
+          let receipt = try await database.record(for: id)
+          guard receipt.recordType == "FamilyCotitularApproval",
+            receipt.creatorUserRecordID == session.account,
+            receipt.lastModifiedUserRecordID == session.account,
+            receipt["digest"] as? Data == digest
+          else { throw Failure.invalidShare }
+          guard try await container.userRecordID() == session.account, revision == accountRevision
+          else { throw Failure.accountChanged }
+          return true
+        } catch let error as CKError where error.code == .unknownItem {
+          // Una solicitud nueva necesita el permiso vigente en esta revisión.
+        }
+        guard record.creatorUserRecordID == session.account,
+          record.lastModifiedUserRecordID == session.account
+        else { throw Failure.invalidShare }
+        guard try contributionGrants(in: record)[key] == request.grant else { return false }
+        let zone = try await database.recordZone(for: family.id)
+        guard zone.capabilities.contains(.atomic) else { throw Failure.invalidShare }
+        guard try await container.userRecordID() == session.account, revision == accountRevision
+        else { throw Failure.accountChanged }
+        let receipt = CKRecord(recordType: "FamilyCotitularApproval", recordID: id)
+        receipt["digest"] = digest
+        record["cotitularApprovalRevision"] = UUID().uuidString
+        do {
+          let result = try await database.modifyRecords(
+            saving: [record, receipt], deleting: [], savePolicy: .ifServerRecordUnchanged,
+            atomically: true)
+          guard let updated = result.saveResults[record.recordID],
+            let approved = result.saveResults[id]
+          else { throw Failure.invalidShare }
+          _ = try updated.get()
+          _ = try approved.get()
+          return true
+        } catch let error as CKError where attempt < 2
+          && (Self.isRecordConflict(error) || error.code == .batchRequestFailed)
+        {
+          continue
+        }
+      }
+      throw Failure.invalidShare
+    }
+
+    private static func isRecordConflict(_ error: CKError) -> Bool {
+      error.code == .serverRecordChanged || (error.partialErrorsByItemID?.values.contains {
+        ($0 as? CKError)?.code == .serverRecordChanged
+      } ?? false)
+    }
+
     func setCotitular(_ enabled: Bool, for member: ConfirmedMember, in family: Membership)
       async throws
     {
@@ -394,18 +462,23 @@
       guard family.isOwner, members.contains(where: { $0.id == member.id })
       else { throw Failure.invalidShare }
       let database = container.privateCloudDatabase
-      let record = try await readOwnedFamily(family, in: database)
-      var grants = try contributionGrants(in: record)
       let key = FamilyBankCatalog.memberKey(member.id, familyID: family.familyID)
-      if enabled {
-        grants[key] = grants[key] ?? UUID().uuidString
-      } else {
-        grants.removeValue(forKey: key)
+      for attempt in 0..<3 {
+        let record = try await readOwnedFamily(family, in: database)
+        var grants = try contributionGrants(in: record)
+        if (grants[key] != nil) == enabled { return }
+        grants[key] = enabled ? UUID().uuidString : nil
+        guard try await container.userRecordID() == account, revision == accountRevision
+        else { throw Failure.accountChanged }
+        record["contributionGrants"] = try JSONEncoder().encode(grants)
+        do {
+          try await Self.saveLedgerState(record, in: database)
+          return
+        } catch let error as CKError where attempt < 2 && Self.isRecordConflict(error) {
+          continue
+        }
       }
-      guard try await container.userRecordID() == account, revision == accountRevision
-      else { throw Failure.accountChanged }
-      record["contributionGrants"] = try JSONEncoder().encode(grants)
-      try await Self.saveLedgerState(record, in: database)
+      throw Failure.invalidShare
     }
 
     func updateExitPIN(_ pin: String?, for member: ConfirmedMember, in family: Membership)

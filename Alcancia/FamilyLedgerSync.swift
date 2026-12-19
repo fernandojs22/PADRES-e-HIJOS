@@ -169,6 +169,19 @@
       memberLocalSpending = nil
     }
 
+    func synchronizeSavedMovement(
+      family: FamilySharingStore.Membership, store: FamilySharingStore, context: ModelContext,
+      isSelected: @escaping () -> Bool, onFinished: @escaping @MainActor () async -> Void
+    ) {
+      let execution = FamilyBackgroundExecution { [weak self] in self?.activeCheck?.cancel() }
+      Task {
+        defer { execution.finish() }
+        await synchronize(
+          family: family, store: store, context: context, manual: false, isSelected: isSelected)
+        await onFinished()
+      }
+    }
+
     func synchronize(
       family: FamilySharingStore.Membership, store: FamilySharingStore, context: ModelContext,
       manual: Bool, isSelected: @escaping () -> Bool
@@ -281,21 +294,20 @@
             if case .contribution(let request) = item { return request }
             return nil
           }
-          if !contributions.isEmpty,
-            let grant = try await store.contributionGrant(for: inbox.member, in: family)
+          let confirmedIDs = contributions.isEmpty
+            ? Set<UUID>() : Set(try ledger.personalHistoryForSharing().map(\.id))
+          for request in contributions where request.isValid && request.generation == generation.number
+            && request.bankID == LocalPiggyBank.personal.rawValue && request.movement.amount > 0
+            && !confirmedIDs.contains(request.movement.id)
           {
-            guard canAccess(), !Task.isCancelled,
-              try await store.verifyBankSessionState(family).generation == generation.number
-            else { return false }
-            for request in contributions where request.grant == grant && request.isValid
-              && request.generation == generation.number
-              && request.bankID == LocalPiggyBank.personal.rawValue && request.movement.amount > 0
-            {
-              do {
-                try ledger.confirmCotitularDeposit(request.movement)
-              } catch LocalMovementLedger.Failure.conflict {
-                continue
-              }
+            guard canAccess(), !Task.isCancelled else { return false }
+            guard try await store.approveCotitularContribution(request, from: inbox.member, in: family)
+            else { continue }
+            guard canAccess(), !Task.isCancelled else { return false }
+            do {
+              try ledger.confirmCotitularDeposit(request.movement)
+            } catch LocalMovementLedger.Failure.conflict {
+              continue
             }
           }
           let debits = requests.compactMap { request in request.debit.map { ($0, request) } }

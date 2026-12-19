@@ -160,6 +160,45 @@ en ese entorno. [Guía de despliegue de CloudKit][cloudkit-production-schema]
 
 [cloudkit-production-schema]: https://developer.apple.com/documentation/cloudkit/deploying-an-icloud-container-s-schema
 
+### Validar el módulo 9 en Release
+
+En Xcode, selecciona **Product > Scheme > Edit Scheme > Run > Info**,
+elige **Release** como configuración de compilación e instala esa misma
+versión en los dos iPhone. Usa una familia de prueba con un administrador
+y un miembro confirmado. Mantén intacta la familia habitual.
+
+| Prueba | Resultado esperado |
+| --- | --- |
+| Sin conexión | Apaga Wi-Fi y datos en el iPhone miembro, registra un gasto ficticio y vuelve a abrir la app. El gasto y el nuevo saldo siguen visibles con el reloj. Reconecta y desliza en Inicio del miembro, del administrador y del miembro otra vez. El reloj desaparece, los saldos coinciden y repetir la sincronización mantiene un solo movimiento. |
+| Notificaciones | Permite banners de Cofre de Sueños en iOS y desactiva un modo de concentración que los silencie. Con el destinatario en segundo plano y la pantalla bloqueada, prueba un depósito, un gasto, una invitación aceptada y los avisos de meta habilitados. Verifica el destinatario y que repetir la sincronización no duplique el aviso. Si tarda, registra si llegó en segundo plano o al volver a abrir. |
+| Accesibilidad | Activa VoiceOver y un tamaño grande de texto. Recorre Inicio, el selector de alcancías, el formulario de gasto, su historial y Metas. Verifica que se lean el importe y los botones, que se anuncie el reloj y que se pueda volver a Inicio. |
+| Aislamiento | Usa una segunda familia de prueba con una cuenta ajena a la primera. Crea una alcancía y un movimiento identificables por familia. Cada sesión solo debe mostrar sus datos autorizados. Confirma que una cuenta ajena no entra con un enlace privado reenviado. |
+| Revocación de Cotitular | Desactiva el permiso antes de que el administrador apruebe una solicitud pendiente con concepto único. Reconecta y comprueba que se descarte y se conserve el saldo. Reactiva y prueba una operación nueva. Si la solicitud anterior ya se había aprobado, puede publicarse una sola vez. |
+
+### Probar un depósito en segundo plano
+
+Guarda una mesada en Release y sal a la pantalla de inicio de iOS o bloquea
+el iPhone inmediatamente. Desde el iPhone del miembro, consulta el historial
+sin volver a abrir la app del administrador. La mesada debe aparecer una
+sola vez. Si el sistema interrumpe el envío, el reloj permanece hasta que
+se confirme la cola guardada. Repite por separado cerrando la app desde
+el selector para comprobar que el depósito sigue en la cola al reabrir.
+[Tiempo de ejecución en segundo plano en iOS](https://developer.apple.com/documentation/uikit/extending-your-app-s-background-execution-time)
+
+### Esquema de CloudKit para autorizaciones de Cotitular
+
+La compilación actual usa el campo String `cotitularApprovalRevision` de
+`FamilySharingTrial` y el tipo `FamilyCotitularApproval` con un campo Bytes
+`digest`. El comprobante usa un identificador determinista y un resumen
+criptográfico de la solicitud, sin guardar el importe ni el concepto en el
+registro de aprobación. En Development, prueba una operación en línea
+con Cotitular y verifica que se guardan ambos registros. Despliega el esquema
+a Production antes de probar esta compilación en TestFlight. Actualiza
+todos los iPhone que administren esa familia antes de evaluar la revocación.
+CloudKit aplica la escritura atómica dentro de una zona. El historial de la
+alcancía se publica por separado después de la aprobación.
+[Documentación de CloudKit](https://developer.apple.com/documentation/cloudkit/ckmodifyrecordsoperation/isatomic)
+
 ### Repetir la consulta de solo lectura
 
 Si la app temporal **Prueba CloudKit** sigue instalada en el iPhone, ciérrala

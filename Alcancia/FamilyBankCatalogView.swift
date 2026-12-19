@@ -50,6 +50,8 @@
 
     private(set) var busy = false
     private var refreshTask: Task<Void, Never>?
+    private var backgroundExecution: FamilyBackgroundExecution?
+    private var refreshAfterWrite = false
     private var removingMember = false
     private var savingSharedPhoto = false
     private(set) var showingCachedBanks = false
@@ -302,6 +304,14 @@
       showConfirmed(updated)
     }
 
+    func synchronizeSavedMovement(_ catalog: FamilyBankCatalog, isActive: @escaping () -> Bool) {
+      guard isActive() else { return }
+      if refreshTask != nil {
+        refreshAfterWrite = true
+      }
+      startRefresh(catalog, isActive: isActive)
+    }
+
     func refresh(_ catalog: FamilyBankCatalog, isActive: @escaping () -> Bool) async {
       if let refreshTask {
         await refreshTask.value
@@ -311,25 +321,41 @@
         }) else { return }
       }
       guard !busy, !removingMember, !savingSharedPhoto, isActive(), !Task.isCancelled else { return }
+      startRefresh(catalog, isActive: isActive)
+      await refreshTask?.value
+    }
+
+    private func startRefresh(_ catalog: FamilyBankCatalog, isActive: @escaping () -> Bool) {
+      guard refreshTask != nil || (!busy && !removingMember && !savingSharedPhoto) else { return }
+      if !pending.isEmpty, backgroundExecution == nil {
+        backgroundExecution = FamilyBackgroundExecution { [weak self] in
+          self?.refreshTask?.cancel()
+        }
+      }
+      guard refreshTask == nil else { return }
       busy = true
-      let task = Task {
+      refreshTask = Task {
         defer {
+          backgroundExecution?.finish()
+          backgroundExecution = nil
+          refreshAfterWrite = false
           refreshTask = nil
           busy = false
         }
-        await refreshCatalog(catalog, isActive: isActive)
-      }
-      refreshTask = task
-      await withTaskCancellationHandler {
-        await task.value
-      } onCancel: {
-        task.cancel()
+        repeat {
+          refreshAfterWrite = false
+          await refreshCatalog(catalog, isActive: isActive)
+        } while refreshAfterWrite && isActive() && !Task.isCancelled
       }
     }
 
     private func refreshCatalog(_ catalog: FamilyBankCatalog, isActive: () -> Bool) async {
       let startedGeneration = generation
       do {
+        try await publishOwnerMovements(catalog) {
+          isActive() && generation == startedGeneration && !Task.isCancelled
+        }
+        guard isActive(), generation == startedGeneration, !Task.isCancelled else { return }
         let updated = try await catalog.load { readable in
           guard isActive(), generation == startedGeneration, !Task.isCancelled else { return }
           var early = readable
@@ -367,6 +393,39 @@
           showingCachedBanks = !available.isEmpty
         }
         issue = error.localizedDescription
+      }
+    }
+
+    private func publishOwnerMovements(_ catalog: FamilyBankCatalog, isActive: () -> Bool) async throws {
+      guard catalog.family.isOwner, let ledgerGeneration = confirmedSnapshot.ledgerGeneration,
+        queueReadable
+      else { return }
+      var catalog = catalog
+      catalog.expectedGeneration = ledgerGeneration
+      var blockedBanks = Set<String>()
+      for change in pending where change.ledgerGeneration == ledgerGeneration {
+        guard isActive() else { return }
+        guard !blockedBanks.contains(change.bankID) else { continue }
+        guard case .movement(let amount, let concept, let date) = change.action,
+          let bank = confirmedSnapshot.banks.first(where: { $0.id == change.bankID })
+        else {
+          blockedBanks.insert(change.bankID)
+          continue
+        }
+        do {
+          let updated = try await catalog.addMovement(
+            id: change.id, to: bank, amount: amount, concept: concept, date: date,
+            verifyRecipient: true)
+          guard isActive(), let index = confirmedSnapshot.banks.firstIndex(where: { $0.id == bank.id })
+          else { return }
+          confirmedSnapshot.banks[index] = updated
+          storeCurrentCache()
+          try removeConfirmedChanges()
+        } catch is FamilyBank.Failure {
+          blockedBanks.insert(change.bankID)
+        } catch let error as CKError where error.code == .unknownItem || error.code == .zoneNotFound {
+          blockedBanks.insert(change.bankID)
+        }
       }
     }
 
@@ -583,7 +642,7 @@
           try state.record(
             id: id, in: bank, units: units, concept: concept, date: date,
             expense: kind == .expense, isActive: canAccess)
-          Task { await state.refresh(catalog, isActive: canAccess) }
+          state.synchronizeSavedMovement(catalog, isActive: canAccess)
         }
       }
       if legacy.personalBankAvailable {
@@ -646,7 +705,7 @@
               RegisterExpenseView(bankName: bank.displayName, bankID: bank.id) { id, amount, concept, date in
                 try state.record(id: id, in: bank, units: amount, concept: concept, date: date,
                                  expense: true, isActive: canWrite)
-                Task { await state.refresh(catalog, isActive: isActive) }
+                state.synchronizeSavedMovement(catalog, isActive: isActive)
               }
             } label: {
               MovementActionLabel.expense
@@ -1003,7 +1062,7 @@
     ) async throws {
       try state.record(id: id, in: bank, units: units, concept: concept, date: date,
                        expense: expense, isActive: canWrite)
-      Task { await refresh() }
+      state.synchronizeSavedMovement(catalog, isActive: isActive)
     }
   }
 

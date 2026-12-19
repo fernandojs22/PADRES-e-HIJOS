@@ -126,6 +126,67 @@
       }
     }
 
+    func deliverCatalog(
+      _ banks: [FamilyBank], isOwner: Bool, isEnabled: (Event) -> Bool,
+      canDeliver: () -> Bool
+    ) async -> Bool {
+      guard canDeliver(), await hasAlertPermission()
+      else { return false }
+      var delivered = false
+      for bank in banks {
+        for movement in bank.movements where movement.reverses == nil {
+          guard canDeliver() else { return delivered }
+          let event: FamilySystemNotifications.Event
+          if !isOwner && movement.amount > 0 {
+            event = .depositReceived
+          } else if isOwner && movement.amount < 0 && movement.fromMember == true {
+            event = .memberExpense
+          } else {
+            continue
+          }
+          let completedGoal = bank.goals?.first {
+            $0.id == movement.id && $0.completedByMember
+          }
+          let preview: String
+          if let completedGoal, event == .memberExpense {
+            preview = "Se completó la meta «\(completedGoal.name)» en la alcancía de \(bank.displayName)."
+          } else if event == .memberExpense {
+            preview = "Se registró un gasto en la alcancía de \(bank.displayName)."
+          } else {
+            preview = "Se registró un depósito en «\(bank.displayName)»."
+          }
+          let posted = await schedule(
+            event, id: bank.id + "." + movement.id.uuidString, reportExisting: false,
+            preview: preview, isEnabled: { isEnabled(event) },
+            canDeliver: canDeliver)
+          delivered = delivered || posted
+        }
+        if !isOwner, bank.personalOwner != nil {
+          for goal in bank.goals ?? [] {
+            guard canDeliver() else { return delivered }
+            let id = bank.id + "." + goal.id.uuidString
+            if goal.reached {
+              let posted = await schedule(
+                .goalReached, id: id, reportExisting: false,
+                preview: "«\(goal.name)» en «\(bank.displayName)».",
+                isEnabled: { isEnabled(.goalReached) },
+                canDeliver: canDeliver)
+              delivered = delivered || posted
+            }
+            if goal.completedByMember {
+              let posted = await schedule(
+                .goalCompleted, id: id, reportExisting: false,
+                preview: "Completaste «\(goal.name)» en «\(bank.displayName)».",
+                isEnabled: { isEnabled(.goalCompleted) },
+                canDeliver: canDeliver)
+              delivered = delivered || posted
+            }
+          }
+        }
+      }
+      return delivered
+    }
+
     nonisolated func userNotificationCenter(
       _ center: UNUserNotificationCenter, willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {

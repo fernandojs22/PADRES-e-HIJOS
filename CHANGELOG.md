@@ -2,6 +2,24 @@
 
 ## Sin publicar
 
+- **1.8.5** consulta cambios y prepara avisos nativos cuando iOS despierta
+  la app, incluso si Inicio aún no está cargado.
+
+- **1.8.4** prioriza las anulaciones y ediciones del historial y distingue
+  su confirmación en iCloud del guardado en el iPhone.
+
+- **1.8.3** habilita **Borrar datos de la familia** para el administrador
+  en Release con confirmación explícita.
+
+- **1.8.2** amplía el reintento de iOS a toda la cola del catálogo de
+  ambos roles, incluidas las correcciones.
+
+- **1.8.1** reintenta los movimientos del administrador ante fallos
+  temporales de CloudKit y solicita a iOS otra oportunidad de sincronización.
+
+- **1.8.0** muestra la versión y el tipo de compilación en el encabezado
+  de Inicio para ambos roles.
+
 - Las pantallas de ambos roles conservan el acceso a las operaciones del
   catálogo sin conexión tras confirmar la sesión una vez. Los cambios
   se guardan localmente y se sincronizan con identificadores estables.

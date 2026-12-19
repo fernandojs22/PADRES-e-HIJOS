@@ -106,6 +106,13 @@ nunca como `Double`.
 
 ## Planificación por módulos: Fase 1
 
+Inicio de ambos roles muestra la configuración y la versión del
+paquete. Usar `fase.módulo.corrección` en `MARKETING_VERSION` para
+identificar las compilaciones. La primera etiqueta acordada es `1.8.0`.
+Contar las correcciones posteriores desde esta base y reiniciar el
+último número al cambiar de módulo. Al comenzar una fase, usar
+`fase.0.0`. Registrar cada corrección en el CHANGELOG.
+
 ### Señales de sincronización en los roles
 
 Inicio presenta el saldo y los movimientos disponibles mientras comprueba
@@ -124,6 +131,12 @@ VoiceOver y texto grande, revocación de Cotitular e aislamiento entre
 familias. Mantener el módulo abierto hasta registrar los resultados de las
 pruebas físicas. Ver [la matriz de aceptación](README.md#validar-el-módulo-9-en-release).
 
+Una señal silenciosa de CloudKit puede consultar el catálogo de la familia
+seleccionada aunque la pantalla del rol no esté cargada. Revalidar cuenta
+y familia y usar la misma lógica de avisos y deduplicación de Inicio.
+Solicitar a iOS otra oportunidad ante un fallo transitorio. La entrega
+depende de cuándo iOS despierte la app.
+
 Al guardar un movimiento, iniciar el envío desde la cola persistente y
 solicitar a iOS tiempo para terminarlo si la app pasa a segundo plano.
 La sincronización compartida continúa al salir de Inicio. En el
@@ -131,6 +144,18 @@ administrador, priorizar los movimientos del catálogo antes de descargar
 el resto de los datos. Conservar el identificador de cada envío y el
 reloj hasta su confirmación. Si iOS interrumpe el envío o el usuario
 fuerza el cierre, conservar la operación para el siguiente intento.
+Tras un fallo temporal de CloudKit, reintentar con una pausa en la
+ventana disponible y solicitar a iOS otra oportunidad en segundo plano.
+Validar cuenta, familia, destino y generación antes de publicar.
+El reintento programado procesa toda la cola persistente del catálogo
+del rol activo con las mismas reglas que la sincronización manual.
+Reconciliar la cola local desde la sesión activa para preservar
+cambios guardados durante un reintento.
+Al editar o anular un movimiento del catálogo, priorizar la escritura
+junto con depósitos y gastos. Mantener el detalle mientras se confirma
+en iCloud. Tras una espera acotada, indicar que el cambio sigue en la
+cola si aún no se confirmó. Evitar una segunda corrección del mismo
+movimiento mientras haya una pendiente.
 
 ### Módulo 8 cerrado en Release
 
@@ -321,8 +346,8 @@ y gastos en los textos visibles.
 
 **Release** usa las pantallas y el flujo real de iCloud aprobados en
 **Debug**, desde Bienvenida hasta el Inicio del rol confirmado. **Ver
-demostración**, la prueba ficticia de gastos, el borrado de datos de
-prueba y el diagnóstico detallado quedan en Debug. El botón **Comprobar
+demostración**, la prueba ficticia de gastos y el diagnóstico detallado
+quedan en Debug. El botón **Comprobar
 ahora** sigue disponible en Release. Antes de publicar, validar acceso,
 invitaciones, recuperación y sincronización con una compilación
 distribuida mediante TestFlight en el entorno Production de CloudKit.
@@ -726,12 +751,13 @@ su alcancía personal. El detalle de una compartida conserva su historial. El pr
 iOS. Validar la entrega remota y los nuevos registros entre cuentas
 de Development.
 
-### Borrado de datos de prueba
+### Borrado de datos de la familia
 
 Solo el administrador autenticado puede borrar los datos de la familia
-activa en Debug, desde **Mi perfil > Borrar datos de la familia** y con
-confirmación explícita. El borrado abarca movimientos, metas y solicitudes
-pendientes. El saldo vuelve a cero al quedar el historial vacío. Conservar
+activa en Debug y Release, desde **Mi perfil > Borrar datos de la familia**
+y con confirmación explícita. El borrado abarca movimientos, metas,
+alcancías compartidas y solicitudes pendientes. Las alcancías personales
+se aprovisionan de nuevo con saldo cero. Conservar
 las membresías, las invitaciones y el PIN, así como los datos de otras
 familias. Aplicar la generación nueva cuando cada dispositivo sincronice.
 Reanudar un borrado interrumpido y rechazar la publicación de datos de una

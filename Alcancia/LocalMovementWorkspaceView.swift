@@ -53,11 +53,9 @@
     @State private var movementReceipt: MovementReceipt?
     @State private var pendingNoticeID: UUID?
     @State private var confirmingAdministratorExit = false
-    #if DEBUG
-      @State private var confirmingReset = false
-      @State private var resetMessage = ""
-      @State private var showingResetResult = false
-    #endif
+    @State private var confirmingReset = false
+    @State private var resetMessage = ""
+    @State private var showingResetResult = false
     let role: AppRole
     let onExit: () -> Void
     let family: FamilySharingStore.Membership
@@ -405,6 +403,11 @@
       canDisplay() && !sync.resetting && !sync.resetPending
     }
 
+    private var canResetFamilyData: Bool {
+      family.isOwner && canAccess() && !sync.resetting && bankCatalogState.pending.isEmpty
+        && store.closingFamilyID != family.familyID
+    }
+
     private var canChangeLedger: Bool {
       canAccess() && !sync.resetting && !sync.resetPending
     }
@@ -496,47 +499,41 @@
             } message: {
               Text("Volverás a Bienvenida. Tu cuenta de iCloud seguirá activa.")
             }
-            #if DEBUG
-              if sync.resetting {
-                ProgressView("Borrando datos de la familia…")
-              } else {
-                Button("Borrar datos de la familia", systemImage: "trash", role: .destructive) {
-                  confirmingReset = true
-                }
-                .disabled(!canAccess() || !bankCatalogState.pending.isEmpty
-                          || store.closingFamilyID == family.familyID)
+            if sync.resetting {
+              ProgressView("Borrando datos de la familia…")
+            } else {
+              Button("Borrar datos de la familia", systemImage: "trash", role: .destructive) {
+                confirmingReset = true
               }
-            #endif
+              .disabled(!canResetFamilyData)
+            }
           } footer: {
-            #if DEBUG
-              Text("Reinicia los saldos, los movimientos y las metas de esta familia.")
-            #endif
+            Text("Reinicia los saldos y elimina movimientos, metas y alcancías compartidas.")
           }
-          #if DEBUG
-            .alert("¿Borrar los datos de esta familia?", isPresented: $confirmingReset) {
-              Button("Cancelar", role: .cancel) {}
-              Button("Borrar datos", role: .destructive) {
-                Task {
-                  bankCatalogState.clearCache()
-                  resetMessage = await sync.reset(
-                    family: family, store: store, context: context, isSelected: isSelected)
-                  reloadSnapshots()
-                  showingResetResult = true
-                }
+          .alert("¿Borrar los datos de esta familia?", isPresented: $confirmingReset) {
+            Button("Cancelar", role: .cancel) {}
+            Button("Borrar datos", role: .destructive) {
+              Task {
+                guard canResetFamilyData else { return }
+                bankCatalogState.clearCache()
+                resetMessage = await sync.reset(
+                  family: family, store: store, context: context, isSelected: isSelected)
+                reloadSnapshots()
+                showingResetResult = true
               }
-            } message: {
-              Text(
-                "Se borrarán los movimientos y las metas, incluso los gastos pendientes. "
-                  + "Los saldos volverán a cero cuando cada iPhone sincronice. "
-                  + "La familia y los miembros seguirán vinculados. El borrado es permanente."
-              )
             }
-            .alert("Borrado de datos", isPresented: $showingResetResult) {
-              Button("Entendido", role: .cancel) {}
-            } message: {
-              Text(resetMessage)
-            }
-          #endif
+          } message: {
+            Text(
+              "Se borrarán los movimientos y las metas, incluso los gastos pendientes. "
+                + "Se eliminarán las alcancías compartidas y las personales volverán a cero. "
+                + "La familia y los miembros seguirán vinculados. El borrado es permanente."
+            )
+          }
+          .alert("Borrado de datos", isPresented: $showingResetResult) {
+            Button("Entendido", role: .cancel) {}
+          } message: {
+            Text(resetMessage)
+          }
         }
       })
     }
@@ -731,17 +728,32 @@
       }
     }
 
+    private enum CorrectionFailure: LocalizedError {
+      case waitingForCloud
+
+      var errorDescription: String? {
+        "El cambio se guardó en este iPhone y sigue pendiente de confirmación de iCloud."
+      }
+    }
+
     private func correct(
       _ entry: MovementWorkspace.Entry, replacement: UInt?, concept: String?, date: Date?
     ) async throws {
       guard role == .administrator else { throw LocalMovementLedger.Failure.notAllowed }
       if let bankID = entry.catalogBankID {
-        try bankCatalogState.enqueue(.init(
+        let change = FamilyBankPendingChange(
           id: UUID(), bankID: bankID, action: .correction(
             original: entry.id, replacement: replacement, replacementID: UUID(),
-            concept: concept, date: date)),
-          isActive: canQueueCatalogChanges)
-        Task { await synchronize() }
+            concept: concept, date: date))
+        guard !bankCatalogState.pending.contains(where: { queued in
+          guard queued.bankID == bankID,
+            case .correction(let original, _, _, _, _) = queued.action else { return false }
+          return original == entry.id
+        }) else { throw CorrectionFailure.waitingForCloud }
+        try bankCatalogState.enqueue(change, isActive: canQueueCatalogChanges)
+        guard await bankCatalogState.confirmSavedCorrection(
+          change, catalog: bankCatalog, isActive: canQueueCatalogChanges)
+        else { throw CorrectionFailure.waitingForCloud }
       } else {
         guard canChangeLedger else { throw LocalMovementLedger.Failure.notAllowed }
         guard let record = records.first(where: { $0.id == entry.id })
@@ -766,62 +778,10 @@
           bankName: personal?.displayName,
           isActive: { allowanceRemindersActive && canDisplay() && notificationEnabled(.allowanceReminder) })
       }
-      guard canChangeLedger, !bankCatalogState.showingCachedBanks,
-        await notifications.hasAlertPermission()
-      else { return false }
-      var delivered = false
-      for bank in bankCatalogState.confirmedSnapshot.banks {
-        for movement in bank.movements where movement.reverses == nil {
-          guard canChangeLedger else { return delivered }
-          let event: FamilySystemNotifications.Event
-          if role == .member && movement.amount > 0 {
-            event = .depositReceived
-          } else if role == .administrator && movement.amount < 0 && movement.fromMember == true {
-            event = .memberExpense
-          } else {
-            continue
-          }
-          let completedGoal = bank.goals?.first {
-            $0.id == movement.id && $0.completedByMember
-          }
-          let preview: String
-          if let completedGoal, event == .memberExpense {
-            preview = "Se completó la meta «\(completedGoal.name)» en la alcancía de \(bank.displayName)."
-          } else if event == .memberExpense {
-            preview = "Se registró un gasto en la alcancía de \(bank.displayName)."
-          } else {
-            preview = "Se registró un depósito en «\(bank.displayName)»."
-          }
-          let posted = await notifications.schedule(
-            event, id: bank.id + "." + movement.id.uuidString, reportExisting: false,
-            preview: preview, isEnabled: { notificationEnabled(event) },
-            canDeliver: { canChangeLedger })
-          delivered = delivered || posted
-        }
-        if role == .member, bank.personalOwner != nil {
-          for goal in bank.goals ?? [] {
-            guard canChangeLedger else { return delivered }
-            let id = bank.id + "." + goal.id.uuidString
-            if goal.reached {
-              let posted = await notifications.schedule(
-                .goalReached, id: id, reportExisting: false,
-                preview: "«\(goal.name)» en «\(bank.displayName)».",
-                isEnabled: { notificationEnabled(.goalReached) },
-                canDeliver: { canChangeLedger })
-              delivered = delivered || posted
-            }
-            if goal.completedByMember {
-              let posted = await notifications.schedule(
-                .goalCompleted, id: id, reportExisting: false,
-                preview: "Completaste «\(goal.name)» en «\(bank.displayName)».",
-                isEnabled: { notificationEnabled(.goalCompleted) },
-                canDeliver: { canChangeLedger })
-              delivered = delivered || posted
-            }
-          }
-        }
-      }
-      return delivered
+      guard !bankCatalogState.showingCachedBanks else { return false }
+      return await notifications.deliverCatalog(
+        bankCatalogState.confirmedSnapshot.banks, isOwner: family.isOwner,
+        isEnabled: notificationEnabled, canDeliver: { canChangeLedger })
     }
 
     private func notificationEnabled(_ event: FamilySystemNotifications.Event) -> Bool {

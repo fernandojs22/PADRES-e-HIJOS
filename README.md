@@ -162,6 +162,22 @@ en ese entorno. [Guía de despliegue de CloudKit][cloudkit-production-schema]
 
 ### Preparar la primera beta en TestFlight
 
+Guía detallada para principiantes de Xcode, CloudKit y los grupos de TestFlight:
+[De Xcode a TestFlight](Configuracion/testflight-primera-beta.md).
+
+El registro iOS de **Cofre de Sueños** en App Store Connect usa
+`com.example.alcancia`. El 19 de diciembre de 2026 se desplegó el
+esquema del contenedor `iCloud.do.fernandojs.cofredesuenos.pruebas` en
+Production. Antes de desplegar, se crearon en Development
+`FamilyCotitularApproval.digest` (Bytes) y
+`FamilySharingTrial.cotitularApprovalRevision` (String), ambos sin índice.
+La exportación de 1.8.6 (6) confirmó los entitlements de CloudKit
+Production y APNs `production`. Xcode completó la subida y TestFlight
+mostró 1.8.6 (6) en procesamiento. Apple aceptó la entrega y emitió un
+aviso para futuras subidas con el SDK incluido en Xcode 26.5. Una vez
+resuelto **Missing Compliance**, la compilación se asignó al grupo
+**Pruebas internas** con distribución manual.
+
 1. En App Store Connect, verifica que **Cofre de Sueños** exista en el equipo
    correcto y que el identificador de la app coincida con el Bundle ID
    configurado en el target. Confirma que el número de compilación esté

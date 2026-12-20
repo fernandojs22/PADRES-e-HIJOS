@@ -133,6 +133,13 @@ la distribución.
 [Matriz de aceptación](README.md#validar-el-módulo-9-en-release).
 [Preparación de TestFlight](README.md#preparar-la-primera-beta-en-testflight).
 
+La primera beta 1.8.6 (6) se subió a TestFlight con el esquema desplegado
+en CloudKit Production. Tras completar el cumplimiento de exportación,
+se asignó al grupo **Pruebas internas**, con distribución manual.
+También se asignó al grupo externo **Pruebas familiares**. Apple mostró
+**Waiting for Review**. La validación con dos cuentas queda pendiente
+de la aprobación beta y de invitar a los testers.
+
 Desde 1.8.6, las tarjetas del carrusel y el filtro de Metas se apilan
 con los tamaños de accesibilidad de iOS. Los tamaños normales conservan
 la composición horizontal aprobada. La matriz de la beta conserva la

@@ -59,6 +59,9 @@ verificables para este proyecto.
 | T43 | Recepción en segundo plano | Consultar el catálogo y emitir avisos sin depender de Inicio | Compilar Debug y Release y verificar en iPhone | Codex | | | | | | | | | In review | Debug y Release compilaron, pruebas locales aprobadas. El iPhone bloqueado impidió la instalación. PDF 179. Validación física y contadores pendientes (partial). |
 | T44 | Texto grande | Ajustar el carrusel y el filtro de Metas | Compilar Debug y Release | Codex | | | | | | | | | Done | Debug y Release compilaron para el simulador. PDF 180. El creador confirmó la prueba de Release 1.8.6. Contadores parciales. |
 | T45 | Cierre y preparación de TestFlight | Registrar la aceptación y archivar Release para iPhone | Verificar versión y firma local del archivo | Codex | | | | | | | | | Done | Módulo 9 cerrado. Archivo 1.8.6 (6) firmado para desarrollo. Distribución y validación en CloudKit Production pendientes. Contadores parciales. |
+| T46 | Primera beta de TestFlight | Registrar la app y desplegar el esquema | Validar firma de distribución, subir y confirmar recepción | Codex | | | | | | | | | Done | Bundle ID confirmado, esquema desplegado en Production y 1.8.6 (6) visible en procesamiento. Contadores parciales. |
+| T47 | Grupo interno de TestFlight | Asignar 1.8.6 (6) después de la confirmación de exportación | Verificar la compilación en el grupo | Codex | | | | | | | | | Done | Compilación asignada a Pruebas internas con distribución manual. Invitaciones pendientes. Contadores parciales. |
+| T48 | Revisión beta externa | Preparar Pruebas familiares y verificar el envío de 1.8.6 (6) | Confirmar el estado de Apple | Codex | | | | | | | | | In review | App Store Connect muestra Waiting for Review. Seguimiento local activo. Contadores parciales. |
 
 ### Cobertura de M6
 

@@ -894,6 +894,7 @@ limpieza o animales.
 | Planificación | Preparar una lista para una salida | Revisar juntos qué llevar. |
 | Dinero | Comparar dos precios | Identificar cuál cuesta más y cuál menos. |
 | Compras | Participar en una compra pequeña | Elegir un producto y practicar el pago acompañado. |
+| Aprendizaje | Tocar Piano | platicar con el piano y avanzar en sus lesiones. |
 
 ### Referencia de producto: matriz de recompensas
 

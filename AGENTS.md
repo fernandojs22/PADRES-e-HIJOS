@@ -113,6 +113,50 @@ Contar las correcciones posteriores desde esta base y reiniciar el
 último número al cambiar de módulo. Al comenzar una fase, usar
 `fase.0.0`. Registrar cada corrección en el CHANGELOG.
 
+### Pruebas automatizadas de la app
+
+El esquema compartido **Alcancia** incluye el objetivo **AlcanciaTests**.
+Las comprobaciones iniciales cubren la fecha sugerida, los reintentos y el
+saldo con almacenamiento temporal en memoria. XCTest mide el cálculo del
+saldo con 1.000 movimientos. Xcode también ejecuta las comprobaciones
+existentes de `Pruebas/` para sesión, PIN, fotos, perfil, libro mayor,
+metas y réplicas locales. Las pruebas de autorización del paquete
+`security/authorization` se ejecutan por separado. La validación real
+de CloudKit, los avisos y TestFlight sigue requiriendo dispositivos y
+cuentas de prueba. La ejecución se explica en el README.
+
+Después de cambios grandes en el código o la arquitectura, ejecutar la
+suite completa del esquema **Alcancia**, incluida la prueba de
+rendimiento, y las pruebas del paquete `security/authorization`.
+Compilar Debug y Release según las convenciones del proyecto. Registrar
+los resultados e indicar cualquier comprobación bloqueada o pendiente.
+
+### Validación pendiente de CloudKit y avisos
+
+Las pruebas locales verifican preferencias y deduplicación de avisos
+desactivados, familia inactiva y validación básica de contribuciones de
+Cotitular. El creador no tiene los iPhone disponibles por ahora. Quedan
+pendientes la automatización y la validación con dos cuentas de iCloud,
+una familia de prueba y los dispositivos disponibles para cada caso:
+
+- Revocar Cotitular antes y después de confirmar una contribución
+  concurrente. Verificar el permiso vigente, la generación, el destino,
+  el saldo y que una solicitud aprobada se publique una sola vez.
+- Registrar gastos y depósitos sin conexión, reabrir la app y reconectar.
+  Comprobar reintentos, persistencia de la cola, confirmación sin
+  duplicados y convergencia de saldos e historiales entre cuentas.
+- Verificar creación, edición, finalización y eliminación de metas entre
+  administrador y miembro, incluido el gasto al completar una meta.
+- Comprobar invitación, recuperación, revocación y aislamiento entre
+  familias y cuentas, incluidos enlaces reenviados a cuentas no invitadas.
+- Verificar banners de incorporación, depósitos, gastos y metas según el
+  destinatario y las preferencias. Comprobar la deduplicación y la entrega
+  en primer y segundo plano con permisos de iOS habilitados.
+- Repetir los casos aplicables en TestFlight con CloudKit Production y
+  registrar el resultado individual de cada prueba.
+
+Estas pruebas remotas no quedan cubiertas por las comprobaciones locales.
+
 ### Señales de sincronización en los roles
 
 Inicio presenta el saldo y los movimientos disponibles mientras comprueba

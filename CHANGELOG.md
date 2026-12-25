@@ -298,3 +298,14 @@
 - Documentados los pasos para ejecutar la app en simulador y en iPhone, la firma
   de desarrollo, la confianza del desarrollador y la advertencia de Xcode sobre
   las rutas de cabeceras.
+
+### Pruebas automatizadas
+
+- Se agregó el objetivo de pruebas de Xcode con comprobaciones de saldo,
+  reintentos, fecha sugerida de metas y rendimiento del cálculo del saldo.
+- Se documentó la ejecución del esquema y de las pruebas existentes de
+  autorización.
+- Se guardó una línea base de rendimiento para el simulador iPhone 17.
+- Se integraron en Xcode las comprobaciones existentes y se añadieron casos de importes, permisos y fechas.
+- Se añadieron pruebas locales para preferencias de notificaciones,
+  deduplicación y validación de contribuciones de Cotitular.

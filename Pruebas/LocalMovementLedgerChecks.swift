@@ -1,9 +1,19 @@
 import Foundation
 import SwiftData
 
-enum AppRole { case administrator, member }
+#if !XCODE_TESTS
+  enum AppRole { case administrator, member }
+#endif
 
-@main
+#if XCODE_TESTS
+  @testable import Alcancia
+#else
+  @main
+  @MainActor
+struct LocalLedgerVerificationEntry {
+    static func main() throws { try LocalLedgerVerification.main() }
+  }
+#endif
 @MainActor
 struct LocalLedgerVerification {
   static func main() throws {

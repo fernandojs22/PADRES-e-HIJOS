@@ -1,6 +1,14 @@
 import Foundation
 
-@main
+#if XCODE_TESTS
+  @testable import Alcancia
+#else
+  @main
+  @MainActor
+  struct FamilySessionSelectionChecksEntry {
+    static func main() throws { try FamilySessionSelectionChecks.main() }
+  }
+#endif
 struct FamilySessionSelectionChecks {
   static func main() throws {
     let family = UUID()

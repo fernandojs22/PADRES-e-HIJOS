@@ -1441,3 +1441,72 @@ Tras confirmar una cancelación, CloudKit retira al participante. La app
 conserva la fila gris en ese iPhone por cuenta y familia. Una invitación
 posterior al mismo correo aparece en otra fila. Retirar un miembro que
 ya aceptó se gestiona por separado.
+
+## Ejecutar las pruebas automatizadas
+
+### Desde Xcode
+
+1. Abre `Alcancia.xcodeproj` y selecciona el esquema **Alcancia**.
+2. En el selector de destino, elige un simulador de iPhone instalado.
+   Para comparar la línea base de rendimiento de esta Mac, selecciona
+   **iPhone 17 con iOS 26.5**.
+3. Pulsa **Product → Test** o `⌘U`.
+4. Abre el navegador **Tests** con `⌘6` para consultar los resultados.
+   Selecciona una prueba para ver el motivo de cualquier fallo.
+
+El objetivo `AlcanciaTests` ejecuta pruebas de reglas, integración local
+y rendimiento, junto con las cinco comprobaciones existentes de `Pruebas/`.
+Estas últimas conservan sus `precondition` originales. Si falla una,
+el proceso de pruebas puede detenerse. Las pruebas de movimientos y metas
+usan almacenamiento temporal en memoria.
+
+La prueba de rendimiento compara el cálculo del saldo de 1.000 movimientos
+con la línea base compartida de **0,002098 segundos**, medida en el
+simulador indicado y en esta Mac. El tiempo depende del equipo y de su
+carga de trabajo. Para ver o actualizar la referencia, abre
+`AlcanciaTests.swift`, ejecuta la prueba y pulsa el indicador de tiempo
+junto a `measure`.
+
+### Desde Terminal
+
+Abre Terminal en la raíz del proyecto. Consulta los simuladores instalados:
+
+```sh
+xcrun simctl list devices available
+```
+
+Ejecuta la suite de Xcode. Sustituye el nombre del destino si tu Mac usa
+otro simulador:
+
+```sh
+xcodebuild test -project Alcancia.xcodeproj -scheme Alcancia \
+  -destination 'platform=iOS Simulator,name=iPhone 17'
+```
+
+Para ejecutar solo las pruebas locales de avisos y Cotitular:
+
+```sh
+xcodebuild test -project Alcancia.xcodeproj -scheme Alcancia \
+  -destination 'platform=iOS Simulator,name=iPhone 17' \
+  -only-testing:AlcanciaTests/NotificationAndContributionTests
+```
+
+Ejecuta aparte las pruebas del paquete de autorización:
+
+```sh
+swift test --package-path security/authorization
+```
+
+Mantén habilitada la firma del simulador para que la app anfitriona de
+las pruebas pueda iniciar CloudKit. Si falla el acceso al simulador,
+comprueba que Xcode esté seleccionado en `xcode-select -p`, que el
+simulador figure como disponible y que la firma del proyecto esté
+configurada como se indica en este README.
+
+### Pruebas entre cuentas pendientes
+
+Las pruebas locales de avisos comprueban preferencias, deduplicación de
+avisos desactivados y familia inactiva. Las de Cotitular comprueban
+importes y conceptos. La automatización y la validación de revocaciones
+concurrentes, sincronización de CloudKit y banners entre cuentas siguen
+pendientes y requieren una familia, cuentas y dispositivos de prueba.

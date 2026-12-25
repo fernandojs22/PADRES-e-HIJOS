@@ -6,8 +6,32 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		D00000000000000000000001 /* Pruebas/FamilyBankPortraitChecks.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000001 /* Pruebas/FamilyBankPortraitChecks.swift */; };
+		D00000000000000000000002 /* Pruebas/FamilyBankProfileChecks.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000002 /* Pruebas/FamilyBankProfileChecks.swift */; };
+		D00000000000000000000003 /* Pruebas/FamilySessionSelectionChecks.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000003 /* Pruebas/FamilySessionSelectionChecks.swift */; };
+		D00000000000000000000004 /* Pruebas/LocalMovementLedgerChecks.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000004 /* Pruebas/LocalMovementLedgerChecks.swift */; };
+		D00000000000000000000005 /* Pruebas/MemberExitPINChecks.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000005 /* Pruebas/MemberExitPINChecks.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		B00000000000000000000009 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A00000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A00000000000000000000002;
+			remoteInfo = Alcancia;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		A0000000000000000000000B /* Alcancia.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Alcancia.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B00000000000000000000002 /* AlcanciaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AlcanciaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C00000000000000000000001 /* Pruebas/FamilyBankPortraitChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pruebas/FamilyBankPortraitChecks.swift; sourceTree = SOURCE_ROOT; };
+		C00000000000000000000002 /* Pruebas/FamilyBankProfileChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pruebas/FamilyBankProfileChecks.swift; sourceTree = SOURCE_ROOT; };
+		C00000000000000000000003 /* Pruebas/FamilySessionSelectionChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pruebas/FamilySessionSelectionChecks.swift; sourceTree = SOURCE_ROOT; };
+		C00000000000000000000004 /* Pruebas/LocalMovementLedgerChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pruebas/LocalMovementLedgerChecks.swift; sourceTree = SOURCE_ROOT; };
+		C00000000000000000000005 /* Pruebas/MemberExitPINChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pruebas/MemberExitPINChecks.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -16,10 +40,22 @@
 			path = Alcancia;
 			sourceTree = "<group>";
 		};
+		B00000000000000000000001 /* AlcanciaTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AlcanciaTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		A00000000000000000000008 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B00000000000000000000005 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -33,7 +69,9 @@
 			isa = PBXGroup;
 			children = (
 				A0000000000000000000000A /* Alcancia */,
+				B00000000000000000000001 /* AlcanciaTests */,
 				A00000000000000000000005 /* Products */,
+				A6467C4330DF0802009015F0 /* Recovered References */,
 			);
 			sourceTree = "<group>";
 		};
@@ -41,8 +79,21 @@
 			isa = PBXGroup;
 			children = (
 				A0000000000000000000000B /* Alcancia.app */,
+				B00000000000000000000002 /* AlcanciaTests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		A6467C4330DF0802009015F0 /* Recovered References */ = {
+			isa = PBXGroup;
+			children = (
+				C00000000000000000000001 /* Pruebas/FamilyBankPortraitChecks.swift */,
+				C00000000000000000000002 /* Pruebas/FamilyBankProfileChecks.swift */,
+				C00000000000000000000003 /* Pruebas/FamilySessionSelectionChecks.swift */,
+				C00000000000000000000004 /* Pruebas/LocalMovementLedgerChecks.swift */,
+				C00000000000000000000005 /* Pruebas/MemberExitPINChecks.swift */,
+			);
+			name = "Recovered References";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -67,6 +118,27 @@
 			productName = Alcancia;
 			productReference = A0000000000000000000000B /* Alcancia.app */;
 			productType = "com.apple.product-type.application";
+		};
+		B00000000000000000000003 /* AlcanciaTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B00000000000000000000007 /* Build configuration list for PBXNativeTarget "AlcanciaTests" */;
+			buildPhases = (
+				B00000000000000000000004 /* Sources */,
+				B00000000000000000000005 /* Frameworks */,
+				B00000000000000000000006 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B00000000000000000000008 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				B00000000000000000000001 /* AlcanciaTests */,
+			);
+			name = AlcanciaTests;
+			productName = AlcanciaTests;
+			productReference = B00000000000000000000002 /* AlcanciaTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
@@ -96,12 +168,20 @@
 			projectRoot = "";
 			targets = (
 				A00000000000000000000002 /* Alcancia */,
+				B00000000000000000000003 /* AlcanciaTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		A00000000000000000000009 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B00000000000000000000006 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -118,7 +198,27 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B00000000000000000000004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D00000000000000000000001 /* Pruebas/FamilyBankPortraitChecks.swift in Sources */,
+				D00000000000000000000002 /* Pruebas/FamilyBankProfileChecks.swift in Sources */,
+				D00000000000000000000003 /* Pruebas/FamilySessionSelectionChecks.swift in Sources */,
+				D00000000000000000000004 /* Pruebas/LocalMovementLedgerChecks.swift in Sources */,
+				D00000000000000000000005 /* Pruebas/MemberExitPINChecks.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B00000000000000000000008 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A00000000000000000000002 /* Alcancia */;
+			targetProxy = B00000000000000000000009 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		A0000000000000000000000C /* Debug */ = {
@@ -245,6 +345,36 @@
 			};
 			name = Release;
 		};
+		B0000000000000000000000A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.alcancia.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) XCODE_TESTS";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Alcancia.app/Alcancia";
+			};
+			name = Debug;
+		};
+		B0000000000000000000000B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.alcancia.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) XCODE_TESTS";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Alcancia.app/Alcancia";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -265,6 +395,15 @@
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
+		};
+		B00000000000000000000007 /* Build configuration list for PBXNativeTarget "AlcanciaTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B0000000000000000000000A /* Debug */,
+				B0000000000000000000000B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
 	};

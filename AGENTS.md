@@ -5,9 +5,9 @@
 La primera prueba de la aplicación está en desarrollo; existen el proyecto de
 Xcode, el `README.md` y el `CHANGELOG.md`.
 
-El alcance activo es únicamente la Fase 1: Alcancía. La Fase 2 (tareas,
-recompensas y metas familiares) es una futura extensión y no debe implementarse
-ni detallarse como trabajo activo.
+El alcance activo es únicamente la Fase 1: Alcancía. La Fase 2,
+**Responsabilidades**, es una futura extensión y no debe implementarse ni
+detallarse como trabajo activo.
 
 ## Producto de la Fase 1
 
@@ -136,9 +136,22 @@ la distribución.
 La primera beta 1.8.6 (6) se subió a TestFlight con el esquema desplegado
 en CloudKit Production. Tras completar el cumplimiento de exportación,
 se asignó al grupo **Pruebas internas**, con distribución manual.
-También se asignó al grupo externo **Pruebas familiares**. Apple mostró
-**Waiting for Review**. La validación con dos cuentas queda pendiente
-de la aprobación beta y de invitar a los testers.
+Apple aprobó la beta para el grupo externo **Pruebas familiares** y se
+enviaron cuatro invitaciones. La validación con dos cuentas sigue
+pendiente.
+
+**Pendiente de TestFlight.** Las invitaciones de App Store Connect para
+Josefina y Fernando Xavier ya se enviaron. Cuando ambos las acepten,
+añadirlos a **Pruebas internas** y confirmar que cada uno puede instalar
+la beta 1.8.6 (6) desde ese grupo. Mantenerlos en **Pruebas familiares**
+hasta confirmar la instalación interna en ambos iPhone.
+
+El 21 de diciembre de 2026, el creador confirmó que pudo crear una
+familia nueva y entrar a **Inicio** como administrador en la beta
+1.8.6 (6) de TestFlight, tras corregir el esquema de CloudKit Production.
+Esta prueba confirma el alta del administrador. Sigue pendiente probar
+la aceptación de la invitación familiar y la sincronización con una
+segunda cuenta en Production.
 
 Desde 1.8.6, las tarjetas del carrusel y el filtro de Metas se apilan
 con los tamaños de accesibilidad de iOS. Los tamaños normales conservan
@@ -832,7 +845,29 @@ Una persona que crece puede conservar su historial como miembro y crear su
 propia familia cuando habilite la administración según el modelo de pago.
 StoreKit habilita la función y CloudKit confirma el rol en cada familia.
 
-## Fase 2: Recompensas
+## Adaptación de Cofre de Sueños a iPad
+
+La [galería de propuestas](design/mockups/ipad/index.html) reúne las
+maquetas del flujo de alcancías para revisión. Preservar los permisos
+y los recorridos aprobados de ambos roles. Proponer navegación lateral
+en ancho amplio y una sola columna en ancho reducido. Reusar los
+recursos y las maquetas que apruebe el creador cuando comience la
+implementación de iPad. La revisión del administrador usa capturas de
+una sesión real de Release en iPhone. Incluye una nueva composición de
+Bienvenida y el acceso a **Mi perfil** mediante el avatar del panel
+izquierdo. La revisión del miembro queda pendiente de las capturas de su
+iPhone. El
+[instructivo para iPhone](manuales/cofre-de-suenos-iphone.pdf) reúne
+los recorridos de la Fase 1 con capturas de pruebas.
+
+## Fase 2: Responsabilidades
+
+En el rol Miembro, la pestaña **Tareas** abre el listado diario con la
+etiqueta **Lo que me toca hoy**. Allí, el miembro puede marcar las
+responsabilidades que ya cumplió.
+
+Las [maquetas de Responsabilidades](design/mockups/fase-2/README.md)
+recogen recorridos propuestos del miembro y del administrador.
 
 Se reserva para una futura experiencia compartida entre padres e hijos con
 tareas, metas familiares y recompensas: el padre podrá crear actividades y
@@ -868,6 +903,86 @@ utilice un máximo de tres cupones al mes, por experiencias como ir a la playa,
 la piscina o la plaza. La manera de otorgarlos, el período exacto del límite,
 su vigencia y su posible relación con tareas o dinero quedan por decidir; no
 asumir que todos se obtienen por tareas.
+
+### Propuesta de producto: trofeos y medallas
+
+La Fase 2 contempla un álbum personal **Mis logros**. Las imágenes de
+`Trofeos o medallas/` inspiran la cuadrícula, las categorías y los
+distintos niveles por actividad. Diseñar iconos propios con la paleta
+azul de Cofre de Sueños. Mostrar las medallas ganadas, el progreso del
+siguiente logro y el requisito de las demás con texto legible. Celebrar
+con una confirmación breve y permitir omitir animaciones y sonidos.
+
+El catálogo inicial define **100 medallas** para 20 actividades, en dos
+tandas de 50, con niveles por 1, 5, 10, 20 y 30 días acumulados.
+La tabla por categorías sirve como banco de ideas para futuras
+ampliaciones. Si lleva tres días hacia el siguiente logro, mostrar
+**3 de 5 días**.
+
+| Categoría | Actividades con cinco medallas cada una |
+| --- | --- |
+| Mi cuarto | Hacer la cama, guardar la ropa, ordenar el escritorio, guardar juguetes o materiales |
+| Me preparo | Preparar la mochila, elegir la ropa, preparar la botella de agua, preparar lo necesario para una salida |
+| Ayudo en casa | Poner la mesa, recoger mis utensilios, separar la ropa para lavar, doblar y guardar prendas |
+| Cuido y aprendo | Regar una planta, ayudar a alimentar a la mascota, leer un rato, preparar una merienda con el apoyo acordado |
+| Aprendo sobre dinero | Anotar un gasto, anotar un ahorro para una meta, comparar dos precios, practicar una compra acompañada |
+
+Contar días acumulados, con una fecha válida por actividad, para que
+descansos y cambios de rutina no borren el progreso. Contar actividades
+confirmadas según las reglas familiares y evitar dobles conteos cuando
+se reintente la sincronización. La familia elige qué actividades activar
+y puede adaptar las tareas. Reconocer los logros con el apoyo acordado.
+Evitar clasificaciones entre miembros. Las medallas son reconocimientos
+visuales independientes del dinero ficticio, el tiempo de pantalla y
+la cuponera. Esta propuesta queda como planificación de la Fase 2.
+
+#### Primeras 50 medallas
+
+Leer un libro cuenta por los días de lectura, incluso si el libro sigue
+en curso. En las dos rutinas combinadas, ambos pasos cuentan como un
+solo día cuando se completan en la misma fecha.
+
+| Actividad | Día 1 | Día 5 | Día 10 | Día 20 | Día 30 |
+| --- | --- | --- | --- | --- | --- |
+| Tocar piano | Mi primera nota | Cinco días de música | Mis dedos van al ritmo | Música en casa | Mi gran concierto |
+| Estudiar electrónica | Mi primera chispa | Cinco días de circuitos | Voy conectando ideas | Un mundo de circuitos | Misión electrónica cumplida |
+| Estudiar matemáticas | Mi primer reto de números | Cinco días con los números | Detective de números | Los números son mis aliados | Mi gran reto matemático |
+| Estudiar programación | Mi primera línea | Cinco días de código | Ideas en código | Voy creando con código | Misión código cumplida |
+| Fregar los platos | Mi primer plato limpio | Cinco días de platos limpios | Burbujas al rescate | Mi cocina brilla | Estrella de los platos |
+| Leer un libro | Abrí un libro | Cinco días de aventuras | Entre páginas | Un mundo de historias | Mi viaje entre libros |
+| Hacer la cama y abrir las ventanas | Mi cuarto despierta | Cinco días con aire fresco | Mi cuarto listo | Luz y aire en mi cuarto | Mi gran rutina de la mañana |
+| Preparar la mochila y la merienda | Listo para salir | Cinco días con todo listo | Mochila y merienda listas | Todo en su lugar | Misión mochila cumplida |
+| Jugar juegos de mesa con mis padres | Nuestra primera partida | Cinco días de juego en familia | Nos toca jugar | Muchas tardes de juego | Mi mesa de campeones |
+| Comparar dos precios | Mi primera comparación | Cinco días comparando precios | Detective de precios | Elijo con calma | Estrella de las compras |
+
+#### Siguientes 50 medallas
+
+Revisar el avance de una meta cuenta aunque el saldo siga igual.
+
+| Actividad | 1 día | 5 días | 10 días | 20 días | 30 días |
+| --- | --- | --- | --- | --- | --- |
+| Regar una planta | Mi primer riego | Cinco días de gotitas | Mi planta está feliz | Manos verdes | Guardián del jardín |
+| Practicar taekwondo | Mi primer saludo | Cinco días de taekwondo | Mis pasos ganan ritmo | Practico con equilibrio | Estrella del taekwondo |
+| Doblar y guardar ropa | Mi primera prenda doblada | Ropa en su lugar | Ya le sé al doblez | Mi ropa lista | Estrella del doblez |
+| Poner la mesa | Mi primer puesto | La mesa está lista | Manos a la mesa | Todos a comer | Estrella de la mesa |
+| Ordenar el escritorio | Abrí espacio | Cada cosa en su lugar | Mi rincón despejado | Listo para crear | Mi rincón brillante |
+| Hacer un dibujo | Mi primer trazo | Cinco días de color | Ideas en papel | Mi galería crece | Mi gran exposición |
+| Caminar al aire libre | Mi primer paseo | Cinco días de paseo | Camino y descubro | Rutas por explorar | Gran explorador |
+| Jugar béisbol con papá | Mi primer juego con papá | Cinco días de béisbol | Jugamos en equipo | Tardes de pelota | Nuestro gran equipo |
+| Montar bicicleta | Mi primer paseo en bici | Cinco días sobre ruedas | Pedaleo con confianza | Rutas en bicicleta | Estrella sobre ruedas |
+| Revisar el avance de una meta de ahorro | Miré mi meta | Mi meta a la vista | Sigo mi progreso | Mi plan de ahorro | Guardián de mi meta |
+
+#### Cinco trofeos especiales propuestos
+
+1. **Mi mañana en marcha**. Lograr 5 días en cada una de las rutinas
+   de cama y ventanas, y mochila y merienda.
+2. **Inventor de ideas**. Lograr 5 días en electrónica y 5 en programación.
+3. **Explorador curioso**. Lograr 5 días en matemáticas, lectura y piano,
+   en cada actividad.
+4. **Juntos en la mesa**. Lograr 10 días de juegos de mesa con mis padres
+   y 5 días fregando los platos.
+5. **Mi cofre de talentos**. Ganar la medalla de 5 días en cinco
+   actividades distintas que elija el miembro.
 
 ### Referencias de producto: autonomía y tareas
 
@@ -956,6 +1071,33 @@ Estas referencias son inspiración, no una especificación ni una planificación
 aprobada. Sus reglas, módulos y relación con el saldo se definirán cuando se
 planifique esa fase; no asumir que una recompensa genera automáticamente un
 crédito. No implementar estas funciones durante la Fase 1.
+
+## Fase 3: Mi bolsillo
+
+Planificación futura. En la misma aplicación, la pestaña **Bolsillo**
+ayudará al miembro a saber qué dinero lleva y a practicar cómo pagar y
+comprobar la devuelta. Los registros de **Bolsillo** se mantienen
+separados del saldo ficticio de **Alcancía**. El efectivo disponible y
+los gastos con tarjeta también se consultan por separado.
+
+1. **Efectivo.** Registrar cuántos billetes y monedas lleva el miembro
+   por denominación. Al escribir el precio, sugerir qué entregar con el
+   efectivo disponible, priorizando el pago exacto. El miembro puede
+   indicar qué entregó y qué billetes o monedas recibió de devuelta.
+   Mostrar la devuelta esperada y avisar si difiere de la recibida.
+   Al confirmar, descontar lo entregado y sumar la devuelta recibida.
+2. **Tarjeta.** Registrar manualmente las compras hechas con una tarjeta,
+   incluida una adicional entregada por el administrador. Si se
+   configura un límite, mostrar cuánto queda del límite según los gastos
+   anotados. Los registros son informativos. La app no procesa pagos ni
+   solicita datos de la tarjeta.
+
+Para el ingreso del precio, usar un importe grande y un teclado numérico.
+Usar controles `+` y `−` para ajustar las cantidades de billetes y
+monedas. La [referencia de calculadora](pagos/IMG_0025.WEBP) inspira la
+jerarquía del importe y la sencillez de los controles. Las
+[maquetas de Efectivo y sus recursos](design/mockups/fase-3/README.md)
+quedan como referencia para cuando se inicie esta fase.
 
 ## Arquitectura prevista
 

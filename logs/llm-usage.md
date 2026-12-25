@@ -65,6 +65,12 @@ verificables para este proyecto.
 | T49 | Galería iPad del administrador | Propuestas y capturas reales | Verificar los trece pares de la galería | Codex | | | | | | | | | Done | Historial, Invitaciones y Editar meta disponibles junto con sus capturas. Contadores parciales. |
 | T50 | Propuestas iPad del miembro | Propuestas PNG, capturas reales y recursos reutilizables | Revisar galería e instructivo | Codex | | | | | | | | | In review | Alcancía compartida documentada en Inicio y captura real y propuesta revisada de Anotar un gasto añadidas al instructivo junto con el detalle de la alcancía compartida y las propuestas de plan semanal, creación, edición y confirmación de meta, familia de solo lectura, notificaciones, sincronización y cierre de sesión con PIN condicional y cambio de foto desde la fototeca. Métricas partial. |
 
+| T51 | Pruebas automatizadas de Xcode | Pruebas iniciales, autorización y rendimiento | Ejecutar en simulador | Codex | | | | | | | | | In review | Tres pruebas de Xcode y 13 de autorización aprobadas. Métricas partial. |
+
+| T52 | Integración de pruebas existentes | Cinco comprobaciones y tres casos nuevos | Ejecutar en Xcode | Codex | | | | | | | | | In review | 11 pruebas Xcode y 13 de autorización aprobadas. Métricas partial. |
+
+| T53 | Avisos y validación de Cotitular | Cuatro pruebas locales | Ejecutar en simulador | Codex | | | | | | | | | In review | Cuatro pruebas locales aprobadas. CloudKit y banners entre cuentas pendientes. Métricas partial. |
+
 ### Cobertura de M6
 
 Los totales son parciales: falta reconstruir los turnos anteriores del módulo

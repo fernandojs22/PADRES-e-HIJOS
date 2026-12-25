@@ -1,6 +1,14 @@
 import Foundation
 
-@main
+#if XCODE_TESTS
+  @testable import Alcancia
+#else
+  @main
+  @MainActor
+  struct MemberExitPINChecksEntry {
+    static func main() throws { try MemberExitPINChecks.main() }
+  }
+#endif
 struct MemberExitPINChecks {
   static func main() throws {
     precondition(MemberExitPIN.isValid("0123"))

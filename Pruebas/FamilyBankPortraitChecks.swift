@@ -1,6 +1,14 @@
 import UIKit
 
-@main
+#if XCODE_TESTS
+  @testable import Alcancia
+#else
+  @main
+  @MainActor
+  struct FamilyBankPortraitChecksEntry {
+    static func main() throws { try FamilyBankPortraitChecks.main() }
+  }
+#endif
 struct FamilyBankPortraitChecks {
   @MainActor
   static func main() throws {

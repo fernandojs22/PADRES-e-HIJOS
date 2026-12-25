@@ -1,6 +1,14 @@
 import Foundation
 
-@main
+#if XCODE_TESTS
+  @testable import Alcancia
+#else
+  @main
+  @MainActor
+  struct FamilyBankProfileChecksEntry {
+    static func main() throws { try FamilyBankProfileChecks.main() }
+  }
+#endif
 struct FamilyBankProfileChecks {
   static func main() throws {
     let directory = URL.temporaryDirectory.appending(path: "cofre-profile-\(UUID())")

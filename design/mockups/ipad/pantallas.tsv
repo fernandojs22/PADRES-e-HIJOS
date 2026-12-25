@@ -1,0 +1,40 @@
+01-bienvenida	Ambos	Bienvenida	bienvenida-cofre-aprobado.png	¡Bienvenidos!|Un lugar para aprender a ahorrar en familia.	Comenzar como administrador|Tengo una invitación|Recuperar acceso
+02-comenzar	Administrador	Comenzar	bienvenida-administrador-real.png	Estado de iCloud|Comprobar mi acceso	Crear familia
+03-perfil-inicial	Ambos	Prepara tu perfil	registro-avatar-143.png	Tu apodo|Género|Fecha de nacimiento opcional	Continuar
+04-avatar	Ambos	Tu avatar	registro-avatar-146.png	Avatar 1|Avatar 2|Avatar 3|Avatar 4	¡A ahorrar en familia!
+05-invitacion-entrada	Miembro	Tengo una invitación	bienvenida-invitacion-real.png	Código o enlace|Familia que vas a compartir	Unirme a la familia
+06-recuperar	Ambos	Recuperar acceso	bienvenida-recuperar-acceso-real.png	Estado de iCloud|Elige tu familia	Comprobar mi acceso
+07-inicio-admin	Administrador	Inicio	111-admin-inicio.png	Tus alcancías|Papá|Xavier|Vacaciones	+ Poner dinero|! Anotar un gasto
+08-inicio-miembro	Miembro	Inicio	110-inicio-miembro-diseno-restaurado.png	Dinero que tienes|$ 420|Vacaciones · Compartida	! Anotar un gasto
+09-alcancias	Administrador	Tus alcancías	111-admin-alcancias.png	Mi alcancía|Tipo de alcancía · Todas|Xavier|Vacaciones · Compartida	Agregar alcancía|Ver invitaciones
+10-detalle-alcancia	Ambos	Detalle de alcancía	detalle-alcancia-botones-141.png	Disponible · $ 420|Mesada semanal|Metas de esta alcancía	Ver historial completo
+11-compartida	Ambos	Alcancía compartida	alcancia-compartida-sin-barra-real.png	Vacaciones|Disponible · $ 900|Miembros con acceso	Ver historial completo
+12-crear-alcancia	Administrador	Crear alcancía	crear-alcancia-moneda-saldo-real.png	Nombre|Tipo · Propia o compartida|Moneda|Saldo inicial|Símbolo	Crear alcancía
+13-mesada	Administrador	Mesada semanal	detalle-alcancia-botones-141.png	Alcancía · Xavier|Monto semanal|Día de la mesada	Guardar cambios
+14-deposito	Ambos	Poner dinero	agregar-dinero-real-final.png	Alcancía · Xavier|Importe|Concepto · Mesada semanal|Fecha	Completar depósito
+15-gasto	Ambos	Anotar un gasto	registrar-gasto-miembro-real.png	Alcancía · Xavier|Importe|Concepto|Fecha	! Completar gasto
+16-historial-admin	Administrador	Movimientos de la familia	historial-filtros-real.png	Alcancía · Todas|Tipo · Todos|Período|Mesada semanal + $150|Merienda − $25	Ver movimiento
+17-historial-miembro	Miembro	Mis movimientos	historial-personal-real.png	Mis alcancías autorizadas|Mesada semanal + $150|Merienda − $25	Ver movimiento
+18-movimiento	Ambos	Movimiento	detalle-movimiento-real.png	Merienda|Xavier · Gasto|Importe · $25|Fecha	Volver al historial
+19-editar-movimiento	Administrador	Editar movimiento	editar-deposito-concepto-real.png	Importe|Concepto|Fecha	Guardar cambios|! Anular movimiento
+20-metas-admin	Administrador	Metas de ahorro	111-admin-metas.png	Alcancía · Todas|En camino|Patines · $420 de $1,200|Completadas	Crear una meta
+21-metas-miembro	Miembro	Mis metas	111-miembro-metas.png	En camino|Patines · $420 de $1,200|Metas compartidas|Completadas	Crear una meta
+22-crear-meta	Ambos	Crear meta	crear-meta-real.png	¿Qué quieres lograr?|¿Cuánto cuesta?|¿Para cuándo?	Guardar meta
+23-detalle-meta	Ambos	Mi meta	detalle-meta-real.png	Patines|$420 de $1,200|Fecha deseada|Te faltan $780	Ver cuánto ahorrar
+24-plan	Ambos	Mi ahorro cada semana	plan-semanal-real.png	Patines|Saldo disponible · $420|Te faltan $780|Ahorro semanal estimado	Volver a mi meta
+25-editar-meta	Ambos	Editar meta	editar-meta-real.png	Nombre de la meta|¿Cuánto cuesta?|¿Para cuándo?	Guardar cambios
+26-completar-meta	Ambos	Completar meta	completar-meta-real.png	Patines|Revisa el importe|Al completar se registra un gasto	Completar meta
+27-invitaciones	Administrador	Invitaciones	invitaciones-acciones-real.png	Pendiente · Esperando respuesta|Aceptada · Miembro confirmado|Cancelada	Invitar a una persona
+28-invitar	Administrador	Invitar a una persona	invitacion-solo-correo-simulador.png	Correo de la Cuenta de Apple|Invitación privada	Preparar invitación
+29-compartir-invitacion	Administrador	Compartir invitación	invitacion-privada-enlace-unico-simulador.png	Enlace privado|Código de invitación	Compartir enlace
+30-perfil-admin	Administrador	Mi perfil	perfil-administrador-real.png	Nombre para el saludo|Género|Fecha de nacimiento|Administrar familia|Conceptos de depósito|Configurar notificaciones|Sincronización	Aplicar cambios
+31-perfil-miembro	Miembro	Mi perfil	perfil-miembro-real.png	Nombre de mi alcancía|Género|Fecha de nacimiento|Administrar familia|Configurar notificaciones|Sincronización	Aplicar cambios
+32-familia	Ambos	Mi familia	perfil-administrar-familia-administrador-simulador.png	Rol|Nombre de la familia|Estado de iCloud	Volver a comprobar
+33-miembros	Administrador	Miembros y alcancías	91-pin-administrador.png	Miembros confirmados|Nombre de la alcancía|Cotitular|Código para cerrar sesión	Guardar cambios
+34-conceptos	Administrador	Conceptos de depósito	agregar-dinero-conceptos-real.png	Mesada semanal|Regalo de abuelos|Premio por un buen trabajo	Agregar concepto
+35-notificaciones	Ambos	Configurar notificaciones	113-aviso-nativo.png	Avisos de administrador|Avisos de miembro	Abre Configuración de iOS
+36-sincronizacion	Ambos	Sincronización	estado-sincronizacion-real.png	Estado de iCloud|Cambios pendientes de sincronizar	Comprobar ahora
+37-foto	Ambos	Foto de perfil	perfil-cambiar-foto-real.png	Foto actual|Elegir de la fototeca	Aplicar cambios
+38-cerrar-sesion	Ambos	Cerrar sesión	91-pin-miembro.png	¿Quieres volver a Bienvenida?|Código si está activo	! Cerrar sesión
+39-borrar-datos	Administrador	Borrar datos de la familia	104-confirmar-borrado-datos.png	Revisa los datos que se borrarán|Esta acción requiere confirmación	! Borrar datos
+40-cerrar-familia	Administrador	Cerrar familia	perfil-administrar-familia-administrador-simulador.png	Revisa los accesos que se retirarán|Esta acción requiere confirmación	! Cerrar familia

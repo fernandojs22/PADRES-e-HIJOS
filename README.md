@@ -178,6 +178,13 @@ aviso para futuras subidas con el SDK incluido en Xcode 26.5. Una vez
 resuelto **Missing Compliance**, la compilación se asignó al grupo
 **Pruebas internas** con distribución manual.
 
+El 21 de diciembre de 2026 se corrigió el esquema de Production tras
+un fallo al crear una familia nueva desde TestFlight. El tipo
+`FamilySharingTrial` carecía de `familyName` y `ownerNickname`, campos
+que escribe el alta. Se añadieron como String sin índices en Development
+y CloudKit confirmó el despliegue a Production. El cambio aplica a la
+beta instalada. Queda por confirmar el alta completa en el iPhone.
+
 1. En App Store Connect, verifica que **Cofre de Sueños** exista en el equipo
    correcto y que el identificador de la app coincida con el Bundle ID
    configurado en el target. Confirma que el número de compilación esté

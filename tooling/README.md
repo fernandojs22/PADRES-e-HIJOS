@@ -88,3 +88,16 @@ python tooling/render_pdf.py \
   aprendiendo-swift/126-manual-tooling-pdf.pdf /tmp/cofre-revision
 open /tmp/cofre-revision
 ```
+
+## Volver a generar las propuestas iPad del miembro
+
+El generador usa Pillow, incluido en las dependencias anteriores, y las
+fuentes Arial de macOS. Lee los dos avatares de
+`design/mockups/ipad/miembro/recursos/` y las ilustraciones compartidas de
+`design/mockups/ipad/assets/`. Cada pantalla se guarda como PNG individual.
+Para revisar el resultado antes de reemplazar las propuestas del repositorio,
+indica otra carpeta de salida.
+
+```sh
+python tooling/render_ipad_member.py --output /tmp/cofre-ipad-miembro
+```

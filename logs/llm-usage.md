@@ -62,6 +62,8 @@ verificables para este proyecto.
 | T46 | Primera beta de TestFlight | Registrar la app y desplegar el esquema | Validar firma de distribución, subir y confirmar recepción | Codex | | | | | | | | | Done | Bundle ID confirmado, esquema desplegado en Production y 1.8.6 (6) visible en procesamiento. Contadores parciales. |
 | T47 | Grupo interno de TestFlight | Asignar 1.8.6 (6) después de la confirmación de exportación | Verificar la compilación en el grupo | Codex | | | | | | | | | Done | Compilación asignada a Pruebas internas con distribución manual. Invitaciones pendientes. Contadores parciales. |
 | T48 | Revisión beta externa | Preparar Pruebas familiares y verificar el envío de 1.8.6 (6) | Confirmar el estado de Apple | Codex | | | | | | | | | In review | App Store Connect muestra Waiting for Review. Seguimiento local activo. Contadores parciales. |
+| T49 | Galería iPad del administrador | Propuestas y capturas reales | Verificar los trece pares de la galería | Codex | | | | | | | | | Done | Historial, Invitaciones y Editar meta disponibles junto con sus capturas. Contadores parciales. |
+| T50 | Propuestas iPad del miembro | Propuestas PNG, capturas reales y recursos reutilizables | Revisar galería e instructivo | Codex | | | | | | | | | In review | Alcancía compartida documentada en Inicio y captura real y propuesta revisada de Anotar un gasto añadidas al instructivo junto con el detalle de la alcancía compartida y las propuestas de plan semanal, creación, edición y confirmación de meta, familia de solo lectura, notificaciones, sincronización y cierre de sesión con PIN condicional y cambio de foto desde la fototeca. Métricas partial. |
 
 ### Cobertura de M6
 

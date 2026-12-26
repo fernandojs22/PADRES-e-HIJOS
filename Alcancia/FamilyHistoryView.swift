@@ -216,6 +216,12 @@ private struct FamilyHistoryRow: View {
   let amount: String
   let credit: Bool
   let stored: MovementWorkspace.Entry?
+  private static let shortDate: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "es")
+    formatter.dateFormat = "dd-MMM-yy"
+    return formatter
+  }()
   @Environment(\.profilePhotoStorageKey) private var profilePhotoStorageKey
 
   @ViewBuilder
@@ -251,12 +257,19 @@ private struct FamilyHistoryRow: View {
         }
       }
       Spacer(minLength: 8)
-      HStack(spacing: 4) {
-        if stored?.isPending == true { PendingMovementIcon() }
-        Text(amount)
-          .font(.headline)
-          .foregroundStyle(credit ? Color(red: 0.04, green: 0.55, blue: 0.30) : .primary)
-          .multilineTextAlignment(.trailing)
+      VStack(alignment: .trailing, spacing: 4) {
+        HStack(spacing: 4) {
+          if stored?.isPending == true { PendingMovementIcon() }
+          Text(amount)
+            .font(.headline)
+            .foregroundStyle(credit ? Color(red: 0.04, green: 0.55, blue: 0.30) : .primary)
+            .multilineTextAlignment(.trailing)
+        }
+        if let date = stored?.date {
+          Text(Self.shortDate.string(from: date).replacingOccurrences(of: ".", with: ""))
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
       }
     }
     .padding(.vertical, 6)

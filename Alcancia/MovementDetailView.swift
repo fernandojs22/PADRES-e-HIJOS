@@ -78,7 +78,7 @@ struct MovementDetailView: View {
       Section(stored == nil ? "Datos de ejemplo" : "Datos del movimiento") {
         LabeledContent("Alcancía", value: stored?.bankName ?? member.name)
         LabeledContent("Tipo", value: stored?.kind.rawValue ?? (credit ? "Depósito" : "Gasto"))
-        LabeledContent("Importe", value: amount)
+        LabeledContent("Monto", value: amount)
         LabeledContent("Descripción", value: title)
         LabeledContent("Fecha", value: date)
         LabeledContent("Autor", value: author)

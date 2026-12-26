@@ -85,7 +85,7 @@ struct RegisterExpenseView: View {
           .accessibilityValue(
             selectedMember == "Vacaciones" ? "Vacaciones, compartida" : selectedMember)
         }
-        TextField("Importe", text: $amount)
+        TextField("Monto", text: $amount)
           .font(.title2.weight(.semibold))
           .padding(.vertical, 6)
           .keyboardType(.numberPad)
@@ -132,7 +132,7 @@ struct RegisterExpenseView: View {
       Button("Entendido") { dismiss() }
     } message: {
       Text(
-        "Alcancía: \(destinationName)\nImporte: $ \(amount)\n"
+        "Alcancía: \(destinationName)\nMonto: $ \(amount)\n"
           + "Descripción: \(expenseDescription)\n"
           + "Fecha: \(date.formatted(date: .abbreviated, time: .omitted))\n\n"
           + (awaitsConfirmation ? "El saldo se actualizará si el administrador confirma el gasto."

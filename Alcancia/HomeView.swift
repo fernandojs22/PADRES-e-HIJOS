@@ -553,7 +553,8 @@ private struct DashboardView: View {
               symbol: entry.kind == .deposit ? "banknote" : "cart",
               title: entry.concept,
               detail: showBank ? entry.bankName : entry.date.formatted(date: .abbreviated, time: .omitted),
-              amount: entry.amount, credit: entry.minorUnits > 0, isPending: entry.isPending)
+              amount: entry.amount, credit: entry.minorUnits > 0, isPending: entry.isPending,
+              date: entry.date)
             Image(systemName: "chevron.right")
               .font(.footnote.weight(.semibold))
               .foregroundStyle(.secondary)
@@ -664,6 +665,13 @@ struct MovementRow: View {
   let amount: String
   let credit: Bool
   var isPending = false
+  var date: Date? = nil
+  private static let shortDate: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "es")
+    formatter.dateFormat = "dd-MMM-yy"
+    return formatter
+  }()
 
   var body: some View {
     HStack(spacing: 12) {
@@ -678,10 +686,16 @@ struct MovementRow: View {
         Text(detail).font(.subheadline).foregroundStyle(.secondary)
       }
       Spacer(minLength: 4)
-      HStack(spacing: 4) {
-        if isPending { PendingMovementIcon() }
-        Text(amount).font(.headline).foregroundStyle(credit ? Palette.green : Palette.coral)
-          .multilineTextAlignment(.trailing)
+      VStack(alignment: .trailing, spacing: 3) {
+        HStack(spacing: 4) {
+          if isPending { PendingMovementIcon() }
+          Text(amount).font(.headline).foregroundStyle(credit ? Palette.green : Palette.coral)
+            .multilineTextAlignment(.trailing)
+        }
+        if let date {
+          Text(Self.shortDate.string(from: date).replacingOccurrences(of: ".", with: ""))
+            .font(.caption).foregroundStyle(.secondary)
+        }
       }
     }
     .padding(.vertical, 10).accessibilityElement(children: .combine)

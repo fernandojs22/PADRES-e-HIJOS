@@ -1,7 +1,9 @@
+import AVKit
 import SwiftUI
 
 struct GoalDetailExampleView: View {
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.savingsGoalWorkspace) private var workspace
   @State private var example: SavingsGoal
   @State private var editingGoal: SavingsGoal?
@@ -9,6 +11,7 @@ struct GoalDetailExampleView: View {
   @State private var showingConfirmation = false
   @State private var confirmingDeletion = false
   @State private var showingCompleted = false
+  @State private var showingCelebration = false
   @State private var saving = false
   @State private var confirmed = true
   @State private var completedExpense = ""
@@ -83,6 +86,9 @@ struct GoalDetailExampleView: View {
       }
     } message: {
       Text("Se quitará la meta. El gasto registrado al completarla seguirá en el historial.")
+    }
+    .fullScreenCover(isPresented: $showingCelebration, onDismiss: { dismiss() }) {
+      GoalCelebrationView()
     }
     .sheet(item: $editingGoal, onDismiss: {
       if wasDeleted { dismiss() }
@@ -197,11 +203,77 @@ struct GoalDetailExampleView: View {
         example.completed = true
       }
       completedExpense = confirmed
-        ? "Guardamos el gasto de \(MovementWorkspace.amount(goal.target, currency: goal.currency))."
+        ? "Anotamos el gasto de \(MovementWorkspace.amount(goal.target, currency: goal.currency)). Si está pendiente, se sincronizará."
         : "El gasto y la meta se actualizarán cuando el administrador confirme la solicitud."
-      showingCompleted = true
+      if confirmed && !reduceMotion {
+        showingCelebration = true
+      } else {
+        showingCompleted = true
+      }
     } catch {
       self.error = (error as? LocalizedError)?.errorDescription ?? "Vuelve a intentar."
     }
   }
+}
+
+
+private struct GoalCelebrationView: View {
+  @Environment(\.dismiss) private var dismiss
+  @State private var player: AVPlayer?
+
+  var body: some View {
+    Group {
+      if let player {
+        FullScreenCelebrationPlayer(player: player)
+          .ignoresSafeArea()
+          .accessibilityLabel("Celebración de meta completada")
+      } else {
+        Color.black.ignoresSafeArea()
+      }
+    }
+    .task {
+      guard let url = Bundle.main.url(forResource: "celebracion-meta", withExtension: "mp4") else {
+        dismiss()
+        return
+      }
+      let player = AVPlayer(url: url)
+      self.player = player
+      player.play()
+    }
+    .onReceive(
+      NotificationCenter.default.publisher(for: .AVPlayerItemDidPlayToEndTime)
+    ) { notification in
+      guard let item = notification.object as? AVPlayerItem,
+        item === player?.currentItem else { return }
+      dismiss()
+    }
+    .onReceive(
+      NotificationCenter.default.publisher(for: .AVPlayerItemFailedToPlayToEndTime)
+    ) { notification in
+      guard let item = notification.object as? AVPlayerItem,
+        item === player?.currentItem else { return }
+      dismiss()
+    }
+    .onDisappear { player?.pause() }
+  }
+}
+
+private struct FullScreenCelebrationPlayer: UIViewRepresentable {
+  let player: AVPlayer
+
+  func makeUIView(context: Context) -> CelebrationPlayerView {
+    let view = CelebrationPlayerView()
+    view.playerLayer.videoGravity = .resizeAspectFill
+    view.playerLayer.player = player
+    return view
+  }
+
+  func updateUIView(_ view: CelebrationPlayerView, context: Context) {
+    view.playerLayer.player = player
+  }
+}
+
+private final class CelebrationPlayerView: UIView {
+  override class var layerClass: AnyClass { AVPlayerLayer.self }
+  var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
 }

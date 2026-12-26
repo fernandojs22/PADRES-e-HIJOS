@@ -212,7 +212,7 @@
             canAccess: canQueueCatalogChanges,
             legacy: workspace, legacyContribution: submitLegacyContribution))
         },
-        administratorName: greetingName.isEmpty ? family.ownerGivenName : greetingName,
+        administratorName: greetingName.isEmpty ? (family.ownerNickname ?? family.ownerGivenName) : greetingName,
         refresh: { await synchronize(manual: true) })
         .background {
           if !family.isOwner, let profilePhotoStorageKey {
@@ -263,6 +263,11 @@
           allowanceRemindersActive = true
           if family.isOwner, let accountKey {
             greetingName = UserDefaults.standard.string(forKey: "administrator.greeting.\(accountKey)") ?? ""
+            let key = FamilyOnboardingProfile.photoKey(account: accountKey, family: family)
+            if UserDefaults.standard.data(forKey: key) == nil,
+              let profile = FamilyOnboardingProfile.load(at: key), !profile.avatar.isEmpty {
+              try? profile.saveAvatar(at: key)
+            }
           }
           if canDisplay(), let accountKey {
             bankCatalogState.restoreCache(.init(

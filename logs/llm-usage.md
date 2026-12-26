@@ -70,6 +70,8 @@ verificables para este proyecto.
 | T52 | Integración de pruebas existentes | Cinco comprobaciones y tres casos nuevos | Ejecutar en Xcode | Codex | | | | | | | | | In review | 11 pruebas Xcode y 13 de autorización aprobadas. Métricas partial. |
 
 | T53 | Avisos y validación de Cotitular | Cuatro pruebas locales | Ejecutar en simulador | Codex | | | | | | | | | In review | Cuatro pruebas locales aprobadas. CloudKit y banners entre cuentas pendientes. Métricas partial. |
+| T54 | Ajustes previos a beta 1.8.6 (7) | Registro, carrusel, historial y video | Compilar y validar en dispositivos | Codex | | | | | | | | | In review | Pruebas automatizadas y PDF 185; validación visual en iPhone pendiente. Métricas partial. |
+| T55 | Celebración y ajustes de perfil | Video, selector de fecha, invitación, retiro y actividad | Compilar y validar en iPhone | Codex | | | | | | | | | In review | PDF 186; métricas partial y validación en iPhone pendiente. |
 
 ### Cobertura de M6
 

@@ -710,20 +710,41 @@
     let state: FamilyBankCatalogState
     let isActive: () -> Bool
     let canWrite: () -> Bool
+    @State private var inviting = false
 
     var body: some View {
-      if isActive() {
+      Group {
+        if isActive() {
         let banks = state.snapshot.banks
         if state.busy && banks.isEmpty {
           ProgressView("Consultando alcancías…")
         }
-        let ordered = catalog.family.isOwner ? state.administratorBanks
+        let ordered = catalog.family.isOwner
+          ? state.administratorBanks.filter {
+            state.snapshot.ownerBankID == nil || $0.id == state.snapshot.ownerBankID || $0.balance != 0
+          }
           : banks.filter { $0.personalOwner != nil } + banks.filter { $0.personalOwner == nil }
-        if ordered.count == 1, let bank = ordered.first {
+        let showInvitation = catalog.family.isOwner && !state.busy
+          && state.snapshot.members.isEmpty && ordered.contains { $0.id == state.snapshot.ownerBankID }
+        if ordered.count == 1, let bank = ordered.first, !showInvitation {
           bankLink(bank)
         } else if !ordered.isEmpty {
           ScrollView(.horizontal) {
             HStack(spacing: 12) {
+              if showInvitation {
+                Button { inviting = true } label: {
+                  VStack(spacing: 10) {
+                    Image(systemName: "plus.circle.fill").font(.largeTitle)
+                    Text("Invitar a otra persona").font(.headline)
+                      .multilineTextAlignment(.center)
+                  }
+                  .foregroundStyle(.white)
+                  .frame(maxWidth: .infinity, minHeight: 144)
+                  .background(Color.blue, in: RoundedRectangle(cornerRadius: 24))
+                }
+                .buttonStyle(.plain)
+                .containerRelativeFrame(.horizontal) { width, _ in width * 0.588 }
+              }
               ForEach(ordered) { bank in
                 bankLink(bank)
                   .containerRelativeFrame(.horizontal) { width, _ in width * 0.84 }
@@ -751,6 +772,12 @@
             .buttonStyle(.plain)
             .navigationLinkIndicatorVisibility(.hidden)
           }
+        }
+      }
+      }
+      .sheet(isPresented: $inviting) {
+        FamilyInvitationEmailView(store: catalog.store, membership: catalog.family) {
+          inviting = false
         }
       }
     }
@@ -884,7 +911,6 @@
     @State private var photoSaved = false
     @State private var confirmingRemoval = false
     @State private var editingAllowance = false
-    @State private var memberToRemove: FamilySharingStore.ConfirmedMember?
     @State private var removing = false
     @State private var removalError: String?
     let bankID: String
@@ -898,13 +924,6 @@
         detail(for: bank)
       } else {
         ContentUnavailableView("Alcancía no disponible", systemImage: "tray")
-      }
-    }
-
-    private func memberOwner(of bank: FamilyBank) -> FamilySharingStore.ConfirmedMember? {
-      guard catalog.family.isOwner, let owner = bank.personalOwner else { return nil }
-      return state.snapshot.members.first {
-        FamilyBankCatalog.memberKey($0.id, familyID: catalog.family.familyID) == owner
       }
     }
 
@@ -978,15 +997,6 @@
         } label: {
           Label("Ver historial completo", systemImage: "clock.arrow.circlepath")
         }
-        if let member = memberOwner(of: bank) {
-          Section {
-            Button("Retirar a \(member.name)", role: .destructive) {
-              memberToRemove = member
-            }
-            .disabled(removing || !canWrite()
-                      || state.pending.contains { $0.bankID == bankID })
-          }
-        }
         if catalog.family.isOwner && bank.personalOwner == nil {
           SharedBankAccessEditor(
             bankID: bank.id, catalog: catalog,
@@ -1041,17 +1051,6 @@
       } message: {
         Text("Se borrarán el historial y las metas de esta alcancía y dejará de aparecer para sus miembros.")
       }
-      .confirmationDialog(
-        "¿Retirar a este miembro?",
-        isPresented: Binding(get: { memberToRemove != nil }, set: { if !$0 { memberToRemove = nil } }),
-        presenting: memberToRemove
-      ) { member in
-        Button("Retirar miembro", role: .destructive) {
-          Task { await removeMember(member) }
-        }
-      } message: { member in
-        Text("Se eliminará la alcancía personal de \(member.name) y perderá acceso a la familia.")
-      }
       .alert("No se pudo completar la acción", isPresented: Binding(
         get: { removalError != nil }, set: { if !$0 { removalError = nil } })
       ) {
@@ -1074,19 +1073,6 @@
         .disabled(!canWrite() || removing || state.showingCachedBanks)
       } else {
         avatar
-      }
-    }
-
-    private func removeMember(_ member: FamilySharingStore.ConfirmedMember) async {
-      guard !removing else { return }
-      removing = true
-      defer { removing = false }
-      do {
-        try await state.remove(member, from: catalog, isActive: canWrite)
-        dismiss()
-        Task { await refresh() }
-      } catch {
-        removalError = error.localizedDescription
       }
     }
 

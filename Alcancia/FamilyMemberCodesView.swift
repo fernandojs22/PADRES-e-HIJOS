@@ -27,7 +27,10 @@
             ForEach(members) { member in
               NavigationLink(member.name) {
                 let key = FamilyBankCatalog.memberKey(member.id, familyID: family.familyID)
-                FamilyMemberCodeView(store: store, family: family, member: member) {
+                FamilyMemberCodeView(
+                  store: store, family: family, member: member, catalog: catalog,
+                  state: state, canEdit: canEdit, onRemoved: { Task { await load() } }
+                ) {
                   if let bank = state.snapshot.banks.first(where: { $0.personalOwner == key }) {
                     NavigationLink {
                       FamilyBankNameEditor(
@@ -81,12 +84,17 @@
     let store: FamilySharingStore
     let family: FamilySharingStore.Membership
     let member: FamilySharingStore.ConfirmedMember
+    let catalog: FamilyBankCatalog
+    let state: FamilyBankCatalogState
+    let canEdit: () -> Bool
+    let onRemoved: () -> Void
     @ViewBuilder let bankName: () -> BankName
 
     @State private var enabled: Bool?
     @State private var isWorking = true
     @State private var pin = ""
     @State private var confirmation = ""
+    @State private var showingRemoval = false
     @State private var showingDisable = false
     @State private var status: String?
     @State private var cotitular: Bool?
@@ -120,6 +128,7 @@
             .buttonStyle(PrimaryActionButtonStyle())
             .listRowBackground(Color.clear)
             .disabled(!MemberExitPIN.isValid(pin) || pin != confirmation)
+            removeMemberButton
             if enabled {
               Button("Desactivar PIN", role: .destructive) { showingDisable = true }
             }
@@ -127,6 +136,7 @@
             Button("Volver a comprobar") {
               Task { await load() }
             }
+            removeMemberButton
           }
         } footer: {
           Text("Cuando el miembro intente cerrar sesión, tendrá que ingresar este código.")
@@ -141,6 +151,11 @@
       .disabled(isWorking)
       .navigationTitle(member.name)
       .task { await load() }
+      .confirmationDialog("¿Retirar a este miembro?", isPresented: $showingRemoval) {
+        Button("Retirar miembro", role: .destructive) { Task { await removeMember() } }
+      } message: {
+        Text("Se eliminará la alcancía personal de \(member.name) y perderá acceso a la familia.")
+      }
       .alert("¿Desactivar el PIN?", isPresented: $showingDisable) {
         Button("Cancelar", role: .cancel) {}
         Button("Desactivar", role: .destructive) {
@@ -149,6 +164,13 @@
       } message: {
         Text("El miembro podrá cerrar su sesión sin el código.")
       }
+    }
+
+    private var removeMemberButton: some View {
+      Button("Retirar a \(member.name)", role: .destructive) { showingRemoval = true }
+        .disabled(!canEdit() || state.pending.contains {
+          $0.bankID == FamilyBankCatalog.memberKey(member.id, familyID: family.familyID)
+        })
     }
 
     private func load() async {
@@ -164,6 +186,19 @@
         enabled = try await store.isExitPINEnabled(for: member, in: family)
       } catch {
         status = "No pudimos consultar la protección. Vuelve a intentar."
+      }
+    }
+
+    private func removeMember() async {
+      guard !isWorking, canEdit() else { return }
+      isWorking = true
+      defer { isWorking = false }
+      do {
+        try await state.remove(member, from: catalog, isActive: canEdit)
+        onRemoved()
+        dismiss()
+      } catch {
+        status = error.localizedDescription
       }
     }
 

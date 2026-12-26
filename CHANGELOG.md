@@ -2,6 +2,16 @@
 
 ## Sin publicar
 
+- **1.8.6 (8):** celebración a pantalla completa para ambos roles, fecha de
+  nacimiento con rueda en la misma pantalla, tarjeta de invitación al inicio,
+  retiro de miembros desde su ficha y fechas en la actividad reciente.
+  Pendiente de prueba en iPhone y de distribución.
+
+- **1.8.6 (7):** conecta el avatar y el apodo del administrador al registro;
+  simplifica género y fecha opcional, ajusta el carrusel y muestra la fecha de
+  los movimientos. Los formularios usan «Monto» y una meta del miembro
+  completada muestra el video de celebración. Pendiente de prueba en iPhone.
+
 - **1.8.6** da más espacio al texto de las tarjetas del carrusel y al
   filtro de Metas con los tamaños de accesibilidad de iOS.
   El creador confirmó su prueba en Release y el cierre del módulo 9.

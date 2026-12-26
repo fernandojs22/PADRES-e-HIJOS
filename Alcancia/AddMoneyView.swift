@@ -115,7 +115,7 @@ struct AddMoneyView: View {
           .accessibilityValue(
             selectedMember == "Vacaciones" ? "Vacaciones, compartida" : selectedMember)
         }
-        TextField("Importe", text: Binding(
+        TextField("Monto", text: Binding(
           get: { amount },
           set: {
             amountWasEdited = true
@@ -160,7 +160,7 @@ struct AddMoneyView: View {
       Button("Entendido") { dismiss() }
     } message: {
       Text(
-        "Alcancía: \(destinations.first { $0.id == selectedMember }?.name ?? bankName ?? selectedMember)\nImporte: $ \(amount)\nConcepto: \(concept)\n"
+        "Alcancía: \(destinations.first { $0.id == selectedMember }?.name ?? bankName ?? selectedMember)\nMonto: $ \(amount)\nConcepto: \(concept)\n"
           + "Fecha: \(date.formatted(date: .abbreviated, time: .omitted))\n\n"
           + (isDemo ? "Es una demostración: no se guardó el depósito ni cambió el saldo."
             : "El saldo se actualizó en este dispositivo.")

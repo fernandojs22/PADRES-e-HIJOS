@@ -54,8 +54,8 @@ struct EditMovementExampleView: View {
       }
 
       Section("Datos corregidos") {
-        LabeledContent("Importe") {
-          TextField("Importe", text: $amount)
+        LabeledContent("Monto") {
+          TextField("Monto", text: $amount)
             .multilineTextAlignment(.trailing)
             .keyboardType(save == nil ? .numberPad : .decimalPad)
             .onChange(of: amount) { _, newValue in

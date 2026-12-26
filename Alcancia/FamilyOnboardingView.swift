@@ -96,18 +96,12 @@
           .onChange(of: greeting) { _, value in greeting = String(value.prefix(40)) }
       }
       Picker("Género", selection: $profile.gender) {
-        ForEach(FamilyOnboardingProfile.Gender.allCases, id: \.self) {
+        ForEach([FamilyOnboardingProfile.Gender.masculine, .feminine], id: \.self) {
           Text($0.title(isOwner: isOwner)).tag($0)
         }
       }
-      Toggle("Indicar fecha de nacimiento", isOn: Binding(
-        get: { profile.birthDate != nil },
-        set: { profile.birthDate = $0 ? Calendar.current.startOfDay(for: .now) : nil }))
-      if profile.birthDate != nil {
-        DatePicker("Fecha de nacimiento", selection: Binding(
-          get: { profile.birthDate ?? .now },
-          set: { profile.birthDate = $0 }), in: ...Date.now, displayedComponents: .date)
-      }
+      .pickerStyle(.segmented)
+      OptionalBirthDateField(date: $profile.birthDate)
       Button("Aplicar cambios", systemImage: "checkmark.circle.fill", action: save)
         .buttonStyle(PrimaryActionButtonStyle())
         .listRowBackground(Color.clear)
@@ -131,9 +125,8 @@
     let finish: (String?, FamilyOnboardingProfile) async throws -> Void
     @State private var familyName = ""
     @State private var nickname = ""
-    @State private var gender = FamilyOnboardingProfile.Gender.unspecified
-    @State private var includesBirthDate = false
-    @State private var birthDate = Calendar.current.startOfDay(for: .now)
+    @State private var gender = FamilyOnboardingProfile.Gender.masculine
+    @State private var birthDate: Date?
     @State private var showingAvatars = false
 
     var body: some View {
@@ -146,15 +139,12 @@
           TextField("Nombre corto o apodo", text: $nickname)
             .textInputAutocapitalization(.words)
           Picker("Género", selection: $gender) {
-            ForEach(FamilyOnboardingProfile.Gender.allCases, id: \.self) { option in
+            ForEach([FamilyOnboardingProfile.Gender.masculine, .feminine], id: \.self) { option in
               Text(option.title(isOwner: isOwner)).tag(option)
             }
           }
-          Toggle("Añadir fecha de nacimiento", isOn: $includesBirthDate)
-          if includesBirthDate {
-            DatePicker("Fecha de nacimiento", selection: $birthDate, in: ...Date.now,
-                       displayedComponents: .date)
-          }
+          .pickerStyle(.segmented)
+          OptionalBirthDateField(date: $birthDate)
         } header: {
           Text("Tu perfil")
         } footer: {
@@ -181,7 +171,38 @@
           try await finish(
             FamilyBank.validatedName(familyName),
             .init(nickname: validatedNickname, gender: gender,
-                  birthDate: includesBirthDate ? birthDate : nil, avatar: avatar))
+                  birthDate: birthDate, avatar: avatar))
+        }
+      }
+    }
+  }
+
+  private struct OptionalBirthDateField: View {
+    @Binding var date: Date?
+    @State private var showingPicker = false
+    @State private var selected = Calendar.current.startOfDay(for: .now)
+
+    var body: some View {
+      LabeledContent("Fecha de nacimiento") {
+        Button(date.map { $0.formatted(date: .abbreviated, time: .omitted) } ?? "Opcional") {
+          selected = date ?? Calendar.current.startOfDay(for: .now)
+          showingPicker.toggle()
+        }
+      }
+      if showingPicker {
+        DatePicker("Fecha de nacimiento", selection: $selected, in: ...Date.now,
+                   displayedComponents: .date)
+          .datePickerStyle(.wheel)
+          .labelsHidden()
+        Button("Listo") {
+          date = selected
+          showingPicker = false
+        }
+        if date != nil {
+          Button("Quitar fecha", role: .destructive) {
+            date = nil
+            showingPicker = false
+          }
         }
       }
     }

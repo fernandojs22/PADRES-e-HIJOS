@@ -546,6 +546,7 @@
       let key = FamilyOnboardingProfile.photoKey(account: account, family: family)
       try profile.save(at: key)
       try profile.saveAvatar(at: key)
+      UserDefaults.standard.set(profile.nickname, forKey: "administrator.greeting.\(account)")
       onFamilySelected(family)
     }
   }

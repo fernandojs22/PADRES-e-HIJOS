@@ -163,7 +163,8 @@ en ese entorno. [Guía de despliegue de CloudKit][cloudkit-production-schema]
 ### Preparar la primera beta en TestFlight
 
 Guía detallada para principiantes de Xcode, CloudKit y los grupos de TestFlight:
-[De Xcode a TestFlight](Configuracion/testflight-primera-beta.md).
+[De Xcode a TestFlight](Configuracion/testflight-primera-beta.md). Para repetir el proceso con capturas de la compilación 1.8.6 (7), consulta
+[Crear y subir una compilación](Configuracion/testflight-build-1.8.6-7.md).
 
 El registro iOS de **Cofre de Sueños** en App Store Connect usa
 `com.example.alcancia`. El 19 de diciembre de 2026 se desplegó el
@@ -1510,3 +1511,14 @@ avisos desactivados y familia inactiva. Las de Cotitular comprueban
 importes y conceptos. La automatización y la validación de revocaciones
 concurrentes, sincronización de CloudKit y banners entre cuentas siguen
 pendientes y requieren una familia, cuentas y dispositivos de prueba.
+
+## Video de celebración de metas
+
+El video proporcionado para celebrar una meta está incluido en
+`Alcancia/Resources/celebracion-meta.mp4`; debe conservarse en el objetivo de
+la app al compilar. Ambos roles lo ven a pantalla completa después de anotar
+la operación localmente. Si está activado Reducir movimiento, se muestra la
+confirmación sin animación. Una solicitud pendiente conserva su aviso y la cola
+local no implica confirmación de iCloud. Comprueba el video, el sonido, el
+cierre automático y el regreso a la pantalla anterior en un iPhone antes de
+distribuir.

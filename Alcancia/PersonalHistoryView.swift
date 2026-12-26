@@ -32,7 +32,7 @@ struct PersonalHistoryView: View {
             historyRow(
               entry.concept, amount: entry.amount,
               symbol: entry.kind == .correction ? "arrow.uturn.backward.circle" : "banknote",
-              credit: entry.minorUnits > 0)
+              credit: entry.minorUnits > 0, date: entry.date)
           }
         }
       } else {
@@ -57,8 +57,16 @@ struct PersonalHistoryView: View {
     .navigationBarTitleDisplayMode(.inline)
   }
 
-  private func historyRow(_ title: String, amount: String, symbol: String, credit: Bool)
-    -> some View
+  private static let shortDate: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "es")
+    formatter.dateFormat = "dd-MMM-yy"
+    return formatter
+  }()
+
+  private func historyRow(
+    _ title: String, amount: String, symbol: String, credit: Bool, date: Date? = nil
+  ) -> some View
   {
     HStack(spacing: 12) {
       Image(systemName: symbol)
@@ -69,9 +77,16 @@ struct PersonalHistoryView: View {
         .accessibilityHidden(true)
       Text(title).font(.headline)
       Spacer(minLength: 8)
-      Text(amount)
-        .font(.headline)
-        .foregroundStyle(credit ? Color.green : Color.primary)
+      VStack(alignment: .trailing, spacing: 4) {
+        Text(amount)
+          .font(.headline)
+          .foregroundStyle(credit ? Color.green : Color.primary)
+        if let date {
+          Text(Self.shortDate.string(from: date).replacingOccurrences(of: ".", with: ""))
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
+      }
     }
     .padding(.vertical, 6)
     .accessibilityElement(children: .combine)

@@ -19,7 +19,7 @@ struct ReviewMovementView: View {
       }
       Section("Comprueba los datos") {
         LabeledContent("Alcancía", value: member)
-        LabeledContent("Importe", value: "$ \(amount)")
+        LabeledContent("Monto", value: "$ \(amount)")
         LabeledContent(detailLabel, value: detail)
         LabeledContent("Fecha") {
           Text(date, format: .dateTime.day().month().year())

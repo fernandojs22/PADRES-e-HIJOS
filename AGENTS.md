@@ -48,6 +48,12 @@ las alcancías compartidas con un pequeño icono de dos personas y proporcionar
 una etiqueta accesible para VoiceOver. La interfaz no sustituye la autorización
 real, que debe comprobarse para cada operación.
 
+El administrador retira a un miembro desde **Mi perfil > Administrar
+familia > Miembros y alcancías**, dentro de su ficha. Conservar la
+confirmación, la validación de acceso y la protección de cambios pendientes.
+La fecha de nacimiento sigue siendo opcional y se selecciona en la misma
+pantalla con una rueda; puede quitarse antes de aplicar los cambios.
+
 Solo el administrador activa **Cotitular** para un miembro confirmado en
 **Mi perfil > Administrar familia > Miembros y alcancías**. Puede poner
 dinero en su alcancía y registrar depósitos y gastos en las compartidas
@@ -104,6 +110,27 @@ No persistir ni sincronizar un campo de saldo que pueda divergir del historial.
 Los importes se representan en unidades menores (`Int`, por ejemplo centavos),
 nunca como `Double`.
 
+En el registro inicial, usar el apodo y avatar elegidos por el administrador
+para su saludo y perfil. Ofrecer la fecha de nacimiento como opcional sin un
+interruptor previo y género mediante dos opciones; conservar la lectura de
+perfiles antiguos sin selección. En Inicio del administrador, mantener su
+alcancía aunque tenga saldo cero, mostrar las demás con saldo y ofrecer una
+tarjeta azul de invitación antes de la propia cuando aún no hay miembros.
+Al anotar la finalización de una meta, celebrar en ambos roles con el video
+a pantalla completa, cerrar al terminar y respetar Reducir movimiento.
+La compilación 1.8.6 (7) requiere validación en iPhone mediante TestFlight.
+
+La compilación **1.8.6 (8)** se archivó y subió correctamente a App Store
+Connect. Apple recibió el paquete para procesarlo; falta confirmar su estado
+y asignarla a Pruebas internas. La sesión de App Store Connect caducó.
+
+La compilación 1.8.6 (8) incorpora los cinco ajustes de celebración y perfil.
+Debug y Release compilaron. Las 13 pruebas de autorización pasaron y la repetición final de las 15
+pruebas de Xcode pasó en el simulador. Queda pendiente
+validar los cambios y el video en iPhone antes de distribuir esta compilación.
+
+
+
 ## Planificación por módulos: Fase 1
 
 Inicio de ambos roles muestra la configuración y la versión del
@@ -111,7 +138,9 @@ paquete. Usar `fase.módulo.corrección` en `MARKETING_VERSION` para
 identificar las compilaciones. La primera etiqueta acordada es `1.8.0`.
 Contar las correcciones posteriores desde esta base y reiniciar el
 último número al cambiar de módulo. Al comenzar una fase, usar
-`fase.0.0`. Registrar cada corrección en el CHANGELOG.
+`fase.0.0`. Registrar cada corrección en el CHANGELOG. Para las betas de
+la versión 1.8.6, el creador decidió mantener esa versión y aumentar el
+número de build para las correcciones; el siguiente preparado es 1.8.6 (8).
 
 ### Pruebas automatizadas de la app
 
@@ -177,6 +206,11 @@ la distribución.
 [Matriz de aceptación](README.md#validar-el-módulo-9-en-release).
 [Preparación de TestFlight](README.md#preparar-la-primera-beta-en-testflight).
 
+La compilación **1.8.6 (7)** se archivó y subió correctamente a App Store
+Connect el 25 de diciembre de 2026. Apple completó el procesamiento y se asignó al grupo Pruebas internas;
+la instalación aún no se ha confirmado. Pruebas familiares sigue pendiente. La guía con
+capturas está en `Configuracion/testflight-build-1.8.6-7.md`.
+
 La primera beta 1.8.6 (6) se subió a TestFlight con el esquema desplegado
 en CloudKit Production. Tras completar el cumplimiento de exportación,
 se asignó al grupo **Pruebas internas**, con distribución manual.
@@ -184,11 +218,10 @@ Apple aprobó la beta para el grupo externo **Pruebas familiares** y se
 enviaron cuatro invitaciones. La validación con dos cuentas sigue
 pendiente.
 
-**Pendiente de TestFlight.** Las invitaciones de App Store Connect para
-Josefina y Fernando Xavier ya se enviaron. Cuando ambos las acepten,
-añadirlos a **Pruebas internas** y confirmar que cada uno puede instalar
-la beta 1.8.6 (6) desde ese grupo. Mantenerlos en **Pruebas familiares**
-hasta confirmar la instalación interna en ambos iPhone.
+Josefina y Fernando Xavier están en **Pruebas internas** y App Store
+Connect confirmó que ambos instalaron 1.8.6 (7). Tras esa comprobación,
+se retiraron solamente del grupo **Pruebas familiares**; sus cuentas y el
+acceso interno permanecen activos.
 
 El 21 de diciembre de 2026, el creador confirmó que pudo crear una
 familia nueva y entrar a **Inicio** como administrador en la beta
@@ -1159,7 +1192,7 @@ quedan como referencia para cuando se inicie esta fase.
   el aislamiento entre cuentas antes de usar datos familiares reales.
 - Objetivo: iPhone con SwiftUI y concurrencia moderna de Swift.
 - Nivel básico: alcancías, movimientos y metas familiares sin suscripción ni
-  cuenta de Supabase. La descarga y el acceso como miembro serán gratuitos.
+  cuenta de Firebase. La descarga y el acceso como miembro serán gratuitos.
   Administrar requiere el desbloqueo de pago único descrito más abajo.
   Usar almacenamiento local y evaluar CloudKit para
   compartir y sincronizar entre cuentas iCloud. CloudKit usa internet e iCloud;
@@ -1194,7 +1227,7 @@ quedan como referencia para cuando se inicie esta fase.
   La persona debe tener iniciada en iCloud la misma cuenta de Apple utilizada
   anteriormente; la app comprobará su disponibilidad y recuperará los datos
   confirmados y las alcancías compartidas cuyo acceso siga vigente. No exigir
-  cuenta de Supabase ni contraseña propia de la app. Diseñar estados de carga,
+  cuenta de Firebase con registro propio ni contraseña de la app. Diseñar estados de carga,
   errores, cuenta distinta, acceso revocado y recuperación de participantes;
   validar específicamente cuentas infantiles y reinstalación en dispositivos.
   El creador acepta que los cambios locales aún no sincronizados podrían perderse
@@ -1279,30 +1312,228 @@ quedan como referencia para cuando se inicie esta fase.
 - Ofrecer opcionalmente mediante suscripción un panel web y registro de gastos
   por Alexa. La alcancía básica debe seguir disponible sin suscripción. Evaluar
   StoreKit y el alcance de la suscripción para el grupo familiar.
-- Activar Supabase solo cuando se contraten y habiliten las funciones avanzadas,
-  con una cuenta vinculada por el administrador y autorización explícita para
-  subir información familiar. Los miembros no necesitan cuenta de Supabase ni
-  suscripción propia: usan sus copias locales y sincronizan mediante CloudKit.
-- En el nivel avanzado, el iPhone del administrador es el puente entre CloudKit
-  y el servicio seguro de Supabase. Los movimientos de miembros viajan por
-  CloudKit al administrador y de ahí a Supabase; los de Alexa y el panel web
-  viajan desde Supabase al administrador y después por CloudKit a los miembros.
-  Los iPhone necesitan internet para sincronizar. Se aceptan demoras cuando el
-  administrador esté apagado, desconectado o la app no pueda ejecutarse; no
-  prometer sincronización inmediata ni ejecución continua en segundo plano.
-- Diseñar Supabase como registro confirmado para las funciones avanzadas y
-  CloudKit como medio activo de intercambio con los miembros, no como una mera
-  copia de archivo. Los dos pueden recibir cambios antes de que pase el puente:
-  definir y probar conciliación bidireccional, autoridad, orden y conflictos.
-  Usar identificadores estables, reintentos idempotentes y estados pendientes;
-  no presentar un cambio pendiente de validación como confirmado en Supabase.
-  Resolver explícitamente gastos simultáneos y la política de saldo insuficiente.
-- Migración propuesta: identificar y vincular a la familia y sus miembros,
-  recopilar el historial de CloudKit, validar y subir movimientos con sus
-  identificadores originales de forma idempotente, comparar historial y saldo,
-  y confirmar el cambio solo cuando la verificación termine. Permitir reanudar
-  interrupciones sin pérdida ni duplicados; tratar dispositivos desconectados y
-  cambios concurrentes antes de habilitar escrituras avanzadas.
+- **Planificación: Firebase sustituye a Supabase** como candidato para las
+  funciones avanzadas y la futura interoperabilidad con Android. Conservar la
+  experiencia básica de Apple con CloudKit, sin registro ni suscripción
+  avanzados. La sincronización adicional se activa solo con consentimiento y
+  cuando el administrador contrata la función correspondiente.
+- En Apple, el administrador se registra con correo al habilitar el servicio
+  avanzado. Una familia con administrador y miembros Android usaría Firebase
+  como backend. Para la primera combinación multiplataforma, el administrador
+  de iPhone invita al miembro Android, quien inicia sesión con Google. Los
+  miembros no pagan una suscripción propia. La combinación administrador
+  Android con miembro iPhone queda para una decisión posterior.
+- **Propuesta sin puente dependiente del administrador:** en el modo avanzado,
+  cada dispositivo autorizado se comunica directamente con Firebase;
+  Firebase Authentication, Cloud Firestore y funciones del servidor verifican
+  identidad, permisos, operaciones y estado confirmado. El iPhone administrador
+  no necesita estar encendido ni ejecutar la app después de la activación y la
+  migración inicial. Definir cómo vincular de forma segura a cada miembro de
+  iPhone sin registro adicional visible y cómo recuperar o revocar su acceso.
+- CloudKit mantiene el funcionamiento básico Apple sin la suscripción avanzada.
+  En modo avanzado, Firebase sería la autoridad confirmada entre plataformas y
+  CloudKit debe seguir actualizándose con los cambios confirmados, para conservar
+  una copia activa y posibilitar el retorno al modo básico. La propagación a
+  CloudKit puede estar pendiente; no presentar ambas copias como sincronizadas
+  hasta verificarlo. Mantener la lectura y escritura multiplataforma de Firebase
+  sin depender del iPhone administrador una vez concluida la migración.
+- Investigar la escritura autorizada de Firebase a las bases privadas y
+  compartidas de CloudKit mediante servicios web y autorización del propietario,
+  incluidos permisos, renovación, revocación y restricciones de Apple. La
+  documentación de Apple distingue los servicios autenticados por usuario;
+  no asumir que una clave de servidor concede acceso permanente a datos
+  privados. Como alternativa, evaluar un dispositivo Apple autorizado que
+  publique los cambios en CloudKit cuando esté disponible: esto retrasaría la
+  actualización de CloudKit, pero no debe bloquear Firebase. Ninguna de las
+  alternativas está validada; definir manejo de conflictos, seguridad y
+  recuperación antes de prometer sincronización continua.
+- **Opciones pendientes para reflejar Firebase en CloudKit:**
+  1. Investigar servicios web de CloudKit con autorización explícita del
+     propietario, renovaciones y pruebas de escritura en las zonas privadas y
+     compartidas reales. `CKFetchWebAuthTokenOperation` genera credenciales
+     de corta duración y un solo uso; no asumir que garantizan un puente de
+     servidor autónomo. Ver la documentación oficial de Apple:
+     https://developer.apple.com/documentation/cloudkit/ckfetchwebauthtokenoperation
+  2. Evaluar un dispositivo Apple autorizado como publicador de operaciones
+     confirmadas. El modelo actual mantiene el historial del miembro en solo
+     lectura; permitir que otro dispositivo publique exigiría rediseñar y
+     probar explícitamente autorización, revocación y validación, sin relajar
+     la seguridad por comodidad. No suponer que basta con instalar la app.
+  3. Como último recurso, el iPhone del administrador publicaría la cola a
+     CloudKit cuando tenga conectividad y tiempo de ejecución. Si no está
+     disponible, Firebase continúa para los dispositivos autorizados y CloudKit
+     queda desactualizado hasta una sincronización confirmada.
+  **Investigación documental de la opción 1:** no se encontró un mecanismo
+  oficial documentado que garantice escritura desatendida e indefinida de
+  Firebase en la base privada de CloudKit sin una sesión autorizada del usuario.
+  La referencia histórica de servicios web de Apple describe la clave
+  servidor a servidor para la base pública, no como acceso a las bases privadas:
+  https://developer.apple.com/library/archive/documentation/DataManagement/Conceptual/CloudKitWebServicesReference/SettingUpWebServices.html
+  La base privada requiere autenticación de usuario. Apple documenta que el
+  token de `CKFetchWebAuthTokenOperation` es de corta duración y de un solo
+  uso; no confundirlo con otros tokens o sesiones web:
+  https://developer.apple.com/documentation/cloudkit/ckfetchwebauthtokenoperation
+  La referencia web archivada describe una sesión web de 30 minutos o de dos
+  semanas al elegir mantener la sesión; estos valores no prueban renovación
+  automática ni constituyen garantía actual para otros mecanismos. CloudKit JS
+  documenta acceso privado de usuarios autenticados, no una integración
+  permanente automática de Firebase:
+  https://developer.apple.com/documentation/cloudkitjs/cloudkit.database
+  La guía de herramientas de desarrollo de Apple describe otro tipo de token
+  de usuario de vida corta y autenticación interactiva; no extrapolar sus
+  permisos a un backend de producción:
+  https://developer.apple.com/icloud/cloudkit/automating/
+  Conclusión: opción 1 no demostrada para uso autónomo continuo. Pendiente un
+  prototipo con cuentas ficticias, revisión de la documentación vigente y, si
+  procede, consulta a Apple sobre renovación, revocación, zonas compartidas,
+  permisos, retención y uso en producción. No guardar contraseñas de Apple ni
+  exponer datos familiares en la base pública para eludir esta limitación.
+  Mientras tanto, Firebase puede servir a los clientes autorizados de forma
+  independiente; la actualización de CloudKit mediante un dispositivo Apple
+  autorizado puede demorarse y debe permanecer claramente pendiente.
+  **Investigación documental de la opción 2:**
+  - Otro iPhone, iPad o Mac del administrador con su misma cuenta de Apple
+    podría actuar como propietario y publicar en CloudKit sin ampliar los
+    permisos de los miembros. Requiere diseñar la app compatible y validar
+    cuenta, acceso a Firebase y operación en ese dispositivo; no implica
+    compartir credenciales del administrador con otras personas. No garantiza
+    disponibilidad si todos sus dispositivos están apagados o sin ejecución.
+  - Con la arquitectura actual, otro miembro usa su propia cuenta de Apple y
+    recibe el historial en solo lectura. Su buzón de escritura es independiente
+    y no le autoriza a modificar el historial. No puede actualizar ese historial
+    directamente sin cambiar permisos o rediseñar la compartición.
+  - Apple indica que quien tiene escritura en una compartición puede modificar
+    o borrar los registros incluidos, con la excepción de que solo el propietario
+    puede borrar la raíz de una jerarquía compartida. Un control en pantalla o
+    verificar que el dato vino de Firebase no restringe por sí solo lo que
+    CloudKit permite a un participante con escritura:
+    https://developer.apple.com/documentation/cloudkit/ckshare/participant
+  - Una zona de publicación separada y de mínimo alcance podría limitar qué
+    registros se exponen, pero el publicador conservaría escritura sobre lo
+    compartido. La autoría, integridad, operaciones falsas o borradas, revocación,
+    validación, reparación y relación con los historiales existentes requieren
+    diseño y pruebas. No se ha demostrado una alternativa que conceda escritura
+    segura al historial manteniendo los mismos permisos de solo lectura.
+  - Firebase puede seguir atendiendo dispositivos autorizados mientras la
+    publicación a CloudKit espera. Una cola persistente debe preservar ID,
+    generación, orden, estado de confirmación y reintentos idempotentes. Si
+    Firebase y CloudKit difieren, no anunciar que CloudKit está actualizado ni
+    volver al modo básico hasta conciliar o informar el estado.
+  - Las notificaciones de segundo plano no garantizan ejecución o entrega;
+    probar aplicación abierta, segundo plano, cierre forzado, dispositivo
+    apagado, reconexión y caducidad/revocación de permisos. Apple lo advierte en:
+    https://developer.apple.com/documentation/usernotifications/pushing-background-updates-to-your-app
+  Recomendación provisional: primero evaluar un segundo dispositivo del mismo
+  administrador. Usar un miembro publicador solo tras una revisión de seguridad
+  y pruebas específicas; reservar el iPhone administrador como último recurso.
+  **Investigación y propuesta de la opción 3: puente del administrador.**
+  - Firebase confirma y valida cada operación antes de incorporarla a una
+    cola durable de publicación por familia, con identificador estable,
+    generación, secuencia o dependencia, destino y estado. La operación
+    confirmada y su entrada de cola deben crearse de forma atómica dentro de
+    Firebase; el puente no altera un movimiento ya confirmado ni publica
+    datos de una generación anterior o una familia sin autorización.
+  - El iPhone del administrador, usando su identidad y permisos de propietario
+    de CloudKit y su sesión autorizada en Firebase, consulta la cola al abrir la
+    app y cuando iOS conceda ejecución. Antes de publicar revalida cuenta,
+    membresía, generación y destino. Aplica el identificador original a la zona
+    correcta, comprueba el resultado y solo entonces registra el acuse en
+    Firebase. Firebase y CloudKit no comparten una transacción: si se interrumpe
+    después de publicar y antes del acuse, el reintento verifica el mismo ID y
+    contenido sin duplicar. Un ID igual con contenido distinto exige revisión.
+  - Si el iPhone está apagado, sin internet, sin sesión válida o iOS no ejecuta
+    la app, Firebase sigue disponible para los clientes autorizados y conserva
+    los cambios no acusados según una política de retención por definir.
+    CloudKit queda atrasado; los clientes que solo lean CloudKit pueden ver datos
+    antiguos. Al restablecer acceso, el puente recupera los pendientes, respeta
+    el orden y las dependencias por alcancía y concilia sin reproducir duplicados.
+    No borrar datos confirmados ni prometer recuperación de información local
+    que se haya perdido antes de enviarse.
+  - Solicitar notificaciones silenciosas y tareas de actualización en segundo
+    plano es una optimización, no un plazo ni entrega garantizados. Al abrir,
+    recuperar conectividad o recibir una oportunidad del sistema, reintentar;
+    iOS puede limitar la ejecución y el cierre forzado debe probarse. Para
+    fallos transitorios aplicar espera creciente y respetar `retryAfterSeconds`
+    cuando CloudKit lo informe. Ante acceso revocado, cuenta cambiada, borrado,
+    conflicto, cuotas o error permanente, detener lo afectado y mostrar una
+    acción comprensible; no reintentar indefinidamente como si fuera temporal.
+  - Mostrar por separado «confirmado en Firebase» y «pendiente en CloudKit»;
+    mantener diagnóstico discreto para administración. No volver al modo básico
+    ni afirmar respaldo actualizado antes de conciliar y verificar. Definir
+    retención, eliminación, permisos de servicio y recuperación de la cuenta.
+  - Lo existente en Fase 1 contiene una cola local de CloudKit, tiempo breve
+    de ejecución, tareas de actualización y reintentos de red, pero **no** un
+    puente Firebase-CloudKit. Reutilizar solo tras verificar cobertura; no
+    afirmar que los reintentos ya sincronizan Firebase.
+  - Validar con datos ficticios: iPhone apagado, sin red o cerrado por el usuario;
+    reconexión; interrupción entre escritura y acuse; duplicados; cambios
+    concurrentes; borrados; revocación y cambio de cuenta; restauración, límite
+    de retención y cancelación del servicio. Registrar tiempos observados sin
+    prometer entrega inmediata. Referencias oficiales:
+    https://developer.apple.com/documentation/usernotifications/pushing-background-updates-to-your-app
+    https://developer.apple.com/documentation/cloudkit/ckerror/retryafterseconds
+    https://firebase.google.com/docs/functions/firestore-events
+  **Decisión aceptada:** usar el iPhone del administrador como puente principal
+  para publicar en CloudKit, sin bloquear el funcionamiento multiplataforma de
+  Firebase. Si dispone de otro dispositivo Apple propio con la misma cuenta y
+  una app compatible, utilizarlo como respaldo opcional del puente, sujeto a
+  desarrollo y pruebas, sin exigir ese dispositivo ni compartir credenciales. Ambos dependen de que algún dispositivo propietario tenga red
+  y tiempo de ejecución; CloudKit puede quedar atrasado. Mantener la opción 1
+  solo como investigación, pues el acceso autónomo y renovable a datos privados
+  no está demostrado. No conceder escritura al historial de un miembro para
+  esta función sin rediseño y revisión de seguridad.
+  Pendientes previos a implementación: elegir y probar la migración y la
+  vinculación segura de dispositivos; cola en Firebase, identificadores,
+  acuses e idempotencia entre servicios; concurrencia, borrados y cambios de
+  permisos; estado de atraso y resolución de fallos; pruebas de iPhone apagado,
+  cierre forzado y reconexión; política de retención y salida de la suscripción;
+  estimación de costos y validación de credenciales o consulta a Apple para la
+  opción 1. Ninguna opción promete ejecución continua o sincronización inmediata.
+  En todos los casos conservar cola durable por familia, identificadores
+  estables, acuses y reintentos idempotentes; exponer el retraso sin dar por
+  sincronizada una escritura fallida. Antes de implementar, verificar credenciales
+  renovables, permisos reales, revocación, conflictos, cierres, costos y retorno
+  al modo básico. No prometer ejecución continua ni sincronización inmediata.
+- Los cambios sin conexión se guardan como pendientes; el servidor valida saldo,
+  pertenencia, autorización e idempotencia antes de confirmarlos. Resolver
+  operaciones simultáneas y explicar rechazos. Las notificaciones y ejecución
+  en segundo plano dependen de iOS y Android; no prometer entrega inmediata.
+- La arquitectura, costos, invitaciones, recuperación y permisos de cuentas
+  infantiles siguen sujetos a planificación y pruebas; no implementarlos aún.
+- **Migración propuesta de CloudKit a Firebase:**
+  1. El administrador inicia sesión, acepta la copia de datos y crea una
+     migración identificable por familia y generación. Conservar CloudKit y
+     comprobar espacio, red, acceso y respaldo antes de comenzar.
+  2. Sincronizar las colas accesibles y obtener un corte verificable de los
+     registros confirmados y permisos. Mantener los cambios nuevos en cola
+     durante el cambio de autoridad; no asumir que la interfaz impide escribir
+     desde clientes antiguos. Enumerar miembros, alcancías, movimientos,
+     correcciones, metas, ajustes, fotos autorizadas y eliminaciones vigentes.
+  3. Subir por lotes reanudables a un área aislada de Firebase, preservando
+     identificadores, fechas, importes enteros, autorías y relaciones. Usar una
+     clave estable por familia y operación. Repetir el mismo identificador no
+     duplica; contenido distinto con igual identificador produce conflicto.
+  4. Comparar identidades, relaciones, registros y saldos derivados por
+     alcancía, incluyendo borrados y permisos. Revisar los cambios posteriores
+     al corte con cursores por zona de CloudKit y repetir la conciliación.
+     No activar Firebase si faltan registros, hay errores o discrepancias.
+  5. Publicar un cambio de generación y autoridad solo cuando el servidor
+     confirme las comprobaciones y los clientes compatibles. Conservar CloudKit
+     sin borrarlo. Desde entonces el servidor valida las nuevas operaciones;
+     no ejecutar dos libros mayores independientes como autoridad.
+  6. Un dispositivo desconectado o una versión antigua no bloquean para
+     siempre la planificación, pero no se considera reconciliado: al volver
+     debe verificar familia y generación, enviar su cola con el identificador
+     original y someter cada operación a validación. Conservar y explicar
+     rechazos o conflictos; no afirmar que se recuperan datos locales borrados.
+  7. Si se interrumpe antes del cambio, reanudar o cancelar preservando la
+     fuente. Después de activar Firebase, no revertir simplemente al estado
+     antiguo: planificar una reconciliación inversa verificable y conservar
+     ambas copias. La activación, reversión, compatibilidad de versiones y el
+     tratamiento de buzones tardíos siguen sujetos a diseño y pruebas.
+  Probar interrupciones, reintentos, cambios durante la copia, dispositivos
+  sin conexión, revocaciones, saldos concurrentes y divergencias antes de
+  ofrecer la migración. No prometer ausencia absoluta de pérdida.
 - Diseñar y probar la cancelación y el retorno al nivel básico: conservar y
   recuperar el historial completo, conciliar operaciones pendientes, evitar
   escrituras divergentes y no borrar datos por cancelar. Definir exportación,
@@ -1311,6 +1542,64 @@ quedan como referencia para cuando se inicie esta fase.
 - Alexa requerirá una skill, vinculación de cuenta y autorización; comprobar los
   requisitos de OAuth, idiomas, regiones y dispositivos infantiles al diseñarla.
   El panel web y Alexa no forman parte de la implementación activa de Fase 1.
+
+## Planificación modular: Firebase y compatibilidad multiplataforma
+
+**Estado: planificación; sin implementación autorizada todavía.** El inicio
+del módulo 1 de Firebase queda pendiente. Mantener la
+experiencia básica Apple con CloudKit. El modo multiplataforma usa Firebase
+como autoridad confirmada; el iPhone del administrador publica los cambios en
+CloudKit y otro dispositivo propio con la misma cuenta puede servir de respaldo
+opcional. Ningún dispositivo puente garantiza ejecución continua.
+
+1. **Alcance y decisiones:** definir activación y suscripción, consentimiento,
+   datos incluidos, costos y límites de familias solo Android. Resultado: reglas
+   aprobadas, casos de uso y criterios medibles sin afectar el modo básico Apple.
+2. **Proyecto y entornos Firebase:** preparar proyectos aislados de desarrollo y
+   producción, controles de acceso, presupuestos, alertas y configuración sin
+   secretos en la app. Resultado: ambientes separados y configuración verificable.
+3. **Identidad y familia:** el administrador Apple vincula su cuenta por correo;
+   el administrador Android usa Firebase; el miembro Android acepta una
+   invitación e inicia sesión con Google. Diseñar el vínculo seguro del miembro
+   iPhone sin registro visible adicional. Resultado: membresías recuperables y
+   revocables; cuentas infantiles y consentimiento aún por validar.
+4. **Modelo y autorización:** diseñar familia, miembros, alcancías, movimientos,
+   correcciones, metas, fotos y permisos. Reglas de Firebase y funciones de
+   servidor validan acceso, autoría y operaciones. Resultado: aislamiento
+   entre familias, menor privilegio, auditoría y pruebas negativas.
+5. **Operaciones y saldo:** validar depósitos, gastos y metas en el servidor;
+   conservar importes enteros, identificadores estables, historial y saldo
+   derivado. Resultado: reintentos idempotentes, control de concurrencia y
+   respuesta clara ante saldo insuficiente o rechazo.
+6. **Migración desde CloudKit:** copiar a un área aislada, preservar identidades
+   y registros, comparar datos y saldos, conciliar pendientes y cambiar la
+   autoridad solo al completar las verificaciones. Resultado: proceso reanudable
+   y plan de reversión; dispositivos antiguos o desconectados se reconcilian al
+   volver. No borrar la fuente ni prometer pérdida imposible.
+7. **Puente Firebase–CloudKit:** crear una cola durable con acuses y reintentos;
+   el iPhone propietario publica y verifica en CloudKit. Diseñar el respaldo
+   opcional de otro dispositivo propio, coordinación entre puentes y protección
+   ante ejecuciones simultáneas. Resultado: no duplicar y distinguir Firebase
+   confirmado de CloudKit pendiente, sin depender del puente para Firebase.
+8. **Clientes y experiencia sin conexión:** conectar las pantallas aprobadas de
+   iPhone al modo avanzado y definir el futuro cliente Android, con una cola
+   local y sincronización al recuperar conexión. Resultado: operaciones
+   pendientes claras, autorización por rol y ausencia de datos cruzados.
+   Administrador Android con miembro iPhone queda para decisión posterior.
+9. **Activación, recuperación y cancelación:** vincular el acceso avanzado a
+   suscripción según las reglas de cada plataforma, restaurar acceso, conservar
+   datos y diseñar conciliación inversa antes de volver al modo básico. Resultado:
+   comportamiento aprobado ante vencimiento, cancelación y cambios pendientes.
+10. **Calidad y lanzamiento gradual:** ejecutar pruebas unitarias, integración,
+    seguridad y dispositivos reales: redes intermitentes, puente apagado,
+    duplicados, revocación, cuentas infantiles y recuperación. Medir costos y
+    tiempos sin prometer entrega inmediata. Resultado: matriz aprobada antes de
+    habilitar el servicio a familias reales.
+
+El desarrollo y el orden final están sujetos a decisión. Alexa, el panel web y
+la adaptación iPad se planifican por separado; Firebase no los implementa por sí
+solo. Antes de tocar código, revisar `security/AGENTS.md` y ejecutar las pruebas
+completas tras cambios grandes.
 
 ## Interfaz y activos
 

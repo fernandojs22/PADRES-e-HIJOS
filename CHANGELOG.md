@@ -2,6 +2,13 @@
 
 ## Sin publicar
 
+- El selector muestra «Inglés» en español y «English» en inglés.
+
+- Se restablece el idioma al cerrar una familia, se solicita el año de
+  nacimiento, se simplifican los avatares y se muestran indicadores de espera.
+  La tarjeta de invitación se mantiene durante la sincronización y el inglés
+  usa «piggy bank». Pendiente validar el recorrido real en iPhone.
+
 - Internacionalización en curso: selector local en ambos perfiles, idioma del
   iPhone por defecto, catálogo bilingüe y mensajes dinámicos revisados. Quedan
   las pruebas visuales completas y de avisos en iPhone antes de distribuirlo.

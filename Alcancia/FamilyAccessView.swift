@@ -547,6 +547,14 @@
       try profile.save(at: key)
       try profile.saveAvatar(at: key)
       UserDefaults.standard.set(profile.nickname, forKey: "administrator.greeting.\(account)")
+      let catalog = FamilyBankCatalog(store: store, family: family, expectedAccountKey: account)
+      let preload = FamilyBankCatalogState()
+      preload.restoreCache(.init(accountKey: account, familyID: family.familyID, isOwner: true))
+      await preload.refresh(catalog) {
+        store.accountLedgerKey == account && store.memberships.contains(family)
+      }
+      guard store.accountLedgerKey == account, store.memberships.contains(family)
+      else { throw FamilyBank.Failure.invalidAccess }
       onFamilySelected(family)
     }
   }
@@ -558,6 +566,7 @@
     let manageMembers: () -> AnyView
     @State private var confirmingClose = false
     @State private var showingClosed = false
+    @State private var closing = false
     #if DEBUG
       @State private var showingDemo = false
     #endif
@@ -599,7 +608,7 @@
           Section {
             if isClosing {
               Button("Completar cierre", role: .destructive) {
-                Task { showingClosed = await store.closeFamily(membership) }
+                Task { await closeFamily() }
               }
             } else {
               Button("Cerrar familia", role: .destructive) {
@@ -618,6 +627,8 @@
       }
       .navigationTitle(membership.isOwner ? "Mi familia" : "Familia invitada")
       .navigationBarTitleDisplayMode(.inline)
+      .navigationBarBackButtonHidden(closing)
+      .overlay { if closing { FamilyActionProgress("Cerrando tu familia…") } }
       #if DEBUG
         .sheet(isPresented: $showingDemo) {
           RoleSelectionView(onClose: { showingDemo = false })
@@ -630,7 +641,7 @@
       .alert("¿Cerrar tu familia?", isPresented: $confirmingClose) {
         Button("Volver", role: .cancel) {}
         Button("Cerrar familia", role: .destructive) {
-          Task { showingClosed = await store.closeFamily(membership) }
+          Task { await closeFamily() }
         }
       } message: {
         Text("Se archivará tu familia propia y se retirará el acceso a la familia y a sus alcancías. Podrás seguir entrando a las familias que te hayan invitado.")
@@ -638,6 +649,15 @@
       .alert("Familia cerrada", isPresented: $showingClosed) {
         Button("Entendido", action: onExit)
       }
+    }
+
+    private func closeFamily() async {
+      guard !closing else { return }
+      closing = true
+      defer { closing = false }
+      let succeeded = await store.closeFamily(membership)
+      AppLanguage.resetAfterClosingFamily(succeeded: succeeded)
+      showingClosed = succeeded
     }
 
     @ViewBuilder

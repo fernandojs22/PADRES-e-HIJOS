@@ -179,6 +179,11 @@ aviso para futuras subidas con el SDK incluido en Xcode 26.5. Una vez
 resuelto **Missing Compliance**, la compilación se asignó al grupo
 **Pruebas internas** con distribución manual.
 
+El 27 de diciembre de 2026 se subió 1.8.6 (9). La firma exportada confirmó
+CloudKit y notificaciones en Production; App Store Connect indicó que Apple
+estaba procesándola. Una subida exitosa no implica que ya esté disponible para
+los grupos de prueba.
+
 El 21 de diciembre de 2026 se corrigió el esquema de Production tras
 un fallo al crear una familia nueva desde TestFlight. El tipo
 `FamilySharingTrial` carecía de `familyName` y `ownerNickname`, campos
@@ -1524,14 +1529,22 @@ distribuir.
 
 ## Nombre, avatares y año de nacimiento
 
+Si Xcode informa declaraciones duplicadas, revisa si se crearon copias con
+« 2» dentro de `Alcancia/`: la carpeta sincronizada las incluye en la
+compilación. Las dos copias encontradas se conservaron en
+`respaldos/duplicados-xcode/` fuera del target.
+
 El nombre visible bajo el icono es «Mis sueños». Los 24 avatares se conservan
 como recursos de la app y en `design/assets/profiles/animales/`; los originales
 permanecen en la carpeta proporcionada. Las fotos seleccionadas se reducen a una
-miniatura antes de guardarse. El año se conserva como fecha local para leer
-perfiles anteriores y se usa el 1 de enero al elegir uno nuevo. Probar la
+miniatura antes de guardarse. El año es obligatorio y se muestra inicialmente
+el actual. Se conserva como fecha local para leer perfiles anteriores y se usa
+el 1 de enero al elegir uno nuevo. Probar la
 fototeca, la sincronización de imágenes y las pantallas en dispositivos reales.
 
-En Mi perfil, ambos roles pueden elegir el idioma del iPhone, español o inglés.
+En Mi perfil, ambos roles pueden elegir «Por defecto» para usar el idioma del
+iPhone, español o inglés. Al cerrar una familia correctamente, la elección
+local vuelve a «Por defecto».
 La preferencia es local al dispositivo. El catálogo bilingüe se encuentra en
 `Alcancia/Localizable.xcstrings`. Se revisaron las expresiones dinámicas
 identificadas por la auditoría, pero queda validar visualmente todos los

@@ -51,10 +51,11 @@ real, que debe comprobarse para cada operación.
 El administrador retira a un miembro desde **Mi perfil > Administrar
 familia > Miembros y alcancías**, dentro de su ficha. Conservar la
 confirmación, la validación de acceso y la protección de cambios pendientes.
-El año de nacimiento es opcional y se selecciona en la misma pantalla con una
-rueda. Se conserva el tipo fecha para compatibilidad; al elegir un año se
-guarda el 1 de enero de ese año. Un perfil antiguo conserva su fecha hasta
-que el usuario cambie el año; puede quitarlo desde el perfil.
+El año de nacimiento es obligatorio, se muestra inicialmente el año actual y
+se elige en la misma pantalla con una rueda. Se conserva el tipo fecha para
+compatibilidad; al elegir un año se guarda el 1 de enero de ese año. Un perfil
+antiguo conserva su fecha hasta que el usuario cambie el año; si no tiene fecha,
+se muestra el año actual y se guarda al aplicar los cambios.
 
 Solo el administrador activa **Cotitular** para un miembro confirmado en
 **Mi perfil > Administrar familia > Miembros y alcancías**. Puede poner
@@ -80,7 +81,7 @@ Si la aprobación se guarda primero, la operación puede publicarse después
 una sola vez, con la generación y el saldo aún válidos.
 
 Antes de entrar por primera vez con una familia nueva o una invitación
-aceptada, pedir el apodo y ofrecer género, año de nacimiento opcional, seis
+aceptada, pedir el apodo, género y año de nacimiento obligatorio, y ofrecer seis
 avatares de animales por categoría o una foto de la fototeca. Pedir el nombre
 de la familia solo al administrador. Guardar género y año únicamente en el
 iPhone. En el perfil, permitir elegir otra foto o un avatar de animales. Usar el apodo para
@@ -114,11 +115,19 @@ Los importes se representan en unidades menores (`Int`, por ejemplo centavos),
 nunca como `Double`.
 
 En el registro inicial, usar el apodo y avatar elegidos por el administrador
-para su saludo y perfil. Ofrecer el año de nacimiento como opcional sin un
-interruptor previo y género mediante dos opciones; conservar la lectura de
-perfiles antiguos sin selección. En Inicio del administrador, mantener su
+para su saludo y perfil. Mostrar el año actual por defecto sin un interruptor
+previo y género mediante dos opciones; conservar la lectura de perfiles
+antiguos sin selección. En Inicio del administrador, mantener su
 alcancía aunque tenga saldo cero, mostrar las demás con saldo y ofrecer una
 tarjeta azul de invitación antes de la propia cuando aún no hay miembros.
+No ocultar esa tarjeta durante una sincronización y volver a mostrarla primero
+al regresar a Inicio. Mostrar un indicador de espera al crear o cerrar una
+familia. Solo tras cerrar una familia correctamente, restablecer el idioma
+local al del iPhone. Los avatares muestran solo la imagen, con una etiqueta
+accesible para VoiceOver. En inglés, usar «piggy bank» para alcancía.
+El creador informó que instaló y probó estos ajustes en su iPhone. La etiqueta
+del idioma es «Inglés» en español y «English» en inglés; se conserva `en` como
+identificador interno.
 Al anotar la finalización de una meta, celebrar en ambos roles con el video
 a pantalla completa, cerrar al terminar y respetar Reducir movimiento.
 La compilación 1.8.6 (7) requiere validación en iPhone mediante TestFlight.
@@ -220,6 +229,12 @@ se asignó al grupo **Pruebas internas**, con distribución manual.
 Apple aprobó la beta para el grupo externo **Pruebas familiares** y se
 enviaron cuatro invitaciones. La validación con dos cuentas sigue
 pendiente.
+
+El 27 de diciembre de 2026 se subió la compilación 1.8.6 (9) a App Store
+Connect. La exportación confirmó CloudKit y notificaciones en Production.
+El creador confirmó que Apple terminó de procesarla y que él realizó las
+Pruebas internas. No se detallaron los resultados de cada caso de la matriz
+entre cuentas.
 
 Josefina y Fernando Xavier están en **Pruebas internas** y App Store
 Connect confirmó que ambos instalaron 1.8.6 (7). Tras esa comprobación,

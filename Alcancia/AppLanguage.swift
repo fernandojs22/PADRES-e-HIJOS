@@ -18,6 +18,11 @@ enum AppLanguage {
     locale(for: UserDefaults.standard.string(forKey: preferenceKey) ?? system)
   }
 
+  static func resetAfterClosingFamily(succeeded: Bool, defaults: UserDefaults = .standard) {
+    guard succeeded else { return }
+    defaults.removeObject(forKey: preferenceKey)
+  }
+
   static func text(_ key: String, locale: Locale = currentLocale) -> String {
     let language = locale.language.languageCode?.identifier == "en" ? "en" : "es"
     guard let path = Bundle.main.path(forResource: language, ofType: "lproj"),

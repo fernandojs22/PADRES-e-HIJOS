@@ -112,7 +112,7 @@
         }
       }
       .pickerStyle(.segmented)
-      OptionalBirthDateField(date: $profile.birthDate)
+      BirthYearField(date: $profile.birthDate)
       Button("Aplicar cambios", systemImage: "checkmark.circle.fill", action: save)
         .buttonStyle(PrimaryActionButtonStyle())
         .listRowBackground(Color.clear)
@@ -121,6 +121,7 @@
 
     private func save() {
       do {
+        if profile.birthDate == nil { profile.birthDate = BirthYearField.currentYearDate }
         try profile.save(at: key)
         error = nil
         if isOwner { onGreetingSaved(greeting.trimmingCharacters(in: .whitespacesAndNewlines)) }
@@ -137,7 +138,7 @@
     @State private var familyName = ""
     @State private var nickname = ""
     @State private var gender = FamilyOnboardingProfile.Gender.masculine
-    @State private var birthDate: Date?
+    @State private var birthDate: Date? = BirthYearField.currentYearDate
     @State private var showingAvatars = false
 
     var body: some View {
@@ -155,11 +156,11 @@
             }
           }
           .pickerStyle(.segmented)
-          OptionalBirthDateField(date: $birthDate)
+          BirthYearField(date: $birthDate)
         } header: {
           Text("Tu perfil")
         } footer: {
-          Text("Tu apodo aparece en la alcancía. El año es opcional y se guarda en este iPhone.")
+          Text("Tu apodo aparece en la alcancía. El año de nacimiento se guarda en este iPhone.")
         }
         Button { showingAvatars = true } label: {
           Label("Continuar", systemImage: "arrow.right")
@@ -175,7 +176,7 @@
       .navigationTitle("Prepara tu perfil")
       .navigationBarTitleDisplayMode(.inline)
       .navigationDestination(isPresented: $showingAvatars) {
-        FamilyAvatarSelectionView(avatars: gender.avatars(isOwner: isOwner)) { avatar, photo in
+        FamilyAvatarSelectionView(avatars: gender.avatars(isOwner: isOwner), isOwner: isOwner) { avatar, photo in
           guard let validatedNickname = FamilyBank.validatedName(nickname) else {
             throw FamilyBank.Failure.invalidName
           }
@@ -188,7 +189,7 @@
     }
   }
 
-  private struct OptionalBirthDateField: View {
+  struct BirthYearField: View {
     @Binding var date: Date?
     @State private var showingPicker = false
     @State private var selectedYear = Calendar.current.component(.year, from: .now)
@@ -199,16 +200,29 @@
       return calendar
     }
 
+    static var currentYearDate: Date {
+      var calendar = Calendar(identifier: .gregorian)
+      calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+      let year = Calendar.current.component(.year, from: .now)
+      return calendar.date(from: DateComponents(year: year, month: 1, day: 1, hour: 12))!
+    }
+
     var body: some View {
       LabeledContent("Año de nacimiento") {
-        Button(date.map { String(calendar.component(.year, from: $0)) } ?? "Opcional") {
+        Button(String(calendar.component(.year, from: date ?? Self.currentYearDate))) {
           selectedYear = date.map { calendar.component(.year, from: $0) }
             ?? Calendar.current.component(.year, from: .now)
           showingPicker.toggle()
         }
       }
       if showingPicker {
-        Picker("Año de nacimiento", selection: $selectedYear) {
+        Picker("Año de nacimiento", selection: Binding(
+          get: { selectedYear },
+          set: { year in
+            selectedYear = year
+            date = calendar.date(from: DateComponents(year: year, month: 1, day: 1, hour: 12))
+          }
+        )) {
           ForEach(
             (1900...Calendar.current.component(.year, from: .now)).reversed(), id: \.self
           ) { year in
@@ -221,18 +235,13 @@
           date = calendar.date(from: DateComponents(year: selectedYear, month: 1, day: 1, hour: 12))
           showingPicker = false
         }
-        if date != nil {
-          Button("Quitar año", role: .destructive) {
-            date = nil
-            showingPicker = false
-          }
-        }
       }
     }
   }
 
   private struct FamilyAvatarSelectionView: View {
     let avatars: [String]
+    let isOwner: Bool
     let finish: (String, Data?) async throws -> Void
     @State private var selected: String?
     @State private var selectedPhoto: Data?
@@ -251,16 +260,14 @@
                 selected = avatar
                 selectedPhoto = nil
               } label: {
-                VStack(spacing: 4) {
-                  Image(avatar).resizable().scaledToFit()
-                    .frame(width: 80, height: 80).clipShape(Circle()).accessibilityHidden(true)
-                  Text("Avatar \(index + 1)").font(.subheadline)
-                }
+                Image(avatar).resizable().scaledToFit()
+                  .frame(width: 80, height: 80).clipShape(Circle()).accessibilityHidden(true)
                 .frame(maxWidth: .infinity, minHeight: 84)
                 .background(selected == avatar ? Palette.mint : Palette.background,
                             in: RoundedRectangle(cornerRadius: 16))
               }
               .buttonStyle(.plain)
+              .accessibilityLabel(Text("Avatar \(index + 1)"))
               .accessibilityAddTraits(selected == avatar ? .isSelected : [])
             }
           }
@@ -292,6 +299,12 @@
         .listRowBackground(Color.clear)
         .disabled((selected == nil && selectedPhoto == nil) || saving || loadingPhoto)
       }
+      .overlay {
+        if saving {
+          FamilyActionProgress(isOwner ? "Creando tu familia…" : "Preparando tu acceso…")
+        }
+      }
+      .navigationBarBackButtonHidden(saving)
       .task(id: photoItem) {
         guard let photoItem else { return }
         loadingPhoto = true

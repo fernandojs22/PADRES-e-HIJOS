@@ -3,7 +3,8 @@
 Para revisar el borrador de inglés y detectar posibles textos que aún no están
 en el catálogo, ejecuta `python3 tooling/audit_localization.py`. La lista es
 orientativa: los mensajes dinámicos, notificaciones y errores requieren una
-revisión adicional. El borrador no activa inglés en la aplicación.
+revisión adicional. El catálogo activo contiene español e inglés; el borrador
+se conserva como apoyo para la auditoría.
 
 ## Cambios solicitados y aplicados
 

@@ -15,6 +15,8 @@ final class AlcanciaTests: XCTestCase {
       Locale(identifier: Locale.preferredLanguages.first ?? "es").identifier)
     XCTAssertEqual(AppLanguage.text("Poner dinero", locale: Locale(identifier: "en_US")), "Add money")
     XCTAssertEqual(AppLanguage.text("Poner dinero", locale: Locale(identifier: "es_DO")), "Poner dinero")
+    XCTAssertEqual(AppLanguage.text("English", locale: Locale(identifier: "en_US")), "English")
+    XCTAssertEqual(AppLanguage.text("English", locale: Locale(identifier: "es_DO")), "Inglés")
     let template = AppLanguage.text(
       "Se registró un depósito en «%@».", locale: Locale(identifier: "en_US"))
     XCTAssertEqual(String(format: template, "Viaje"), "A deposit was recorded in “Viaje”.")
@@ -23,7 +25,7 @@ final class AlcanciaTests: XCTestCase {
   func testEnglishProfileLabelsAndDynamicMessages() {
     let locale = Locale(identifier: "en_US")
     let labels = [
-      "Mi perfil": "My profile", "Idioma": "Language", "Idioma del iPhone": "iPhone language",
+      "Mi perfil": "My profile", "Idioma": "Language", "Por defecto": "Default",
       "Administrador": "Administrator", "Miembro": "Member", "Poner dinero": "Add money",
       "Anotar un gasto": "Record spending", "Metas": "Goals", "Guardar cambios": "Save changes",
     ]
@@ -35,12 +37,43 @@ final class AlcanciaTests: XCTestCase {
     let result = String(format: template, "100% Xavier", "25", "Libro", "Dec 26, 2026")
     XCTAssertEqual(
       result,
-      "Savings jar: 100% Xavier\nAmount: $ 25\nDescription: Libro\nDate: Dec 26, 2026\n\n")
+      "Piggy bank: 100% Xavier\nAmount: $ 25\nDescription: Libro\nDate: Dec 26, 2026\n\n")
     let goal = AppLanguage.text("Se registrará un gasto de %@ por «%@».", locale: locale)
     XCTAssertEqual(String(format: goal, "$ 25", "Bicicleta"),
                    "Spending of $ 25 will be recorded for “Bicicleta”.")
     let count = AppLanguage.text("Fotos de miembros recibidas: %lld.", locale: locale)
     XCTAssertEqual(String(format: count, 3), "Member photos received: 3.")
+  }
+
+  func testLanguageResetsOnlyAfterSuccessfulFamilyClosure() {
+    let suiteName = "cofre.tests.language.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suiteName)!
+    defer { defaults.removePersistentDomain(forName: suiteName) }
+    defaults.set("en", forKey: AppLanguage.preferenceKey)
+    AppLanguage.resetAfterClosingFamily(succeeded: false, defaults: defaults)
+    XCTAssertEqual(defaults.string(forKey: AppLanguage.preferenceKey), "en")
+    AppLanguage.resetAfterClosingFamily(succeeded: true, defaults: defaults)
+    XCTAssertNil(defaults.string(forKey: AppLanguage.preferenceKey))
+  }
+
+  func testBirthYearDefaultsToJanuaryFirstOfCurrentYear() {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+    let components = calendar.dateComponents([.year, .month, .day], from: BirthYearField.currentYearDate)
+    XCTAssertEqual(components.year, Calendar.current.component(.year, from: .now))
+    XCTAssertEqual(components.month, 1)
+    XCTAssertEqual(components.day, 1)
+  }
+
+  func testInvitationCardDependsOnMembershipNotRefresh() {
+    XCTAssertTrue(FamilyBankHomeCards.shouldShowInvitation(
+      isOwner: true, hasMembers: false, hasOwnerBank: true))
+    XCTAssertFalse(FamilyBankHomeCards.shouldShowInvitation(
+      isOwner: true, hasMembers: true, hasOwnerBank: true))
+    XCTAssertFalse(FamilyBankHomeCards.shouldShowInvitation(
+      isOwner: false, hasMembers: false, hasOwnerBank: true))
+    XCTAssertFalse(FamilyBankHomeCards.shouldShowInvitation(
+      isOwner: true, hasMembers: false, hasOwnerBank: false))
   }
 
   func testBothProfilesRenderInSpanishAndEnglish() {

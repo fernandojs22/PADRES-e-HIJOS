@@ -712,6 +712,10 @@
     let canWrite: () -> Bool
     @State private var inviting = false
 
+    static func shouldShowInvitation(isOwner: Bool, hasMembers: Bool, hasOwnerBank: Bool) -> Bool {
+      isOwner && !hasMembers && hasOwnerBank
+    }
+
     var body: some View {
       Group {
         if isActive() {
@@ -724,37 +728,44 @@
             state.snapshot.ownerBankID == nil || $0.id == state.snapshot.ownerBankID || $0.balance != 0
           }
           : banks.filter { $0.personalOwner != nil } + banks.filter { $0.personalOwner == nil }
-        let showInvitation = catalog.family.isOwner && !state.busy
-          && state.snapshot.members.isEmpty && ordered.contains { $0.id == state.snapshot.ownerBankID }
+        let showInvitation = Self.shouldShowInvitation(
+          isOwner: catalog.family.isOwner, hasMembers: !state.snapshot.members.isEmpty,
+          hasOwnerBank: ordered.contains { $0.id == state.snapshot.ownerBankID })
         if ordered.count == 1, let bank = ordered.first, !showInvitation {
           bankLink(bank)
         } else if !ordered.isEmpty {
-          ScrollView(.horizontal) {
-            HStack(spacing: 12) {
-              if showInvitation {
-                Button { inviting = true } label: {
-                  VStack(spacing: 10) {
-                    Image(systemName: "plus.circle.fill").font(.largeTitle)
-                    Text("Invitar a otra persona").font(.headline)
-                      .multilineTextAlignment(.center)
+          ScrollViewReader { proxy in
+            ScrollView(.horizontal) {
+              HStack(spacing: 12) {
+                if showInvitation {
+                  Button { inviting = true } label: {
+                    VStack(spacing: 10) {
+                      Image(systemName: "plus.circle.fill").font(.largeTitle)
+                      Text("Invitar a otra persona").font(.headline)
+                        .multilineTextAlignment(.center)
+                    }
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 144)
+                    .background(Color.blue, in: RoundedRectangle(cornerRadius: 24))
                   }
-                  .foregroundStyle(.white)
-                  .frame(maxWidth: .infinity, minHeight: 144)
-                  .background(Color.blue, in: RoundedRectangle(cornerRadius: 24))
+                  .buttonStyle(.plain)
+                  .containerRelativeFrame(.horizontal) { width, _ in width * 0.588 }
+                  .id("inviteMemberCard")
                 }
-                .buttonStyle(.plain)
-                .containerRelativeFrame(.horizontal) { width, _ in width * 0.588 }
+                ForEach(ordered) { bank in
+                  bankLink(bank)
+                    .containerRelativeFrame(.horizontal) { width, _ in width * 0.84 }
+                }
               }
-              ForEach(ordered) { bank in
-                bankLink(bank)
-                  .containerRelativeFrame(.horizontal) { width, _ in width * 0.84 }
-              }
+              .scrollTargetLayout()
             }
-            .scrollTargetLayout()
+            .scrollTargetBehavior(.viewAligned)
+            .accessibilityLabel("Alcancías de la familia")
+            .scrollIndicators(.hidden)
+            .onAppear {
+              if showInvitation { proxy.scrollTo("inviteMemberCard", anchor: .leading) }
+            }
           }
-          .scrollTargetBehavior(.viewAligned)
-          .accessibilityLabel("Alcancías de la familia")
-          .scrollIndicators(.hidden)
           Text("Desliza para ver más alcancías")
             .font(.footnote).foregroundStyle(.secondary)
         }

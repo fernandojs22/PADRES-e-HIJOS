@@ -77,6 +77,8 @@ verificables para este proyecto.
 | T58 | Continuación de inglés | Borrador ampliado y auditoría de parámetros | Integrar traducciones y selector; validar recorridos | Codex | | | | | | | | | Partial | 398 propuestas, incluidas notificaciones; inglés y selector no activados. PDF 189. Contadores no disponibles (partial). |
 | T59 | Selector e integración de idioma | Selector en ambos perfiles, catálogo, avisos y formatos | Completar textos y probar todos los recorridos | Codex | | | | | | | | | Partial | Debug y Release compilaron; 21 pruebas aprobadas. PDF 190. Persisten mensajes dinámicos sin revisar. Contadores no disponibles (partial). |
 | T60 | Mensajes dinámicos en inglés | Expresiones, estados, confirmaciones y perfiles | Compilar y validar ambos roles | Codex | | | | | | | | | In review | Auditoría de las 27 expresiones y PDF 191. Pruebas en simulador y autorización; validación visual y avisos en iPhone pendientes. Contadores no disponibles (partial). |
+| T61 | Idioma, año y espera familiar | Restablecimiento, avatares, carrusel y estado de creación y cierre | Compilar ambas configuraciones y validar en iPhone | Codex | | | | | | | | | Done | PDF 192; 26 pruebas Debug y 13 de autorización aprobadas. El creador informó que instaló y probó la app en su iPhone. Contadores pendientes (partial). |
+| T62 | Etiqueta de idioma y TestFlight | Inglés/English y compilación 1.8.6 (9) | Compilar y entregar a Apple | Codex | | | | | | | | | Done | PDF 193, 26 pruebas Debug y Release compilado; subida confirmada y Apple procesando. Contadores pendientes (partial). |
 
 ### Cobertura de M6
 

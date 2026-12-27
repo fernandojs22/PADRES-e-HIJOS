@@ -61,8 +61,11 @@ struct HomeView: View {
     case home
     case piggyBanks
     case goals
+    case profile
   }
 
+  @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+  @Environment(\.profilePhotoStorageKey) private var profilePhotoStorageKey
   let role: AppRole
   var onExit: () -> Void = {}
   var profile: (() -> AnyView)?
@@ -80,32 +83,125 @@ struct HomeView: View {
   }
 
   var body: some View {
-    TabView(selection: Binding(get: { selectedTab }, set: openTab)) {
-      tabRoot {
-        DashboardView(
-          role: role, onExit: onExit, profile: profile, bankCards: bankCards,
-          bankActions: bankActions, administratorName: administratorName, refresh: refresh)
+    Group {
+      if UIDevice.current.userInterfaceIdiom == .pad && horizontalSizeClass == .regular {
+        tabletLayout
+      } else {
+        phoneTabs
       }
-      .tabItem { Label("Inicio", systemImage: "house") }
-      .tag(Destination.home)
-
-      if role == .administrator {
-        tabRoot {
-          if let bankCatalog { bankCatalog() }
-          else { PiggyBankListView(showsInvitationExamples: profile == nil) }
-        }
-        .tabItem { Label("Alcancías", systemImage: "star") }
-        .tag(Destination.piggyBanks)
-      }
-
-      tabRoot {
-        SavingsGoalsView(administrator: role == .administrator, refresh: refresh)
-      }
-      .tabItem { Label("Metas", systemImage: "target") }
-      .tag(Destination.goals)
     }
     .environment(\.returnToRoleHome, { openTab(.home) })
+    .onChange(of: horizontalSizeClass) { _, size in
+      if size != .regular && selectedTab == .profile { openTab(.home) }
+    }
     .tint(Palette.ink)
+  }
+
+  private var phoneTabs: some View {
+    TabView(selection: Binding(get: { selectedTab }, set: openTab)) {
+      tabRoot { dashboard }
+        .tabItem { Label("Inicio", systemImage: "house") }
+        .tag(Destination.home)
+      if role == .administrator {
+        tabRoot { banks }
+          .tabItem { Label("Alcancías", systemImage: "star") }
+          .tag(Destination.piggyBanks)
+      }
+      tabRoot { goals }
+        .tabItem { Label("Metas", systemImage: "target") }
+        .tag(Destination.goals)
+    }
+  }
+
+  private var tabletLayout: some View {
+    HStack(spacing: 0) {
+      VStack(alignment: .leading, spacing: 12) {
+        HStack(spacing: 10) {
+          Image("WelcomeChestTransparent")
+            .resizable().scaledToFit().frame(width: 40, height: 40)
+            .accessibilityHidden(true)
+          Text(verbatim: "Cofre de Sueños").font(.headline)
+        }
+        .padding(.bottom, 20)
+        sidebarButton("Inicio", systemImage: "house", destination: .home)
+        if role == .administrator {
+          sidebarButton("Alcancías", systemImage: "star", destination: .piggyBanks)
+        }
+        sidebarButton("Metas", systemImage: "target", destination: .goals)
+        Spacer(minLength: 20)
+        Button { openTab(.profile) } label: {
+          HStack(spacing: 12) {
+            Group {
+              if let profilePhotoStorageKey {
+                ProfileAvatar(storageKey: profilePhotoStorageKey,
+                  defaultAsset: role == .administrator ? "Avatar" : "Xavier")
+              } else {
+                Image(role == .administrator ? "Avatar" : "Xavier")
+                  .resizable().scaledToFit()
+              }
+            }
+            .frame(width: 48, height: 48).clipShape(Circle()).accessibilityHidden(true)
+            VStack(alignment: .leading) {
+              Text("Mi perfil").font(.headline)
+              Text(role == .administrator ? "Administrador" : "Miembro")
+                .font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+          }
+          .padding(8)
+          .background(selectedTab == .profile ? Color.white : Color.clear,
+            in: RoundedRectangle(cornerRadius: 14))
+        }
+        .buttonStyle(.plain)
+      }
+      .padding(20)
+      .frame(width: 230)
+      .frame(maxHeight: .infinity, alignment: .topLeading)
+      .background(Color.purple.opacity(0.08))
+      tabRoot {
+        switch selectedTab {
+        case .home: dashboard
+        case .piggyBanks: banks
+        case .goals: goals
+        case .profile:
+          if let profile { profile() }
+          else { ProfileExampleView(role: role, onExit: onExit) }
+        }
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+    .foregroundStyle(Palette.ink)
+    .background(Palette.background.ignoresSafeArea())
+  }
+
+  private func sidebarButton(
+    _ title: LocalizedStringKey, systemImage: String, destination: Destination
+  ) -> some View {
+    Button { openTab(destination) } label: {
+      Label(title, systemImage: systemImage)
+        .font(.headline)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(selectedTab == destination ? Color.white : Color.clear,
+          in: RoundedRectangle(cornerRadius: 14))
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(selectedTab == destination ? .isSelected : [])
+  }
+
+  private var dashboard: some View {
+    DashboardView(
+      role: role, onExit: onExit, profile: profile, bankCards: bankCards,
+      bankActions: bankActions, administratorName: administratorName, refresh: refresh)
+  }
+
+  @ViewBuilder private var banks: some View {
+    if let bankCatalog { bankCatalog() }
+    else { PiggyBankListView(showsInvitationExamples: profile == nil) }
+  }
+
+  private var goals: some View {
+    SavingsGoalsView(administrator: role == .administrator, refresh: refresh)
   }
 
   private func tabRoot<Content: View>(@ViewBuilder content: () -> Content) -> some View {
@@ -243,6 +339,7 @@ struct AddPiggyBankMenu: View {
 }
 
 private struct DashboardView: View {
+  @Environment(\.horizontalSizeClass) private var horizontalSizeClass
   @Environment(\.profilePhotoStorageKey) private var profilePhotoStorageKey
   @Environment(\.savingsGoalWorkspace) private var goalWorkspace
   @Environment(\.movementWorkspace) private var workspace
@@ -254,6 +351,10 @@ private struct DashboardView: View {
   let bankActions: (() -> AnyView)?
   let administratorName: String?
   let refresh: (() async -> Void)?
+
+  private var usesTabletSidebar: Bool {
+    UIDevice.current.userInterfaceIdiom == .pad && horizontalSizeClass == .regular
+  }
 
   private var administratorGreeting: String {
     let hour = Calendar.current.component(.hour, from: .now)
@@ -301,7 +402,7 @@ private struct DashboardView: View {
           memberContent
         }
       }
-      .frame(maxWidth: 600, alignment: .leading)
+      .frame(maxWidth: UIDevice.current.userInterfaceIdiom == .pad && horizontalSizeClass == .regular ? 1000 : 600, alignment: .leading)
       .padding(20)
     }
     .background(Palette.background.ignoresSafeArea())
@@ -333,16 +434,18 @@ private struct DashboardView: View {
         Text(administratorGreeting)
           .font(.largeTitle.bold())
           .frame(maxWidth: .infinity, alignment: .leading)
-        NavigationLink {
-          profileDestination
-        } label: {
-          Image(systemName: "line.3.horizontal")
-            .font(.title2.weight(.semibold))
-            .frame(width: 56, height: 56)
-            .background(Color.purple.opacity(0.13), in: Circle())
+        if !usesTabletSidebar {
+          NavigationLink {
+            profileDestination
+          } label: {
+            Image(systemName: "line.3.horizontal")
+              .font(.title2.weight(.semibold))
+              .frame(width: 56, height: 56)
+              .background(Color.purple.opacity(0.13), in: Circle())
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel("Abrir Mi perfil")
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Abrir Mi perfil")
       }
       SectionTitle(title: "Tus alcancías")
       if let bankCards { bankCards() }
@@ -437,27 +540,29 @@ private struct DashboardView: View {
           Text("Tu alcancía").font(.title3).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        NavigationLink {
-          profileDestination
-        } label: {
-          Group {
-            if let profilePhotoStorageKey {
-              ProfileAvatar(storageKey: profilePhotoStorageKey, defaultAsset: "Xavier")
-            } else {
-              Image("Xavier")
-                .resizable()
-                .scaledToFit()
+        if !usesTabletSidebar {
+          NavigationLink {
+            profileDestination
+          } label: {
+            Group {
+              if let profilePhotoStorageKey {
+                ProfileAvatar(storageKey: profilePhotoStorageKey, defaultAsset: "Xavier")
+              } else {
+                Image("Xavier")
+                  .resizable()
+                  .scaledToFit()
+              }
             }
+              .frame(width: 56, height: 56)
+              .background(Color.purple.opacity(0.13), in: Circle())
+              .clipShape(Circle())
+              .accessibilityHidden(true)
           }
-            .frame(width: 56, height: 56)
-            .background(Color.purple.opacity(0.13), in: Circle())
-            .clipShape(Circle())
-            .accessibilityHidden(true)
+          .buttonStyle(.plain)
+          .accessibilityLabel(memberName.map {
+            AppLanguage.format("Abrir perfil de %@", $0)
+          } ?? AppLanguage.text("Abrir mi perfil"))
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(memberName.map {
-          AppLanguage.format("Abrir perfil de %@", $0)
-        } ?? AppLanguage.text("Abrir mi perfil"))
       }
       if workspace?.personalBankAvailable != false {
         HStack {

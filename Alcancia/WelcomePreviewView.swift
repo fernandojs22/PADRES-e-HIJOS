@@ -6,7 +6,14 @@ struct WelcomePreviewView: View {
     var sharing: FamilySharingStore?
     var onFamilySelected: (FamilySharingStore.Membership) -> Void = { _ in }
   #endif
+  @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   private let ink = Color(red: 0.13, green: 0.10, blue: 0.31)
+
+  private var isWideTablet: Bool {
+    UIDevice.current.userInterfaceIdiom == .pad && horizontalSizeClass == .regular
+      && !dynamicTypeSize.isAccessibilitySize
+  }
 
   private var footer: String {
     #if DEBUG || FAMILY_ICLOUD
@@ -18,95 +25,144 @@ struct WelcomePreviewView: View {
   }
 
   var body: some View {
-    ScrollView {
-      VStack(spacing: 24) {
-        Image("WelcomeChestTransparent")
-          .resizable()
-          .scaledToFit()
-          .frame(width: 200, height: 200)
-          .accessibilityHidden(true)
+    GeometryReader { geometry in
+      ScrollView {
+        if isWideTablet {
+          HStack(spacing: 0) {
+            welcomeIntroduction
+              .frame(maxWidth: .infinity, minHeight: max(600, geometry.size.height))
+              .background {
+                ZStack {
+                  Color(red: 0.86, green: 0.93, blue: 1.0)
+                  Circle()
+                    .fill(Color.blue.opacity(0.07))
+                    .frame(width: 650, height: 650)
+                    .offset(x: -90, y: 190)
+                }
+                .clipped()
+              }
+            VStack(spacing: 24) {
+              Text("¡Bienvenidos!")
+                .font(.largeTitle.bold())
+                .accessibilityAddTraits(.isHeader)
+              welcomeActions
+            }
+            .padding(32)
+            .frame(maxWidth: .infinity)
+            .background(.white, in: RoundedRectangle(cornerRadius: 24))
+            .padding(30)
+            .frame(maxWidth: .infinity)
+          }
+          .frame(maxWidth: .infinity)
+        } else {
+          VStack(spacing: 24) {
+            welcomeIntroduction
+            welcomeActions
+          }
+          .frame(maxWidth: 600)
+          .frame(maxWidth: .infinity, minHeight: max(0, geometry.size.height - 48))
+          .padding(24)
+        }
+      }
+    }
+    .background(Palette.background.ignoresSafeArea())
+    .foregroundStyle(ink)
+    .navigationTitle("Bienvenida")
+    .navigationBarTitleDisplayMode(.inline)
+  }
 
-        VStack(spacing: 10) {
+  private var welcomeIntroduction: some View {
+    VStack(spacing: 24) {
+      Image("WelcomeChestTransparent")
+        .resizable()
+        .scaledToFit()
+        .frame(width: isWideTablet ? 280 : 200, height: isWideTablet ? 280 : 200)
+        .accessibilityHidden(true)
+
+      VStack(spacing: 10) {
+        if isWideTablet {
+          Text(verbatim: "Cofre de Sueños")
+            .font(.largeTitle.bold())
+            .accessibilityAddTraits(.isHeader)
+        } else {
           Text("¡Bienvenidos!")
             .font(.largeTitle.bold())
             .accessibilityAddTraits(.isHeader)
-          Text("Un lugar para aprender a ahorrar en familia.")
-            .font(.title3)
-            .foregroundStyle(.secondary)
-            .multilineTextAlignment(.center)
         }
+        Text("Un lugar para aprender a ahorrar en familia.")
+          .font(.title3)
+          .foregroundStyle(.secondary)
+          .multilineTextAlignment(.center)
+      }
+    }
+  }
 
-        VStack(spacing: 14) {
-          NavigationLink {
-            #if DEBUG || FAMILY_ICLOUD
-              if let sharing {
-                FamilyAccessView(
-                  store: sharing, mode: .administrator, onFamilySelected: onFamilySelected)
-              } else {
-                AdministratorWelcomeExampleView()
-              }
-            #else
+  private var welcomeActions: some View {
+    VStack(spacing: 24) {
+      VStack(spacing: 14) {
+        NavigationLink {
+          #if DEBUG || FAMILY_ICLOUD
+            if let sharing {
+              FamilyAccessView(
+                store: sharing, mode: .administrator, onFamilySelected: onFamilySelected)
+            } else {
               AdministratorWelcomeExampleView()
-            #endif
-          } label: {
-            Label("Comenzar como administrador", systemImage: "person.badge.key.fill")
-              .font(.headline)
-              .frame(maxWidth: .infinity)
-              .padding(18)
-              .foregroundStyle(.white)
-              .background(ink, in: RoundedRectangle(cornerRadius: 18))
-          }
-
-          NavigationLink {
-            #if DEBUG || FAMILY_ICLOUD
-              if let sharing {
-                FamilyInvitationLookupView(store: sharing)
-              } else {
-                InvitationWelcomeExampleView()
-              }
-            #else
-              InvitationWelcomeExampleView()
-            #endif
-          } label: {
-            Label("Tengo una invitación", systemImage: "envelope.open.fill")
-              .font(.headline)
-              .frame(maxWidth: .infinity)
-              .padding(18)
-              .foregroundStyle(ink)
-              .background(Color.blue.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
-          }
+            }
+          #else
+            AdministratorWelcomeExampleView()
+          #endif
+        } label: {
+          Label("Comenzar como administrador", systemImage: "person.badge.key.fill")
+            .font(.headline)
+            .frame(maxWidth: .infinity)
+            .padding(18)
+            .foregroundStyle(.white)
+            .background(ink, in: RoundedRectangle(cornerRadius: 18))
         }
 
         NavigationLink {
           #if DEBUG || FAMILY_ICLOUD
             if let sharing {
-              FamilyAccessView(
-                store: sharing, mode: .recovery, onFamilySelected: onFamilySelected)
+              FamilyInvitationLookupView(store: sharing)
             } else {
-              RestoreAccessExampleView(onFinish: onRecoveryFinished)
+              InvitationWelcomeExampleView()
             }
           #else
-            RestoreAccessExampleView(onFinish: onRecoveryFinished)
+            InvitationWelcomeExampleView()
           #endif
         } label: {
-          Label("¿Ya usaste la app? Recuperar acceso", systemImage: "arrow.clockwise.icloud")
-            .font(.subheadline.weight(.semibold))
-            .multilineTextAlignment(.center)
-            .padding(.vertical, 8)
+          Label("Tengo una invitación", systemImage: "envelope.open.fill")
+            .font(.headline)
+            .frame(maxWidth: .infinity)
+            .padding(18)
+            .foregroundStyle(ink)
+            .background(Color.blue.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
         }
-
-        Text(footer)
-          .font(.footnote)
-          .foregroundStyle(.secondary)
-          .multilineTextAlignment(.center)
       }
-      .frame(maxWidth: 600)
-      .padding(24)
+
+      NavigationLink {
+        #if DEBUG || FAMILY_ICLOUD
+          if let sharing {
+            FamilyAccessView(
+              store: sharing, mode: .recovery, onFamilySelected: onFamilySelected)
+          } else {
+            RestoreAccessExampleView(onFinish: onRecoveryFinished)
+          }
+        #else
+          RestoreAccessExampleView(onFinish: onRecoveryFinished)
+        #endif
+      } label: {
+        Label("¿Ya usaste la app? Recuperar acceso", systemImage: "arrow.clockwise.icloud")
+          .font(.subheadline.weight(.semibold))
+          .multilineTextAlignment(.center)
+          .padding(.vertical, 8)
+      }
+
+      Text(verbatim: AppLanguage.text(footer))
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+        .multilineTextAlignment(.center)
     }
-    .background(Color(red: 0.96, green: 0.98, blue: 1.00).ignoresSafeArea())
-    .foregroundStyle(ink)
-    .navigationTitle("Bienvenida")
-    .navigationBarTitleDisplayMode(.inline)
   }
 }
 

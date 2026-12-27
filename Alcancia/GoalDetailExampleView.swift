@@ -1,4 +1,3 @@
-import AVKit
 import SwiftUI
 
 struct GoalDetailExampleView: View {
@@ -216,66 +215,4 @@ struct GoalDetailExampleView: View {
       self.error = (error as? LocalizedError)?.errorDescription ?? "Vuelve a intentar."
     }
   }
-}
-
-
-private struct GoalCelebrationView: View {
-  @Environment(\.dismiss) private var dismiss
-  @State private var player: AVPlayer?
-
-  var body: some View {
-    Group {
-      if let player {
-        FullScreenCelebrationPlayer(player: player)
-          .ignoresSafeArea()
-          .accessibilityLabel("Celebración de meta completada")
-      } else {
-        Color.black.ignoresSafeArea()
-      }
-    }
-    .task {
-      guard let url = Bundle.main.url(forResource: "celebracion-meta", withExtension: "mp4") else {
-        dismiss()
-        return
-      }
-      let player = AVPlayer(url: url)
-      self.player = player
-      player.play()
-    }
-    .onReceive(
-      NotificationCenter.default.publisher(for: .AVPlayerItemDidPlayToEndTime)
-    ) { notification in
-      guard let item = notification.object as? AVPlayerItem,
-        item === player?.currentItem else { return }
-      dismiss()
-    }
-    .onReceive(
-      NotificationCenter.default.publisher(for: .AVPlayerItemFailedToPlayToEndTime)
-    ) { notification in
-      guard let item = notification.object as? AVPlayerItem,
-        item === player?.currentItem else { return }
-      dismiss()
-    }
-    .onDisappear { player?.pause() }
-  }
-}
-
-private struct FullScreenCelebrationPlayer: UIViewRepresentable {
-  let player: AVPlayer
-
-  func makeUIView(context: Context) -> CelebrationPlayerView {
-    let view = CelebrationPlayerView()
-    view.playerLayer.videoGravity = .resizeAspectFill
-    view.playerLayer.player = player
-    return view
-  }
-
-  func updateUIView(_ view: CelebrationPlayerView, context: Context) {
-    view.playerLayer.player = player
-  }
-}
-
-private final class CelebrationPlayerView: UIView {
-  override class var layerClass: AnyClass { AVPlayerLayer.self }
-  var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
 }

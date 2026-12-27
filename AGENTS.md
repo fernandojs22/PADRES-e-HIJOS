@@ -128,9 +128,23 @@ accesible para VoiceOver. En inglés, usar «piggy bank» para alcancía.
 El creador informó que instaló y probó estos ajustes en su iPhone. La etiqueta
 del idioma es «Inglés» en español y «English» en inglés; se conserva `en` como
 identificador interno.
-Al anotar la finalización de una meta, celebrar en ambos roles con el video
-a pantalla completa, cerrar al terminar y respetar Reducir movimiento.
+Al anotar la finalización de una meta, celebrar en ambos roles a pantalla
+completa con una animación nativa de SwiftUI inspirada en el video aprobado;
+reutilizar el cofre aprobado y el audio separado del video proporcionado. Cerrar
+al terminar y respetar Reducir movimiento. El video original se conserva en el
+proyecto fuera del paquete distribuido; el audio `.m4a` se guarda en los recursos
+de la app y en `design/assets/audio/`. Las cinco imágenes de propuestas se
+conservan fuera del paquete y los originales de las ilustraciones optimizadas
+en `design/assets/originales-antes-optimizacion/`. Conservar recursos sin
+conexión y validar tamaño y calidad en un build real antes de publicar.
 La compilación 1.8.6 (7) requiere validación en iPhone mediante TestFlight.
+
+La compilación optimizada **1.8.6 (10)** se subió desde Organizer y Apple
+la procesó. En Pruebas internas aparece asignada, con cero instalaciones
+registradas al consultar; confirmar en cada iPhone, pues las métricas pueden
+demorarse. Apple indica 6.42 MB de descarga y 9.14 MB instalado para iPhone
+15 Pro Max y XS Max, frente a 22.2 MB y 25.9 MB en la compilación 9. Validar
+en iPhone idioma, año de nacimiento y celebración antes de distribuir más.
 
 La compilación **1.8.6 (8)** se archivó y subió correctamente a App Store
 Connect. Apple recibió el paquete para procesarlo; falta confirmar su estado
@@ -950,10 +964,23 @@ recursos y las maquetas que apruebe el creador cuando comience la
 implementación de iPad. La revisión del administrador usa capturas de
 una sesión real de Release en iPhone. Incluye una nueva composición de
 Bienvenida y el acceso a **Mi perfil** mediante el avatar del panel
-izquierdo. La revisión del miembro queda pendiente de las capturas de su
-iPhone. El
+izquierdo. La revisión del miembro dispone de sus capturas reales y propuestas en
+`design/mockups/ipad/miembro/`. La implementación iPad está en curso: primero
+habilitar la familia de dispositivos, bienvenida adaptable, barra lateral y
+raíces de Alcancías y Metas para ambos roles. Conservar sin cambios el flujo
+iCloud y validar navegación, rotación, multitarea, texto grande y VoiceOver
+en simulador y dispositivos antes de darla por terminada. El
 [instructivo para iPhone](manuales/cofre-de-suenos-iphone.pdf) reúne
 los recorridos de la Fase 1 con capturas de pruebas.
+
+La segunda ronda de maquetas, con estilo más infantil, está en
+`design/mockups/ipad/propuestas-infantiles/`: diez pantallas por rol,
+inspiradas en `NUEVO DISENO MAS INFANTIL/` y hechas con los personajes propios.
+Está pendiente de aprobación del creador; no implementarla antes. Su
+[README](design/mockups/ipad/propuestas-infantiles/README.md) separa lo que solo
+es diseño de lo que sería nuevo en la app y lista las pantallas que faltan.
+La versión para iPhone, con nueve pantallas por rol y el mismo estado, está en
+`design/mockups/iphone/propuestas-infantiles/`.
 
 ## Fase 2: Responsabilidades
 
@@ -1690,6 +1717,9 @@ app cuando el creador haya elegido una opción.
   decisiones, definiciones, estado y pendientes de los módulos. Al cerrar un
   módulo, registrar el estado en la memoria y enlazar el procedimiento o
   la evidencia técnica desde el README.
+- `CLAUDE.md` es el archivo de agente de Claude y resume este documento.
+  Cuando un cambio amerite actualizar `AGENTS.md` y afecte lo que se resume
+  allí, actualizar también `CLAUDE.md` en la misma tarea.
 
 [usage-log]: logs/llm-usage.md
 [usage-guide]: LLM_USAGE_METRICS.md

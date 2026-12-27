@@ -58,9 +58,9 @@ struct ProfileExampleView: View {
       if let profileDetails { profileDetails() }
       Section {
         Picker("Idioma", selection: $language) {
-          Text("Idioma del iPhone").tag(AppLanguage.system)
+          Text("Por defecto").tag(AppLanguage.system)
           Text("Español").tag("es")
-          Text("English (United States)").tag("en")
+          Text("English").tag("en")
         }
       }
       if let familyManagement {

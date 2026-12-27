@@ -144,14 +144,12 @@ private struct AnimalProfilePicker: View {
               else { return }
               save(data)
             } label: {
-              VStack {
-                Image(name).resizable().scaledToFit()
-                  .frame(width: 96, height: 96).clipShape(Circle())
-                Text("Avatar \(index + 1)")
-              }
-              .frame(maxWidth: .infinity)
+              Image(name).resizable().scaledToFit()
+                .frame(width: 96, height: 96).clipShape(Circle())
+                .frame(maxWidth: .infinity)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(Text("Avatar \(index + 1)"))
           }
         }
       }

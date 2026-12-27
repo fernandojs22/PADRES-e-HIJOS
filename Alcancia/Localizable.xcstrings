@@ -2,6 +2,7 @@
   "sourceLanguage": "es",
   "strings": {
     "\nCódigo para «Tengo una invitación»: %@": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -12,6 +13,7 @@
       }
     },
     " Vuelve a usar el botón para terminar el borrado.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -54,6 +56,7 @@
       }
     },
     "%@ puede activar el acceso a gastos al abrir su familia.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -64,6 +67,7 @@
       }
     },
     "%@. No se pudo conectar con iCloud (código %lld).": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -74,6 +78,7 @@
       }
     },
     "%@. Vuelve a intentar.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -84,6 +89,7 @@
       }
     },
     "%@. iCloud devolvió el código %lld.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -94,16 +100,18 @@
       }
     },
     "Abre el detalle de esta alcancía": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open this savings jar’s details"
+            "value": "Open this piggy bank’s details"
           }
         }
       }
     },
     "Abre el detalle de esta meta": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -114,16 +122,18 @@
       }
     },
     "Abre el detalle de la alcancía": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open savings jar details"
+            "value": "Open piggy bank details"
           }
         }
       }
     },
     "Abre el detalle del movimiento": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -134,6 +144,7 @@
       }
     },
     "Abre el enlace privado que recibiste por Mensajes o correo.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -144,6 +155,7 @@
       }
     },
     "Abrir Configuración de iOS": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -154,6 +166,7 @@
       }
     },
     "Abrir Mi perfil": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -164,6 +177,7 @@
       }
     },
     "Abrir acceso": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -174,6 +188,7 @@
       }
     },
     "Abrir mi perfil": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -184,6 +199,7 @@
       }
     },
     "Abrir perfil de %@": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -194,6 +210,7 @@
       }
     },
     "Acceso a gastos": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -204,6 +221,7 @@
       }
     },
     "Acceso al buzón": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -214,6 +232,7 @@
       }
     },
     "Acceso confirmado por iCloud.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -224,6 +243,7 @@
       }
     },
     "Acceso del miembro": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -234,6 +254,7 @@
       }
     },
     "Acceso sin comprobar.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -244,6 +265,7 @@
       }
     },
     "Acceso sin confirmar.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -254,6 +276,7 @@
       }
     },
     "Acciones": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -264,6 +287,7 @@
       }
     },
     "Acciones de ejemplo": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -274,6 +298,7 @@
       }
     },
     "Acepta la invitación con tu cuenta de Apple autorizada.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -284,6 +309,7 @@
       }
     },
     "Aceptada": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -294,6 +320,7 @@
       }
     },
     "Aceptar invitación": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -304,6 +331,7 @@
       }
     },
     "Activa iCloud en este iPhone y vuelve a intentar.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -314,6 +342,7 @@
       }
     },
     "Activar PIN": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -324,6 +353,7 @@
       }
     },
     "Activar mesada": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -334,6 +364,7 @@
       }
     },
     "Activar notificaciones": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -344,6 +375,7 @@
       }
     },
     "Actividad reciente": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -354,6 +386,7 @@
       }
     },
     "Actualiza los datos para ver un ejemplo de corrección.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -364,6 +397,7 @@
       }
     },
     "Actualización pendiente": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -374,6 +408,7 @@
       }
     },
     "Actualizado": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -384,6 +419,7 @@
       }
     },
     "Actualizar miembros": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -394,6 +430,7 @@
       }
     },
     "Administrador": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -404,6 +441,7 @@
       }
     },
     "Administrar": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -414,6 +452,7 @@
       }
     },
     "Administrar familia": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -428,7 +467,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add a savings jar"
+            "value": "Add a piggy bank"
           }
         },
         "es": {
@@ -440,6 +479,7 @@
       }
     },
     "Agregar concepto": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -450,6 +490,7 @@
       }
     },
     "Ahorro familiar": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -460,6 +501,7 @@
       }
     },
     "Ahorro familiar por semana": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -470,6 +512,7 @@
       }
     },
     "Ahorro sugerido": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -480,6 +523,7 @@
       }
     },
     "Ajusta lo que quieres lograr": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -490,6 +534,7 @@
       }
     },
     "Al completar tu meta, registraremos su importe como un gasto.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -500,6 +545,7 @@
       }
     },
     "Al completar una meta, verás su gasto en el historial.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -514,7 +560,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Savings jar"
+            "value": "Piggy bank"
           }
         },
         "es": {
@@ -526,11 +572,12 @@
       }
     },
     "Alcancía compartida": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shared savings jar"
+            "value": "Shared piggy bank"
           }
         }
       }
@@ -540,7 +587,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Member's savings jar"
+            "value": "Member's piggy bank"
           }
         },
         "es": {
@@ -552,96 +599,106 @@
       }
     },
     "Alcancía no disponible": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Savings jar unavailable"
+            "value": "Piggy bank unavailable"
           }
         }
       }
     },
     "Alcancía vinculada": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Savings jar linked"
+            "value": "Piggy bank linked"
           }
         }
       }
     },
     "Alcancía vinculada anteriormente": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Previously linked savings jar"
+            "value": "Previously linked piggy bank"
           }
         }
       }
     },
     "Alcancía: %@\nMonto: $ %@\n": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Savings jar: %@\nAmount: $ %@\n"
+            "value": "Piggy bank: %@\nAmount: $ %@\n"
           }
         }
       }
     },
     "Alcancía: %@\nMonto: $ %@\nConcepto: %@\n": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Savings jar: %@\nAmount: $ %@\nDescription: %@\n"
+            "value": "Piggy bank: %@\nAmount: $ %@\nDescription: %@\n"
           }
         }
       }
     },
     "Alcancía: %@\nMonto: $ %@\nConcepto: %@\nFecha: %@\n\n": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Savings jar: %@\nAmount: $ %@\nDescription: %@\nDate: %@\n\n"
+            "value": "Piggy bank: %@\nAmount: $ %@\nDescription: %@\nDate: %@\n\n"
           }
         }
       }
     },
     "Alcancía: %@\nMonto: $ %@\nDescripción: %@\nFecha: %@\n\n": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Savings jar: %@\nAmount: $ %@\nDescription: %@\nDate: %@\n\n"
+            "value": "Piggy bank: %@\nAmount: $ %@\nDescription: %@\nDate: %@\n\n"
           }
         }
       }
     },
     "Alcancías": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Savings jars"
+            "value": "Piggy banks"
           }
         }
       }
     },
     "Alcancías de la familia": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Family savings jars"
+            "value": "Family piggy banks"
           }
         }
       }
     },
     "Anotamos el gasto de %@. Si está pendiente, se sincronizará.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -652,6 +709,7 @@
       }
     },
     "Anotar gastos y crear metas": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -662,6 +720,7 @@
       }
     },
     "Anotar un gasto": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -688,6 +747,7 @@
       }
     },
     "Anular movimiento": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -714,6 +774,7 @@
       }
     },
     "Aplicar": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -724,6 +785,7 @@
       }
     },
     "Aplicar cambios": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -734,6 +796,7 @@
       }
     },
     "Aplicar el historial y las metas": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -744,6 +807,7 @@
       }
     },
     "Aporte familiar": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -758,7 +822,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "See your family’s savings jars and how much is available in each one."
+            "value": "See your family’s piggy banks and how much is available in each one."
           }
         },
         "es": {
@@ -770,6 +834,7 @@
       }
     },
     "Asignar una fecha": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -780,6 +845,7 @@
       }
     },
     "Así podrás consultar el estado de cada invitación.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -806,6 +872,7 @@
       }
     },
     "Autoría de la foto anterior": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -816,6 +883,7 @@
       }
     },
     "Autoría de la foto guardada": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -842,6 +910,7 @@
       }
     },
     "Avatar %lld": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -852,6 +921,7 @@
       }
     },
     "Avatar del administrador Fernando": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -862,6 +932,7 @@
       }
     },
     "Avatares": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -888,6 +959,7 @@
       }
     },
     "Ayer · ejemplo": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -898,6 +970,7 @@
       }
     },
     "Año de nacimiento": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -908,16 +981,18 @@
       }
     },
     "Aún no hay alcancías vinculadas.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No savings jars are linked yet."
+            "value": "No piggy banks are linked yet."
           }
         }
       }
     },
     "Aún no hay miembros confirmados disponibles.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -928,6 +1003,7 @@
       }
     },
     "Aún no se ha comprobado.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -938,6 +1014,7 @@
       }
     },
     "Aún no se han comprobado las fotos.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -948,6 +1025,7 @@
       }
     },
     "Bienvenida": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -958,6 +1036,7 @@
       }
     },
     "Borrado de datos": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -968,6 +1047,7 @@
       }
     },
     "Borrando datos de la familia…": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -978,6 +1058,7 @@
       }
     },
     "Borrar datos": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -988,6 +1069,7 @@
       }
     },
     "Borrar datos de la familia": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -998,6 +1080,7 @@
       }
     },
     "Borrar los datos de la familia": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1008,6 +1091,7 @@
       }
     },
     "Buenas noches": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1018,6 +1102,7 @@
       }
     },
     "Buenas tardes": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1028,6 +1113,7 @@
       }
     },
     "Buenos días": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1038,6 +1124,7 @@
       }
     },
     "Buscando miembros…": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1048,6 +1135,7 @@
       }
     },
     "Buscar cuenta invitada": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1058,6 +1146,7 @@
       }
     },
     "Buscar invitación": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1068,6 +1157,7 @@
       }
     },
     "Buzón de gastos": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1094,6 +1184,7 @@
       }
     },
     "Cambia el concepto, la fecha o el importe del movimiento.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1104,6 +1195,7 @@
       }
     },
     "Cambiar PIN": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1130,16 +1222,18 @@
       }
     },
     "Cambiar foto de la alcancía": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Change savings jar photo"
+            "value": "Change piggy bank photo"
           }
         }
       }
     },
     "Cambiar foto de perfil": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1150,6 +1244,7 @@
       }
     },
     "Cambiar mesada": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1160,6 +1255,7 @@
       }
     },
     "Cambiar nombre": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1170,16 +1266,18 @@
       }
     },
     "Cambiar nombre de mi alcancía": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Change my savings jar name"
+            "value": "Change my piggy bank name"
           }
         }
       }
     },
     "Cambio pendiente de revisión. ": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1190,6 +1288,7 @@
       }
     },
     "Cambios de ejemplo": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1200,6 +1299,7 @@
       }
     },
     "Cambios pendientes": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1210,6 +1310,7 @@
       }
     },
     "Cambios pendientes de sincronizar: %lld": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1220,6 +1321,7 @@
       }
     },
     "Cancelada": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1230,6 +1332,7 @@
       }
     },
     "Cancelar": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1240,6 +1343,7 @@
       }
     },
     "Cancelar invitación": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1250,6 +1354,7 @@
       }
     },
     "Cancelar invitación pendiente": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1260,6 +1365,7 @@
       }
     },
     "Celebración de meta completada": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1269,7 +1375,19 @@
         }
       }
     },
+    "Cerrando tu familia…": {
+      "extractionState": "stale",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Closing your family…"
+          }
+        }
+      }
+    },
     "Cerrar": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1280,6 +1398,7 @@
       }
     },
     "Cerrar aviso": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1290,6 +1409,7 @@
       }
     },
     "Cerrar familia": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1300,6 +1420,7 @@
       }
     },
     "Cerrar familia propia": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1310,6 +1431,7 @@
       }
     },
     "Cerrar sesión": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1320,6 +1442,7 @@
       }
     },
     "Chica": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1330,6 +1453,7 @@
       }
     },
     "Chico": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1340,6 +1464,7 @@
       }
     },
     "Comenzar": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1350,6 +1475,7 @@
       }
     },
     "Comenzar como administrador": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1360,6 +1486,7 @@
       }
     },
     "Compartida": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1370,6 +1497,7 @@
       }
     },
     "Compartir enlace": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1380,6 +1508,7 @@
       }
     },
     "Completadas": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1390,6 +1519,7 @@
       }
     },
     "Completar cierre": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1400,6 +1530,7 @@
       }
     },
     "Completar depósito": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1410,6 +1541,7 @@
       }
     },
     "Completar gasto": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1420,16 +1552,18 @@
       }
     },
     "Completar la meta registra un gasto en tu alcancía.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Completing the goal records spending in your savings jar."
+            "value": "Completing the goal records spending in your piggy bank."
           }
         }
       }
     },
     "Completaste el ejemplo.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1440,6 +1574,7 @@
       }
     },
     "Completaste «%@» en «%@».": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1450,6 +1585,7 @@
       }
     },
     "Comprobación de familia": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1460,16 +1596,18 @@
       }
     },
     "Comprobación de la alcancía compartida": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checking the shared savings jar"
+            "value": "Checking the shared piggy bank"
           }
         }
       }
     },
     "Comprobación de prueba": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1480,6 +1618,7 @@
       }
     },
     "Comprobando acceso…": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1490,6 +1629,7 @@
       }
     },
     "Comprobando con iCloud…": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1500,6 +1640,7 @@
       }
     },
     "Comprobando iCloud…": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1510,6 +1651,7 @@
       }
     },
     "Comprobando tu acceso a iCloud": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1520,6 +1662,7 @@
       }
     },
     "Comprobar acceso": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1530,6 +1673,7 @@
       }
     },
     "Comprobar accesos": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1540,6 +1684,7 @@
       }
     },
     "Comprobar ahora": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1550,6 +1695,7 @@
       }
     },
     "Comprobar disponibilidad": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1560,6 +1706,7 @@
       }
     },
     "Comprobar el acceso privado": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1570,6 +1717,7 @@
       }
     },
     "Comprobar el buzón privado": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1580,6 +1728,7 @@
       }
     },
     "Comprobar mi acceso": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1590,6 +1739,7 @@
       }
     },
     "Comprobar permiso del historial": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1600,6 +1750,7 @@
       }
     },
     "Comprueba los datos": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1626,6 +1777,7 @@
       }
     },
     "Concepto": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1636,6 +1788,7 @@
       }
     },
     "Conceptos de depósito": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1662,6 +1815,7 @@
       }
     },
     "Conexión con iCloud interrumpida. El cambio sigue guardado para reintentar.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1672,6 +1826,7 @@
       }
     },
     "Conexión y sincronización": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1682,6 +1837,7 @@
       }
     },
     "Configurar mesada": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1692,6 +1848,7 @@
       }
     },
     "Configurar notificaciones": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1702,6 +1859,7 @@
       }
     },
     "Confirmación": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1712,6 +1870,7 @@
       }
     },
     "Confirmando en iCloud…": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1722,6 +1881,7 @@
       }
     },
     "Confirmar": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1732,6 +1892,7 @@
       }
     },
     "Confirmar el buzón y el historial": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1742,6 +1903,7 @@
       }
     },
     "Confirmar familia compartida": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1752,6 +1914,7 @@
       }
     },
     "Confirmar gasto ficticio": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1762,6 +1925,7 @@
       }
     },
     "Consulta el estado de cada invitación.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1772,16 +1936,18 @@
       }
     },
     "Consulta las alcancías vinculadas desde Inicio o Alcancías.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "See linked savings jars from Home or Savings jars."
+            "value": "See linked piggy banks from Home or Piggy banks."
           }
         }
       }
     },
     "Consulta los datos de este movimiento de ejemplo.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1792,6 +1958,7 @@
       }
     },
     "Consulta los datos de este movimiento.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1806,7 +1973,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "See transactions in your family’s savings jars."
+            "value": "See transactions in your family’s piggy banks."
           }
         },
         "es": {
@@ -1818,16 +1985,18 @@
       }
     },
     "Consultando alcancías…": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checking savings jars…"
+            "value": "Checking piggy banks…"
           }
         }
       }
     },
     "Consultando iCloud…": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1838,6 +2007,7 @@
       }
     },
     "Consultar acceso": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1848,6 +2018,7 @@
       }
     },
     "Consultar familia propia": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1858,6 +2029,7 @@
       }
     },
     "Consultar invitación en la base compartida": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1868,6 +2040,7 @@
       }
     },
     "Consultar mis ahorros y metas": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1878,16 +2051,18 @@
       }
     },
     "Consultar tu alcancía": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "View your savings jar"
+            "value": "View your piggy bank"
           }
         }
       }
     },
     "Consultar zona privada": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1898,6 +2073,7 @@
       }
     },
     "Consultar zonas compartidas": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1908,6 +2084,7 @@
       }
     },
     "Continuar": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1918,6 +2095,7 @@
       }
     },
     "Conéctate a internet para buscar tus datos sincronizados.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1928,6 +2106,7 @@
       }
     },
     "Corazón": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1938,6 +2117,7 @@
       }
     },
     "Correo de iCloud": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1964,6 +2144,7 @@
       }
     },
     "Cotitular": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1989,37 +2170,52 @@
         }
       }
     },
-    "Crear alcancía": {
+    "Creando tu familia…": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Create savings jar"
+            "value": "Creating your family…"
+          }
+        }
+      }
+    },
+    "Crear alcancía": {
+      "extractionState": "stale",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create piggy bank"
           }
         }
       }
     },
     "Crear alcancía compartida": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Create shared savings jar"
+            "value": "Create shared piggy bank"
           }
         }
       }
     },
     "Crear alcancías": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Create savings jars"
+            "value": "Create piggy banks"
           }
         }
       }
     },
     "Crear familia": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2030,6 +2226,7 @@
       }
     },
     "Crear meta": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2040,6 +2237,7 @@
       }
     },
     "Crear mi meta": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2050,6 +2248,7 @@
       }
     },
     "Crear otra familia": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2060,16 +2259,18 @@
       }
     },
     "Crear una alcancía": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Create a savings jar"
+            "value": "Create a piggy bank"
           }
         }
       }
     },
     "Crear una meta": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2080,16 +2281,18 @@
       }
     },
     "Crear y administrar alcancías": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Create and manage savings jars"
+            "value": "Create and manage piggy banks"
           }
         }
       }
     },
     "Crear zona privada": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2116,6 +2319,7 @@
       }
     },
     "Código iCloud %lld.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2126,6 +2330,7 @@
       }
     },
     "Código o enlace de iCloud": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2136,6 +2341,7 @@
       }
     },
     "Cómo funcionaría": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2146,6 +2352,7 @@
       }
     },
     "Datos comprobados": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2156,6 +2363,7 @@
       }
     },
     "Datos corregidos": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2166,6 +2374,7 @@
       }
     },
     "Datos de ejemplo": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2176,6 +2385,7 @@
       }
     },
     "Datos de ejemplo.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2186,11 +2396,12 @@
       }
     },
     "Datos de ejemplo: esta alcancía y sus movimientos no se guardan todavía.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Example data: this savings jar and its transactions are not saved yet."
+            "value": "Example data: this piggy bank and its transactions are not saved yet."
           }
         }
       }
@@ -2200,7 +2411,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Example data: savings jars will not be created or shared yet."
+            "value": "Example data: piggy banks will not be created or shared yet."
           }
         },
         "es": {
@@ -2212,6 +2423,7 @@
       }
     },
     "Datos de mi perfil": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2222,6 +2434,7 @@
       }
     },
     "Datos del depósito": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2232,6 +2445,7 @@
       }
     },
     "Datos del gasto": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2242,6 +2456,7 @@
       }
     },
     "Datos del movimiento": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2252,16 +2467,18 @@
       }
     },
     "De miembros": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Member savings jars"
+            "value": "Member piggy banks"
           }
         }
       }
     },
     "Demasiados intentos. Espera un minuto.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2272,6 +2489,7 @@
       }
     },
     "Demostración: los cambios serán temporales.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2382,7 +2600,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Demo: the savings jar will not be saved yet."
+            "value": "Demo: the piggy bank will not be saved yet."
           }
         },
         "es": {
@@ -2394,6 +2612,7 @@
       }
     },
     "Depósito anotado": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2404,6 +2623,7 @@
       }
     },
     "Depósito guardado": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2434,7 +2654,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deposits and spending in your savings jar."
+            "value": "Deposits and spending in your piggy bank."
           }
         },
         "es": {
@@ -2446,6 +2666,7 @@
       }
     },
     "Desactivar": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2456,6 +2677,7 @@
       }
     },
     "Desactivar PIN": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2466,6 +2688,7 @@
       }
     },
     "Descartar cambios": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2476,6 +2699,7 @@
       }
     },
     "Descartar cambios rechazados": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2486,6 +2710,7 @@
       }
     },
     "Descripción": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2500,7 +2725,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Swipe to see more savings jars"
+            "value": "Swipe to see more piggy banks"
           }
         },
         "es": {
@@ -2528,16 +2753,18 @@
       }
     },
     "Después podrá consultar su alcancía.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Then they can view their savings jar."
+            "value": "Then they can view their piggy bank."
           }
         }
       }
     },
     "Después podrás": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2564,16 +2791,18 @@
       }
     },
     "Detalle de alcancía": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Savings jar details"
+            "value": "Piggy bank details"
           }
         }
       }
     },
     "Detalle del depósito": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2584,6 +2813,7 @@
       }
     },
     "Detalle del gasto": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2658,6 +2888,7 @@
       }
     },
     "Día de entrega": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2668,6 +2899,7 @@
       }
     },
     "Dólar estadounidense": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2678,6 +2910,7 @@
       }
     },
     "Editar meta": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2688,6 +2921,7 @@
       }
     },
     "Editar movimiento": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2698,6 +2932,7 @@
       }
     },
     "Ejemplo de corrección": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2708,6 +2943,7 @@
       }
     },
     "Ejemplo de invitación": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2734,6 +2970,7 @@
       }
     },
     "Ejemplo: hay cambios esperando para sincronizarse.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2744,6 +2981,7 @@
       }
     },
     "Ejemplo: la sincronización se retomará cuando sea posible.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2754,6 +2992,7 @@
       }
     },
     "Ejemplo: los cambios se han sincronizado.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2764,6 +3003,7 @@
       }
     },
     "Ejemplo: los datos no se guardan ni se comparten todavía.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2822,6 +3062,7 @@
       }
     },
     "El acceso a gastos está listo.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2848,6 +3089,7 @@
       }
     },
     "El administrador todavía debe habilitar tu acceso a gastos.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2858,6 +3100,7 @@
       }
     },
     "El ajuste se guarda en este dispositivo.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2868,6 +3111,7 @@
       }
     },
     "El apodo está pendiente de sincronizar. ": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2878,6 +3122,7 @@
       }
     },
     "El buzón está listo. Todavía no llegó el gasto ficticio.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2888,6 +3133,7 @@
       }
     },
     "El cambio se guardó en este iPhone y sigue pendiente de confirmación de iCloud.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2898,6 +3144,7 @@
       }
     },
     "El cierre de esta familia está en curso.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2924,6 +3171,7 @@
       }
     },
     "El código no coincide. Vuelve a intentar.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2934,6 +3182,7 @@
       }
     },
     "El enlace no corresponde a una familia de Cofre de Sueños.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2944,6 +3193,7 @@
       }
     },
     "El gasto y la meta se actualizarán cuando el administrador confirme la solicitud.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2954,6 +3204,7 @@
       }
     },
     "El gasto ya estaba confirmado. No se agregó otro movimiento.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2964,6 +3215,7 @@
       }
     },
     "El historial de iCloud y el de este dispositivo requieren revisión.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3010,7 +3262,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You can change the savings jar name without changing the member’s name."
+            "value": "You can change the piggy bank name without changing the member’s name."
           }
         },
         "es": {
@@ -3038,6 +3290,7 @@
       }
     },
     "El permiso de cotitular cambió. Revisa los cambios pendientes.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3064,6 +3317,7 @@
       }
     },
     "El saldo se actualizará si el administrador confirma el gasto.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3074,6 +3328,7 @@
       }
     },
     "El saldo se actualizó en este dispositivo.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3084,6 +3339,7 @@
       }
     },
     "Elegir de la fototeca": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3094,6 +3350,7 @@
       }
     },
     "Elegir fecha deseada": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3104,6 +3361,7 @@
       }
     },
     "Elegir un avatar de animales": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3114,6 +3372,7 @@
       }
     },
     "Elegir una foto de la fototeca": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3140,6 +3399,7 @@
       }
     },
     "Elige tu familia": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3150,6 +3410,7 @@
       }
     },
     "Elige un avatar": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3160,6 +3421,7 @@
       }
     },
     "Elige un miembro para habilitar su acceso a gastos.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3174,7 +3436,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose a name and symbol for your savings jar."
+            "value": "Choose a name and symbol for your piggy bank."
           }
         },
         "es": {
@@ -3190,7 +3452,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose a savings jar"
+            "value": "Choose a piggy bank"
           }
         },
         "es": {
@@ -3202,26 +3464,29 @@
       }
     },
     "Elige una alcancía y agrega un depósito de ejemplo.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose a savings jar and add an example deposit."
+            "value": "Choose a piggy bank and add an example deposit."
           }
         }
       }
     },
     "Elige una alcancía y guarda un depósito ficticio en este dispositivo.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose a savings jar and save a pretend deposit on this device."
+            "value": "Choose a piggy bank and save a pretend deposit on this device."
           }
         }
       }
     },
     "Eliminar": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3232,26 +3497,29 @@
       }
     },
     "Eliminar alcancía": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delete savings jar"
+            "value": "Delete piggy bank"
           }
         }
       }
     },
     "Eliminar alcancía compartida": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delete shared savings jar"
+            "value": "Delete shared piggy bank"
           }
         }
       }
     },
     "Eliminar invitación": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3262,6 +3530,7 @@
       }
     },
     "Eliminar meta": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3272,6 +3541,7 @@
       }
     },
     "Eliminar movimiento": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3282,6 +3552,7 @@
       }
     },
     "En camino": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3308,16 +3579,35 @@
       }
     },
     "En este ejemplo ya puedes consultar tu alcancía compartida.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In this example, you can now see your shared savings jar."
+            "value": "In this example, you can now see your shared piggy bank."
           }
         }
       }
     },
+    "English": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "English"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inglés"
+          }
+        }
+      }
+    },
+    "English (United States)": {},
     "Enlace sin usar": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3328,6 +3618,7 @@
       }
     },
     "Entendido": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3338,6 +3629,7 @@
       }
     },
     "Enviando la foto a iCloud…": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3348,6 +3640,7 @@
       }
     },
     "Enviar gasto ficticio": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3358,6 +3651,7 @@
       }
     },
     "Enviar invitación": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3368,6 +3662,7 @@
       }
     },
     "Es una demostración: no se eliminó ni se modificó nada.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3378,6 +3673,7 @@
       }
     },
     "Es una demostración: no se guardó el depósito ni cambió el saldo.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3388,6 +3684,7 @@
       }
     },
     "Es una demostración: no se guardó el gasto ni cambió el saldo.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3398,6 +3695,7 @@
       }
     },
     "Escribe el importe en unidades enteras.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3408,6 +3706,7 @@
       }
     },
     "Escribe un importe válido en unidades enteras.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3418,6 +3717,7 @@
       }
     },
     "Escribe un importe válido y un concepto.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3428,6 +3728,7 @@
       }
     },
     "Escribe un nombre de 1 a %lld caracteres.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3438,6 +3739,7 @@
       }
     },
     "Ese correo corresponde a tu propia cuenta de iCloud.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3448,6 +3750,7 @@
       }
     },
     "Ese movimiento ya existe con otros datos o ya fue corregido.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3468,16 +3771,18 @@
       }
     },
     "Espera a que iCloud confirme la alcancía personal e inténtalo de nuevo.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wait for iCloud to confirm the personal savings jar, then try again."
+            "value": "Wait for iCloud to confirm the personal piggy bank, then try again."
           }
         }
       }
     },
     "Espera un minuto antes de volver a intentar.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3488,6 +3793,7 @@
       }
     },
     "Esperando a iCloud": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3498,6 +3804,7 @@
       }
     },
     "Esperando confirmación de iCloud…": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3508,6 +3815,7 @@
       }
     },
     "Esperando historial": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3518,6 +3826,7 @@
       }
     },
     "Esperando la comprobación de iCloud.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3528,6 +3837,7 @@
       }
     },
     "Esperando vinculación automática": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3542,7 +3852,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This savings jar has no goals yet."
+            "value": "This piggy bank has no goals yet."
           }
         },
         "es": {
@@ -3554,11 +3864,12 @@
       }
     },
     "Esta configuración admite una alcancía personal vinculada por familia.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This setup supports one linked personal savings jar per family."
+            "value": "This setup supports one linked personal piggy bank per family."
           }
         }
       }
@@ -3596,6 +3907,7 @@
       }
     },
     "Esta persona ya tiene acceso a la familia.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3606,6 +3918,7 @@
       }
     },
     "Estado de iCloud": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3616,16 +3929,18 @@
       }
     },
     "Estado de la alcancía personal": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Personal savings jar status"
+            "value": "Personal piggy bank status"
           }
         }
       }
     },
     "Estado de las invitaciones": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3636,6 +3951,7 @@
       }
     },
     "Estado sin confirmar": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3662,6 +3978,7 @@
       }
     },
     "Este acceso ya está asignado a otro miembro de la familia.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3736,6 +4053,7 @@
       }
     },
     "Estrella": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3750,7 +4068,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Explore your family’s savings jars and goals."
+            "value": "Explore your family’s piggy banks and goals."
           }
         },
         "es": {
@@ -3762,6 +4080,7 @@
       }
     },
     "Explorar la pantalla de inicio propuesta": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3772,6 +4091,7 @@
       }
     },
     "Falta confirmar ambas invitaciones con la misma cuenta.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3798,6 +4118,7 @@
       }
     },
     "Familia cerrada": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3808,6 +4129,7 @@
       }
     },
     "Familia invitada": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3818,6 +4140,7 @@
       }
     },
     "Familia invitada · Miembro": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3828,6 +4151,7 @@
       }
     },
     "Fecha": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3838,6 +4162,7 @@
       }
     },
     "Fecha deseada": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3848,6 +4173,7 @@
       }
     },
     "Fecha no registrada": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3874,6 +4200,7 @@
       }
     },
     "Filtros": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3884,16 +4211,18 @@
       }
     },
     "Foto de la alcancía": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Savings jar photo"
+            "value": "Piggy bank photo"
           }
         }
       }
     },
     "Foto de perfil": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3920,6 +4249,7 @@
       }
     },
     "Fotos de miembros recibidas: %lld.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3930,6 +4260,7 @@
       }
     },
     "Gasto anotado": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3940,6 +4271,7 @@
       }
     },
     "Gasto enviado": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3950,6 +4282,7 @@
       }
     },
     "Gasto ficticio confirmado en el historial de solo lectura.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3960,6 +4293,7 @@
       }
     },
     "Gasto guardado": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3970,6 +4304,7 @@
       }
     },
     "Gasto manual": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3980,6 +4315,7 @@
       }
     },
     "Gasto registrado": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4006,6 +4342,7 @@
       }
     },
     "Gastos solo en este iPhone": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4016,6 +4353,7 @@
       }
     },
     "Guarda un gasto ficticio y consulta cuánto dinero te queda.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4026,6 +4364,7 @@
       }
     },
     "Guardado en este iPhone · %@": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4036,6 +4375,7 @@
       }
     },
     "Guardados en este iPhone": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4046,6 +4386,7 @@
       }
     },
     "Guardando…": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4056,6 +4397,7 @@
       }
     },
     "Guardar": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4066,6 +4408,7 @@
       }
     },
     "Guardar accesos": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4076,6 +4419,7 @@
       }
     },
     "Guardar cambios": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4086,6 +4430,7 @@
       }
     },
     "Guardar familia privada": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4096,6 +4441,7 @@
       }
     },
     "Guardar foto": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4106,6 +4452,7 @@
       }
     },
     "Guardar foto en iCloud": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4116,6 +4463,7 @@
       }
     },
     "Guardar meta": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4126,6 +4474,7 @@
       }
     },
     "Guardar nombre": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4136,6 +4485,7 @@
       }
     },
     "Género": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4146,6 +4496,7 @@
       }
     },
     "Habilita los avisos en iOS para recibir los que estén activos.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4156,6 +4507,7 @@
       }
     },
     "Hay cambios pendientes de una versión anterior al reinicio de la familia.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4166,6 +4518,7 @@
       }
     },
     "Hay datos locales sin asignar. Se conservaron en este iPhone.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4176,6 +4529,7 @@
       }
     },
     "Hay gastos de Xavier pendientes de revisar por saldo o cambios en sus metas.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4186,6 +4540,7 @@
       }
     },
     "Historial": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4196,6 +4551,7 @@
       }
     },
     "Historial de gastos": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4206,6 +4562,7 @@
       }
     },
     "Historial ficticio": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4236,6 +4593,7 @@
       }
     },
     "Hombre": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4262,6 +4620,7 @@
       }
     },
     "Hoy toca tu mesada": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4272,6 +4631,7 @@
       }
     },
     "Hoy · ejemplo": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4282,6 +4642,7 @@
       }
     },
     "Identificar cuenta": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4292,6 +4653,7 @@
       }
     },
     "Idioma": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4302,6 +4664,7 @@
       }
     },
     "Idioma del iPhone": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4344,6 +4707,7 @@
       }
     },
     "Ingresa un importe válido con hasta dos decimales.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4354,6 +4718,7 @@
       }
     },
     "Inicia sesión en iCloud con la cuenta de Apple que usabas antes.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4364,6 +4729,7 @@
       }
     },
     "Inicio": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4374,6 +4740,7 @@
       }
     },
     "Integrantes con acceso": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4384,6 +4751,7 @@
       }
     },
     "Integrantes: %@": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4398,7 +4766,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Invite someone to have their own savings jar."
+            "value": "Invite someone to have their own piggy bank."
           }
         },
         "es": {
@@ -4426,6 +4794,7 @@
       }
     },
     "Invitaciones": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4436,6 +4805,7 @@
       }
     },
     "Invitaciones de ejemplo": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4446,6 +4816,7 @@
       }
     },
     "Invitaciones de la familia": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4456,6 +4827,7 @@
       }
     },
     "Invitación": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4466,6 +4838,7 @@
       }
     },
     "Invitación cancelada.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4476,6 +4849,7 @@
       }
     },
     "Invitación de": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4486,6 +4860,7 @@
       }
     },
     "Invitación de acceso": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4496,6 +4871,7 @@
       }
     },
     "Invitación para %@.\n\n": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4506,6 +4882,7 @@
       }
     },
     "Invitación para %@.\n\nEsto es una demostración: no se envió ninguna invitación ni se vinculó ningún dispositivo.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4516,6 +4893,7 @@
       }
     },
     "Invitación preparada. Ya puedes compartir el enlace.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4526,6 +4904,7 @@
       }
     },
     "Invitación privada": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4536,6 +4915,7 @@
       }
     },
     "Invitación sin destinatario identificado": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4546,6 +4926,7 @@
       }
     },
     "Invitar a integrantes": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4572,6 +4953,7 @@
       }
     },
     "Invitar a una persona": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4602,7 +4984,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The savings jar will appear when iCloud confirms access."
+            "value": "The piggy bank will appear when iCloud confirms access."
           }
         },
         "es": {
@@ -4614,31 +4996,34 @@
       }
     },
     "La alcancía no tiene saldo suficiente.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "There is not enough money in this savings jar."
+            "value": "There is not enough money in this piggy bank."
           }
         }
       }
     },
     "La alcancía no tiene suficiente dinero para este movimiento.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "There is not enough money in this savings jar for this transaction."
+            "value": "There is not enough money in this piggy bank for this transaction."
           }
         }
       }
     },
     "La alcancía personal aparecerá cuando termine de comprobarse el acceso.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your personal savings jar will appear when the access check is complete."
+            "value": "Your personal piggy bank will appear when the access check is complete."
           }
         }
       }
@@ -4648,7 +5033,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your personal savings jar links automatically when membership is confirmed."
+            "value": "Your personal piggy bank links automatically when membership is confirmed."
           }
         },
         "es": {
@@ -4660,16 +5045,18 @@
       }
     },
     "La alcancía ya está vinculada a otro miembro de esta familia.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This savings jar is already linked to another member of this family."
+            "value": "This piggy bank is already linked to another member of this family."
           }
         }
       }
     },
     "La comprobación falló: iCloud permitió editar el marcador ficticio.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4680,6 +5067,7 @@
       }
     },
     "La familia cambió mientras se consultaban los datos. Vuelve a comprobar.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4690,6 +5078,7 @@
       }
     },
     "La familia propia se cerró.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4716,6 +5105,7 @@
       }
     },
     "La foto de este iPhone coincide con la de iCloud.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4742,6 +5132,7 @@
       }
     },
     "La invitación está aceptada, pero iCloud no permitió leer el registro de la familia.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4752,6 +5143,7 @@
       }
     },
     "La invitación no identifica a esta cuenta como participante.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4762,6 +5154,7 @@
       }
     },
     "La invitación no tiene el permiso privado de solo lectura que necesita Cofre de Sueños.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4772,6 +5165,7 @@
       }
     },
     "La invitación privada no está disponible para esta cuenta de iCloud.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4782,6 +5176,7 @@
       }
     },
     "La invitación ya no está activa.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4808,6 +5203,7 @@
       }
     },
     "La meta se actualizará cuando el administrador sincronice.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4822,7 +5218,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The goal will be removed from the savings jar."
+            "value": "The goal will be removed from the piggy bank."
           }
         },
         "es": {
@@ -4834,6 +5230,7 @@
       }
     },
     "La meta ya está completada.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4844,6 +5241,7 @@
       }
     },
     "La meta ya no está disponible.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4854,6 +5252,7 @@
       }
     },
     "La persona aceptó la invitación.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4864,6 +5263,7 @@
       }
     },
     "La persona la abre y acepta en su iPhone.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4874,6 +5274,7 @@
       }
     },
     "La solicitud de metas no corresponde al buzón de esta familia.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4884,6 +5285,7 @@
       }
     },
     "La solicitud ficticia ya está en el buzón.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4894,16 +5296,18 @@
       }
     },
     "Las alcancías aparecerán cuando termine de comprobarse el acceso.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Savings jars will appear when the access check is complete."
+            "value": "Piggy banks will appear when the access check is complete."
           }
         }
       }
     },
     "Las metas con cambios hechos en este iPhone conservan esos cambios locales.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4930,6 +5334,7 @@
       }
     },
     "Leer familia privada": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4940,6 +5345,7 @@
       }
     },
     "Leer los datos de iCloud": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4950,6 +5356,7 @@
       }
     },
     "Libro de aventuras": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4960,6 +5367,7 @@
       }
     },
     "Limpiar filtros": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4970,6 +5378,7 @@
       }
     },
     "Listo": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4980,6 +5389,7 @@
       }
     },
     "Los accesos de gastos se completarán cuando iCloud confirme al invitado.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4990,6 +5400,7 @@
       }
     },
     "Los avisos están permitidos en este iPhone.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5032,6 +5443,7 @@
       }
     },
     "Los datos o permisos no coinciden con el acceso solicitado.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5042,6 +5454,7 @@
       }
     },
     "Los datos superan el tamaño admitido para sincronizar.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5056,7 +5469,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Selected members can view this savings jar and its transactions."
+            "value": "Selected members can view this piggy bank and its transactions."
           }
         },
         "es": {
@@ -5068,6 +5481,7 @@
       }
     },
     "Los movimientos ficticios se guardan en este dispositivo.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5078,6 +5492,7 @@
       }
     },
     "Mesada semanal": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5088,6 +5503,7 @@
       }
     },
     "Meta compartida": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5098,6 +5514,7 @@
       }
     },
     "Meta completada": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5124,6 +5541,7 @@
       }
     },
     "Meta eliminada": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5134,6 +5552,7 @@
       }
     },
     "Meta guardada": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5144,6 +5563,7 @@
       }
     },
     "Meta no disponible": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5154,6 +5574,7 @@
       }
     },
     "Metas": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5164,6 +5585,7 @@
       }
     },
     "Metas de ahorro": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5174,6 +5596,7 @@
       }
     },
     "Metas de ejemplo.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5184,6 +5607,7 @@
       }
     },
     "Metas enviadas": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5194,6 +5618,7 @@
       }
     },
     "Metas publicadas": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5204,6 +5629,7 @@
       }
     },
     "Metas recibidas": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5214,6 +5640,7 @@
       }
     },
     "Metas recibidas del miembro": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5224,6 +5651,7 @@
       }
     },
     "Mi acceso": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5234,6 +5662,7 @@
       }
     },
     "Mi ahorro cada semana": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5244,16 +5673,18 @@
       }
     },
     "Mi alcancía": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "My savings jar"
+            "value": "My piggy bank"
           }
         }
       }
     },
     "Mi familia": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5264,6 +5695,7 @@
       }
     },
     "Mi familia · Administrador": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5274,6 +5706,7 @@
       }
     },
     "Mi meta": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5284,6 +5717,7 @@
       }
     },
     "Mi perfil": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5310,6 +5744,7 @@
       }
     },
     "Miembro confirmado": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5320,6 +5755,7 @@
       }
     },
     "Miembros de esta familia": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5330,26 +5766,29 @@
       }
     },
     "Miembros y alcancías": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Members and savings jars"
+            "value": "Members and piggy banks"
           }
         }
       }
     },
     "Mis alcancías y compartidas": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "My savings jars and shared jars"
+            "value": "My piggy banks and shared piggy banks"
           }
         }
       }
     },
     "Mis metas": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5360,6 +5799,7 @@
       }
     },
     "Mis movimientos": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5370,6 +5810,7 @@
       }
     },
     "Moneda": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5380,6 +5821,7 @@
       }
     },
     "Monto": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5390,6 +5832,7 @@
       }
     },
     "Monto semanal (%@)": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5400,6 +5843,7 @@
       }
     },
     "Movimiento": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5410,6 +5854,7 @@
       }
     },
     "Movimiento compensado": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5420,6 +5865,7 @@
       }
     },
     "Movimiento no disponible": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5430,6 +5876,7 @@
       }
     },
     "Movimiento pendiente de revisión": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5440,6 +5887,7 @@
       }
     },
     "Movimientos de ejemplo": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5466,6 +5914,7 @@
       }
     },
     "Movimientos no disponibles": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5476,6 +5925,7 @@
       }
     },
     "Movimientos recientes": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5486,6 +5936,7 @@
       }
     },
     "Mujer": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5496,6 +5947,7 @@
       }
     },
     "No hay movimientos para estos filtros.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5506,6 +5958,7 @@
       }
     },
     "No hay una familia disponible para esta cuenta.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5516,6 +5969,7 @@
       }
     },
     "No hay una foto seleccionada en este perfil.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5542,6 +5996,7 @@
       }
     },
     "No pudimos actualizar la meta": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5552,6 +6007,7 @@
       }
     },
     "No pudimos comprobar el código con iCloud. ": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5562,6 +6018,7 @@
       }
     },
     "No pudimos comprobar las preferencias en iCloud.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5572,6 +6029,7 @@
       }
     },
     "No pudimos conectar con iCloud. Comprueba tu conexión y vuelve a intentar.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5582,6 +6040,7 @@
       }
     },
     "No pudimos confirmar todos los cambios. Vuelve a guardar.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5592,6 +6051,7 @@
       }
     },
     "No pudimos consultar el permiso de cotitular.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5602,6 +6062,7 @@
       }
     },
     "No pudimos consultar la protección. Vuelve a intentar.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5628,6 +6089,7 @@
       }
     },
     "No pudimos consultar los accesos. Vuelve a comprobar.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5638,6 +6100,7 @@
       }
     },
     "No pudimos guardar el cambio en iCloud. Vuelve a intentar.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5648,6 +6111,7 @@
       }
     },
     "No pudimos guardar el permiso de cotitular.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5658,6 +6122,7 @@
       }
     },
     "No pudimos guardar la meta": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5668,6 +6133,7 @@
       }
     },
     "No pudimos guardar tu perfil": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5678,6 +6144,7 @@
       }
     },
     "No se encontró una invitación disponible. Revisa el código y la cuenta de iCloud que recibió la invitación.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5704,6 +6171,7 @@
       }
     },
     "No se pudieron guardar los datos de tu perfil.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5714,6 +6182,7 @@
       }
     },
     "No se pudieron leer las fotos. Código iCloud %lld.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5724,6 +6193,7 @@
       }
     },
     "No se pudieron leer las fotos: %@": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5734,6 +6204,7 @@
       }
     },
     "No se pudo abrir la lista de cambios guardados.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5760,6 +6231,7 @@
       }
     },
     "No se pudo completar la acción": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5770,6 +6242,7 @@
       }
     },
     "No se pudo completar la operación.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5780,6 +6253,7 @@
       }
     },
     "No se pudo enviar la foto. %@": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5790,6 +6264,7 @@
       }
     },
     "No se pudo enviar la foto. Código iCloud %lld.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5800,6 +6275,7 @@
       }
     },
     "No se pudo guardar el cambio. Vuelve a intentarlo.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5810,6 +6286,7 @@
       }
     },
     "No se pudo guardar la foto": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5820,6 +6297,7 @@
       }
     },
     "No se pudo preparar la miniatura.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5830,6 +6308,7 @@
       }
     },
     "Nombre corto o apodo": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5840,16 +6319,18 @@
       }
     },
     "Nombre de la alcancía": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Savings jar name"
+            "value": "Piggy bank name"
           }
         }
       }
     },
     "Nombre de la familia": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5860,6 +6341,7 @@
       }
     },
     "Nombre del concepto": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5870,6 +6352,7 @@
       }
     },
     "Nombre o apodo": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5880,6 +6363,7 @@
       }
     },
     "Nombre para el saludo": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5890,6 +6374,7 @@
       }
     },
     "Nombre visible": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5900,6 +6385,7 @@
       }
     },
     "Nombre: %@\n": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5910,26 +6396,29 @@
       }
     },
     "Nombre: %@\nTipo: %@\n%@\nSímbolo: %@\nMoneda: %@\nSaldo inicial: $ %@\n\nEs una demostración: la alcancía no se guardó.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Name: %@\nType: %@\n%@\nSymbol: %@\nCurrency: %@\nStarting balance: $ %@\n\nThis is a demo: the savings jar was not saved."
+            "value": "Name: %@\nType: %@\n%@\nSymbol: %@\nCurrency: %@\nStarting balance: $ %@\n\nThis is a demo: the piggy bank was not saved."
           }
         }
       }
     },
     "Nombres de alcancías": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Savings jar names"
+            "value": "Piggy bank names"
           }
         }
       }
     },
     "Nuevo concepto": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5972,6 +6461,7 @@
       }
     },
     "Original: %@\n": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5982,6 +6472,7 @@
       }
     },
     "Original: %@\nNuevo importe: %@ $ %@\n%@: %@\n\nSe conservaría el original y se registrarían movimientos para corregirlo. Es una demostración: no se guardó nada.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5992,16 +6483,18 @@
       }
     },
     "Otras alcancías": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Other savings jars"
+            "value": "Other piggy banks"
           }
         }
       }
     },
     "PIN de 4 dígitos": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6012,6 +6505,7 @@
       }
     },
     "Para anular este movimiento de %@, se registraría una corrección de %@. El original permanecería en el historial.\n\n": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6054,6 +6548,7 @@
       }
     },
     "Pendiente": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6064,6 +6559,7 @@
       }
     },
     "Pendiente de enviar": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6074,6 +6570,7 @@
       }
     },
     "Pendiente de sincronizar": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6100,6 +6597,7 @@
       }
     },
     "Período": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6110,6 +6608,7 @@
       }
     },
     "Peso dominicano": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6120,6 +6619,7 @@
       }
     },
     "Pide al administrador que cambie tu permiso a solo lectura.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6130,6 +6630,7 @@
       }
     },
     "Pide al administrador que toque «Comprobar ahora» en su iPhone.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6188,6 +6689,7 @@
       }
     },
     "Poner dinero": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6197,7 +6699,28 @@
         }
       }
     },
+    "Por defecto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default"
+          }
+        }
+      }
+    },
+    "Por favor, espera.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please wait."
+          }
+        }
+      }
+    },
     "Preferencias": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6208,6 +6731,7 @@
       }
     },
     "Prefiero no decirlo": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6218,6 +6742,7 @@
       }
     },
     "Premio por un buen trabajo": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6228,6 +6753,7 @@
       }
     },
     "Prepara el acceso de este miembro al buzón y al historial": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6238,6 +6764,7 @@
       }
     },
     "Prepara tu perfil": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6252,7 +6779,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Set up your profile to manage family savings jars."
+            "value": "Set up your profile to manage family piggy banks."
           }
         },
         "es": {
@@ -6264,6 +6791,7 @@
       }
     },
     "Prepara una invitación para compartir.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6274,6 +6802,7 @@
       }
     },
     "Preparación de la foto": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6283,7 +6812,19 @@
         }
       }
     },
+    "Preparando tu acceso…": {
+      "extractionState": "stale",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing your access…"
+          }
+        }
+      }
+    },
     "Preparar cierre de familia": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6294,6 +6835,7 @@
       }
     },
     "Preparar invitación": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6304,6 +6846,7 @@
       }
     },
     "Preparar invitación privada": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6314,6 +6857,7 @@
       }
     },
     "Progreso de %@": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6324,6 +6868,7 @@
       }
     },
     "Progreso de la meta": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6350,6 +6895,7 @@
       }
     },
     "Publicar los movimientos y metas": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6364,7 +6910,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Can add money to their own savings jar and record deposits and spending in shared jars they can access."
+            "value": "Can add money to their own piggy bank and record deposits and spending in shared piggy banks they can access."
           }
         },
         "es": {
@@ -6376,6 +6922,7 @@
       }
     },
     "Puedes elegir otra imagen.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6402,6 +6949,7 @@
       }
     },
     "Puedes usar hasta %lld caracteres.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6412,6 +6960,7 @@
       }
     },
     "Quitar año": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6422,6 +6971,7 @@
       }
     },
     "Quién tiene acceso": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6432,6 +6982,7 @@
       }
     },
     "Recibiste un depósito": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6442,6 +6993,7 @@
       }
     },
     "Recuerda pedir tu mesada para «%@».": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6468,6 +7020,7 @@
       }
     },
     "Recuperación de ejemplo": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6478,6 +7031,7 @@
       }
     },
     "Recuperar acceso": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6488,6 +7042,7 @@
       }
     },
     "Regalo": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6498,6 +7053,7 @@
       }
     },
     "Regalo de abuelos": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6508,6 +7064,7 @@
       }
     },
     "Regalo de cumpleaños": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6518,6 +7075,7 @@
       }
     },
     "Registra un ejemplo para ver los detalles de tu compra.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6528,6 +7086,7 @@
       }
     },
     "Regresarás a la selección de roles. No hay una sesión real que cerrar.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6542,7 +7101,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Resets balances and removes transactions, goals, and shared savings jars."
+            "value": "Resets balances and removes transactions, goals, and shared piggy banks."
           }
         },
         "es": {
@@ -6554,6 +7113,7 @@
       }
     },
     "Reintentar": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6580,6 +7140,7 @@
       }
     },
     "Repartido en %lld semanas.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6590,6 +7151,7 @@
       }
     },
     "Repite el PIN": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6600,6 +7162,7 @@
       }
     },
     "Resultado": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6610,6 +7173,7 @@
       }
     },
     "Resultado de ejemplo": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6636,6 +7200,7 @@
       }
     },
     "Retirar a %@": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6646,6 +7211,7 @@
       }
     },
     "Retirar accesos de gastos": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6656,6 +7222,7 @@
       }
     },
     "Retirar miembro": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6666,6 +7233,7 @@
       }
     },
     "Reverso de un movimiento": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6676,6 +7244,7 @@
       }
     },
     "Revisa el código o pega el enlace completo de iCloud.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6686,6 +7255,7 @@
       }
     },
     "Revisa el historial local antes de aplicar los cambios de iCloud.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6696,6 +7266,7 @@
       }
     },
     "Revisa el nombre, el monto y la fecha de la meta.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6706,16 +7277,18 @@
       }
     },
     "Revisa el nombre, los miembros y el importe de la alcancía.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check the savings jar name, members, and amount."
+            "value": "Check the piggy bank name, members, and amount."
           }
         }
       }
     },
     "Revisa las metas locales antes de aplicar los cambios de iCloud.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6726,16 +7299,18 @@
       }
     },
     "Revisa quién te invita y qué alcancía compartirá contigo.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "See who invited you and which savings jar they will share with you."
+            "value": "See who invited you and which piggy bank they will share with you."
           }
         }
       }
     },
     "Revisa tu conexión y vuelve a intentar.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6746,16 +7321,18 @@
       }
     },
     "Revisa tus alcancías y accesos compartidos disponibles.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Review your savings jars and available shared access."
+            "value": "Review your piggy banks and available shared access."
           }
         }
       }
     },
     "Revisar cambios pendientes": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6766,6 +7343,7 @@
       }
     },
     "Saldo del historial en iCloud": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6776,6 +7354,7 @@
       }
     },
     "Saldo inicial": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6786,6 +7365,7 @@
       }
     },
     "Salir": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6816,12 +7396,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your family will be archived, and access to the family and its savings jars will be removed. You can still access families that invited you."
+            "value": "Your family will be archived, and access to the family and its piggy banks will be removed. You can still access families that invited you."
           }
         }
       }
     },
     "Se borraron los datos de esta familia. Cada miembro los actualizará al sincronizar.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6836,7 +7417,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This savings jar’s history and goals will be deleted, and it will no longer appear for its members."
+            "value": "This piggy bank’s history and goals will be deleted, and it will no longer appear for its members."
           }
         },
         "es": {
@@ -6852,17 +7433,18 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transactions and goals, including pending spending, will be deleted. Shared savings jars will be deleted and personal balances will reset to zero. The family and its members will remain linked. This cannot be undone."
+            "value": "Transactions and goals, including pending spending, will be deleted. Shared piggy banks will be deleted and personal balances will reset to zero. The family and its members will remain linked. This cannot be undone."
           }
         }
       }
     },
     "Se completó la meta «%@» en la alcancía de %@.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The goal “%@” was completed in %@’s savings jar."
+            "value": "The goal “%@” was completed in %@’s piggy bank."
           }
         }
       }
@@ -6872,7 +7454,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@’s personal savings jar will be deleted, and they will lose access to the family."
+            "value": "%@’s personal piggy bank will be deleted, and they will lose access to the family."
           }
         },
         "es": {
@@ -6884,6 +7466,7 @@
       }
     },
     "Se olvidará la familia seleccionada en este dispositivo. Tu cuenta de iCloud seguirá activa.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6894,6 +7477,7 @@
       }
     },
     "Se quitará la invitación de ejemplo de %@. No se modifica ninguna invitación real.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6936,6 +7520,7 @@
       }
     },
     "Se registró un depósito en «%@».": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6946,16 +7531,18 @@
       }
     },
     "Se registró un gasto en la alcancía de %@.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spending was recorded in %@’s savings jar."
+            "value": "Spending was recorded in %@’s piggy bank."
           }
         }
       }
     },
     "Se registró un gasto en «%@».": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6998,6 +7585,7 @@
       }
     },
     "Sin comprobar": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7008,6 +7596,7 @@
       }
     },
     "Sin conexión": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7050,6 +7639,7 @@
       }
     },
     "Sincronización": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7060,16 +7650,18 @@
       }
     },
     "Sincronizar alcancía": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sync savings jar"
+            "value": "Sync piggy bank"
           }
         }
       }
     },
     "Sol": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7080,6 +7672,7 @@
       }
     },
     "Solicitud enviada": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7090,6 +7683,7 @@
       }
     },
     "Solicitud ficticia enviada. El administrador puede comprobarla.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7100,6 +7694,7 @@
       }
     },
     "Solo es una demostración": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7110,6 +7705,7 @@
       }
     },
     "Solo lectura": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7120,11 +7716,12 @@
       }
     },
     "Solo puedes modificar metas de tu propia alcancía.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You can edit only goals in your own savings jar."
+            "value": "You can edit only goals in your own piggy bank."
           }
         }
       }
@@ -7146,6 +7743,7 @@
       }
     },
     "Símbolo": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7156,6 +7754,7 @@
       }
     },
     "Te invito a mi familia en Cofre de Sueños.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7182,6 +7781,7 @@
       }
     },
     "Tengo una invitación": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7192,6 +7792,7 @@
       }
     },
     "Tipo": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7206,7 +7807,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Savings jar type"
+            "value": "Piggy bank type"
           }
         },
         "es": {
@@ -7218,6 +7819,7 @@
       }
     },
     "Titular": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7228,6 +7830,7 @@
       }
     },
     "Titular: %@": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7254,6 +7857,7 @@
       }
     },
     "Todavía no ha sido aceptada.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7264,21 +7868,23 @@
       }
     },
     "Todavía no hay alcancías compartidas.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "There are no shared savings jars yet."
+            "value": "There are no shared piggy banks yet."
           }
         }
       }
     },
     "Todavía no hay alcancías de miembros.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "There are no member savings jars yet."
+            "value": "There are no member piggy banks yet."
           }
         }
       }
@@ -7288,7 +7894,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "There are no savings jars available yet."
+            "value": "There are no piggy banks available yet."
           }
         },
         "es": {
@@ -7316,6 +7922,7 @@
       }
     },
     "Todavía no hay metas completadas.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7326,6 +7933,7 @@
       }
     },
     "Todavía no hay metas en camino.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7368,6 +7976,7 @@
       }
     },
     "Todavía te falta dinero para completar esta meta.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7394,6 +8003,7 @@
       }
     },
     "Tomar foto": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7404,6 +8014,7 @@
       }
     },
     "Tu administrador está borrando los datos de esta familia.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7418,7 +8029,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your savings jar"
+            "value": "Your piggy bank"
           }
         },
         "es": {
@@ -7430,11 +8041,12 @@
       }
     },
     "Tu alcancía de ejemplo": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your example savings jar"
+            "value": "Your example piggy bank"
           }
         }
       }
@@ -7444,7 +8056,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your family savings jar"
+            "value": "Your family piggy bank"
           }
         },
         "es": {
@@ -7455,22 +8067,34 @@
         }
       }
     },
-    "Tu apodo aparece en la alcancía. El año es opcional y se guarda en este iPhone.": {
+    "Tu apodo aparece en la alcancía. El año de nacimiento se guarda en este iPhone.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your nickname appears on your savings jar. The year is optional and stays on this iPhone."
+            "value": "Your nickname appears on your piggy bank. Your birth year stays on this iPhone."
+          }
+        }
+      }
+    },
+    "Tu apodo aparece en la alcancía. El año es opcional y se guarda en este iPhone.": {
+      "extractionState": "stale",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your nickname appears on your piggy bank. The year is optional and stays on this iPhone."
           }
         }
       }
     },
     "Tu apodo aparece en tu alcancía. El año de nacimiento es opcional y se guarda en este iPhone.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your nickname appears on your savings jar. Your birth year is optional and stays on this iPhone."
+            "value": "Your nickname appears on your piggy bank. Your birth year is optional and stays on this iPhone."
           }
         },
         "es": {
@@ -7482,6 +8106,7 @@
       }
     },
     "Tu avatar": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7508,6 +8133,7 @@
       }
     },
     "Tu familia ya está cerrada.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7518,6 +8144,7 @@
       }
     },
     "Tu iPhone conserva gastos pendientes de confirmación.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7528,6 +8155,7 @@
       }
     },
     "Tu invitación fue aceptada. Esperamos que la app del administrador confirme tus accesos.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7542,7 +8170,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your invitation will help you join a shared savings jar."
+            "value": "Your invitation will help you join a shared piggy bank."
           }
         },
         "es": {
@@ -7570,6 +8198,7 @@
       }
     },
     "Tu meta de ejemplo": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7596,6 +8225,7 @@
       }
     },
     "Tu perfil de administrador está listo en este ejemplo.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7622,6 +8252,7 @@
       }
     },
     "Tu progreso": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7632,11 +8263,12 @@
       }
     },
     "Tu rol solo puede registrar gastos en tu propia alcancía.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You can record spending only in your own savings jar."
+            "value": "You can record spending only in your own piggy bank."
           }
         }
       }
@@ -7646,7 +8278,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your savings jars"
+            "value": "Your piggy banks"
           }
         },
         "es": {
@@ -7674,6 +8306,7 @@
       }
     },
     "Un cambio no pudo confirmarse. Revisa los cambios pendientes.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7700,6 +8333,7 @@
       }
     },
     "Un miembro registró un gasto": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7710,6 +8344,7 @@
       }
     },
     "Un miembro se unió a la familia": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7720,16 +8355,18 @@
       }
     },
     "Una alcancía de los cambios pendientes ya no está disponible.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A savings jar in the pending changes is no longer available."
+            "value": "A piggy bank in the pending changes is no longer available."
           }
         }
       }
     },
     "Unirme a la familia": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7788,6 +8425,7 @@
       }
     },
     "Usa únicamente los datos ficticios de esta pantalla.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7798,6 +8436,7 @@
       }
     },
     "Usar fecha sugerida": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7824,6 +8463,7 @@
       }
     },
     "Vacaciones, compartida": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7834,6 +8474,7 @@
       }
     },
     "Ver bienvenida": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7844,6 +8485,7 @@
       }
     },
     "Ver cuánto ahorrar": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7854,6 +8496,7 @@
       }
     },
     "Ver demostración": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7864,6 +8507,7 @@
       }
     },
     "Ver ejemplos de sincronización": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7874,6 +8518,7 @@
       }
     },
     "Ver historial completo": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7884,6 +8529,7 @@
       }
     },
     "Ver invitaciones": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7894,6 +8540,7 @@
       }
     },
     "Ver la meta": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7904,16 +8551,18 @@
       }
     },
     "Ver las alcancías de tu familia": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "See your family’s savings jars"
+            "value": "See your family’s piggy banks"
           }
         }
       }
     },
     "Ver mi meta": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7924,6 +8573,7 @@
       }
     },
     "Ver mis movimientos": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7934,6 +8584,7 @@
       }
     },
     "Ver movimientos de %@": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7944,6 +8595,7 @@
       }
     },
     "Ver movimientos de Vacaciones": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7954,6 +8606,7 @@
       }
     },
     "Ver todos los movimientos": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7964,6 +8617,7 @@
       }
     },
     "Verificar cuenta": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7974,6 +8628,7 @@
       }
     },
     "Versión de la foto": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7984,6 +8639,7 @@
       }
     },
     "Vincula tu cuenta con iCloud.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8026,6 +8682,7 @@
       }
     },
     "Vista de demostración: todavía no se crean cuentas ni se aceptan invitaciones.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8036,6 +8693,7 @@
       }
     },
     "Volver": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8046,6 +8704,7 @@
       }
     },
     "Volver a buscar miembros": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8056,6 +8715,7 @@
       }
     },
     "Volver a comprobar": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8066,6 +8726,7 @@
       }
     },
     "Volver a publicar accesos": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8108,6 +8769,7 @@
       }
     },
     "Vuelve a comprobar el acceso antes de cancelar.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8118,6 +8780,7 @@
       }
     },
     "Vuelve a comprobar el acceso de administrador.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8144,6 +8807,7 @@
       }
     },
     "Vuelve a comprobar tu acceso a iCloud.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8154,6 +8818,7 @@
       }
     },
     "Vuelve a intentar.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8164,6 +8829,7 @@
       }
     },
     "Vuelve a usar «Borrar datos de la familia» para terminar.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8190,6 +8856,7 @@
       }
     },
     "Ya existe una meta con estos datos de registro.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8200,6 +8867,7 @@
       }
     },
     "Ya hay una invitación con acceso a gastos pendiente. Revísala en Mi familia.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8226,6 +8894,7 @@
       }
     },
     "Ya tienes suficiente para una meta": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8236,6 +8905,7 @@
       }
     },
     "esta persona": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8246,6 +8916,7 @@
       }
     },
     "iCloud aún no completó los permisos de gastos. Vuelve a comprobar.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8256,6 +8927,7 @@
       }
     },
     "iCloud aún no confirma el acceso. Vuelve a intentar desde esta invitación.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8266,16 +8938,18 @@
       }
     },
     "iCloud aún no confirmó el acceso a esta alcancía.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "iCloud has not confirmed access to this savings jar yet."
+            "value": "iCloud has not confirmed access to this piggy bank yet."
           }
         }
       }
     },
     "iCloud encontró la zona, pero no permitió leer la invitación compartida.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8286,6 +8960,7 @@
       }
     },
     "iCloud no confirmó el acceso de este miembro a la familia.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8296,6 +8971,7 @@
       }
     },
     "iCloud no confirmó el acceso. La invitación puede haber sido retirada.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8306,6 +8982,7 @@
       }
     },
     "iCloud no confirmó esta operación (código %lld).": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8316,6 +8993,7 @@
       }
     },
     "iCloud no confirmó la operación. %@ (CloudKit %lld).": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8326,6 +9004,7 @@
       }
     },
     "iCloud no confirmó la operación. Vuelve a intentar.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8336,6 +9015,7 @@
       }
     },
     "iCloud no devolvió un resultado para este correo. Vuelve a intentar.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8346,6 +9026,7 @@
       }
     },
     "iCloud no verificó el autor de la solicitud de metas de Xavier.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8356,6 +9037,7 @@
       }
     },
     "iCloud no vinculó este correo con una cuenta. Confirma el correo del miembro.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8366,6 +9048,7 @@
       }
     },
     "iCloud rechazó el cambio al historial ficticio.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8376,6 +9059,7 @@
       }
     },
     "iCloud rechazó la preparación del enlace (CloudKit 12).": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8402,6 +9086,7 @@
       }
     },
     "iCloud todavía no informa el estado.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8412,6 +9097,7 @@
       }
     },
     "iCloud todavía no muestra la invitación como aceptada para esta cuenta.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8438,6 +9124,7 @@
       }
     },
     "¡A ahorrar en familia!": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8512,6 +9199,7 @@
       }
     },
     "¡Completaste una meta!": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8526,7 +9214,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Create your savings jar!"
+            "value": "Create your piggy bank!"
           }
         },
         "es": {
@@ -8554,6 +9242,7 @@
       }
     },
     "¡Invitación aceptada!": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8564,6 +9253,7 @@
       }
     },
     "¡Listo! Ya tienes acceso a la familia.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8590,6 +9280,7 @@
       }
     },
     "¡Lograste tu meta!": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8600,6 +9291,7 @@
       }
     },
     "¡Logré mi meta!": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8610,6 +9302,7 @@
       }
     },
     "¡Todo listo para comenzar!": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8620,6 +9313,7 @@
       }
     },
     "¡Vamos por tu meta!": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8630,6 +9324,7 @@
       }
     },
     "«%@» en «%@».": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8656,6 +9351,7 @@
       }
     },
     "¿Borrar los datos de esta familia?": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8666,6 +9362,7 @@
       }
     },
     "¿Cancelar esta invitación?": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8676,6 +9373,7 @@
       }
     },
     "¿Cerrar sesión?": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8686,6 +9384,7 @@
       }
     },
     "¿Cerrar tu familia?": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8696,6 +9395,7 @@
       }
     },
     "¿Completaste tu meta?": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8706,6 +9406,7 @@
       }
     },
     "¿Cuándo quieres lograrlo?": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8716,6 +9417,7 @@
       }
     },
     "¿Cuánto cuesta?": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8726,6 +9428,7 @@
       }
     },
     "¿Cómo funcionará?": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8736,6 +9439,7 @@
       }
     },
     "¿Desactivar el PIN?": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8746,6 +9450,7 @@
       }
     },
     "¿Descartar los cambios rechazados?": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8756,16 +9461,18 @@
       }
     },
     "¿Eliminar esta alcancía?": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delete this savings jar?"
+            "value": "Delete this piggy bank?"
           }
         }
       }
     },
     "¿Eliminar esta meta?": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8776,6 +9483,7 @@
       }
     },
     "¿Eliminar invitación?": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8786,6 +9494,7 @@
       }
     },
     "¿Qué quieres lograr?": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8796,6 +9505,7 @@
       }
     },
     "¿Registrar la corrección?": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8806,6 +9516,7 @@
       }
     },
     "¿Retirar a este miembro?": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8816,6 +9527,7 @@
       }
     },
     "¿Salir de la demostración?": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8842,6 +9554,7 @@
       }
     },
     "¿Ya usaste la app? Recuperar acceso": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8852,6 +9565,7 @@
       }
     },
     "Última comprobación": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {

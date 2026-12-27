@@ -8,6 +8,7 @@ struct ProfileExampleView: View {
   let profileDetails: (() -> AnyView)?
   @Environment(\.profilePhotoStorageKey) private var profilePhotoStorageKey
   @Environment(\.dismiss) private var dismiss
+  @AppStorage(AppLanguage.preferenceKey) private var language = AppLanguage.system
   @State private var name: String
   @State private var showingSaved = false
   @State private var showingExit = false
@@ -33,7 +34,10 @@ struct ProfileExampleView: View {
       Section {
         VStack(spacing: 10) {
           if let profilePhotoStorageKey {
-            ProfilePhotoPicker(storageKey: profilePhotoStorageKey, defaultAsset: defaultAsset) {
+            ProfilePhotoPicker(
+              storageKey: profilePhotoStorageKey, defaultAsset: defaultAsset,
+              isOwner: role == .administrator
+            ) {
               dismiss()
             }
           } else {
@@ -52,6 +56,13 @@ struct ProfileExampleView: View {
         .padding(.vertical, 8)
       }
       if let profileDetails { profileDetails() }
+      Section {
+        Picker("Idioma", selection: $language) {
+          Text("Idioma del iPhone").tag(AppLanguage.system)
+          Text("Español").tag("es")
+          Text("English (United States)").tag("en")
+        }
+      }
       if let familyManagement {
         Section {
           NavigationLink {

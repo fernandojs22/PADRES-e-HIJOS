@@ -72,6 +72,11 @@ verificables para este proyecto.
 | T53 | Avisos y validación de Cotitular | Cuatro pruebas locales | Ejecutar en simulador | Codex | | | | | | | | | In review | Cuatro pruebas locales aprobadas. CloudKit y banners entre cuentas pendientes. Métricas partial. |
 | T54 | Ajustes previos a beta 1.8.6 (7) | Registro, carrusel, historial y video | Compilar y validar en dispositivos | Codex | | | | | | | | | In review | Pruebas automatizadas y PDF 185; validación visual en iPhone pendiente. Métricas partial. |
 | T55 | Celebración y ajustes de perfil | Video, selector de fecha, invitación, retiro y actividad | Compilar y validar en iPhone | Codex | | | | | | | | | In review | PDF 186; métricas partial y validación en iPhone pendiente. |
+| T56 | Perfil, avatares y selección de alcancía | Nombre, año, avatares y selección de destino; catálogo inicial de idiomas | Validar en iPhone y completar inglés | Codex | | | | | | | | | In review | 20 pruebas Debug aprobadas; PDF 187. Inglés y selector pendientes. Contadores no disponibles (partial). |
+| T57 | Preparación de inglés | Borrador de 158 textos y auditoría reutilizable | Completar traducción y selector; validar recorridos | Codex | | | | | | | | | Partial | PDF 188; 240 posibles literales sin extraer requieren revisión manual. Contadores no disponibles (partial). |
+| T58 | Continuación de inglés | Borrador ampliado y auditoría de parámetros | Integrar traducciones y selector; validar recorridos | Codex | | | | | | | | | Partial | 398 propuestas, incluidas notificaciones; inglés y selector no activados. PDF 189. Contadores no disponibles (partial). |
+| T59 | Selector e integración de idioma | Selector en ambos perfiles, catálogo, avisos y formatos | Completar textos y probar todos los recorridos | Codex | | | | | | | | | Partial | Debug y Release compilaron; 21 pruebas aprobadas. PDF 190. Persisten mensajes dinámicos sin revisar. Contadores no disponibles (partial). |
+| T60 | Mensajes dinámicos en inglés | Expresiones, estados, confirmaciones y perfiles | Compilar y validar ambos roles | Codex | | | | | | | | | In review | Auditoría de las 27 expresiones y PDF 191. Pruebas en simulador y autorización; validación visual y avisos en iPhone pendientes. Contadores no disponibles (partial). |
 
 ### Cobertura de M6
 

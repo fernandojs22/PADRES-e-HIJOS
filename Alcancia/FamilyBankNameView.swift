@@ -94,7 +94,7 @@
           .disabled(
             saving || !canEdit()
               || FamilyBank.validatedName(name) == nil || name == bank.displayName)
-          if let issue { Text(issue).font(.footnote).foregroundStyle(.secondary) }
+          if let issue { Text(verbatim: AppLanguage.text(issue)).font(.footnote).foregroundStyle(.secondary) }
         }
       }
       .scrollContentBackground(.hidden)

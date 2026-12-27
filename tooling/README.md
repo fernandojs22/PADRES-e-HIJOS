@@ -1,5 +1,10 @@
 # Herramientas para generar y revisar PDF
 
+Para revisar el borrador de inglés y detectar posibles textos que aún no están
+en el catálogo, ejecuta `python3 tooling/audit_localization.py`. La lista es
+orientativa: los mensajes dinámicos, notificaciones y errores requieren una
+revisión adicional. El borrador no activa inglés en la aplicación.
+
 ## Cambios solicitados y aplicados
 
 El proyecto ahora usa un generador común y un archivo Markdown por informe.

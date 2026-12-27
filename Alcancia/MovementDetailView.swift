@@ -194,12 +194,12 @@ struct MovementDetailView: View {
         Button("Entendido") { dismiss() }
       }
     } message: {
-      Text(
-        "Para anular este movimiento de \(amount), se registraría una corrección "
-          + "de \(correctionAmount). El original permanecería en el historial.\n\n"
-          + (stored == nil ? "Es una demostración: no se eliminó ni se modificó nada."
-            : "El ajuste se guarda en este dispositivo.")
-      )
+      Text(verbatim:
+        AppLanguage.format(
+          "Para anular este movimiento de %@, se registraría una corrección de %@. El original permanecería en el historial.\n\n",
+          amount, correctionAmount)
+          + AppLanguage.text(stored == nil ? "Es una demostración: no se eliminó ni se modificó nada."
+            : "El ajuste se guarda en este dispositivo."))
     }
   }
 }

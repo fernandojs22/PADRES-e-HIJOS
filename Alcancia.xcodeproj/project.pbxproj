@@ -159,6 +159,7 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				es,
+				en,
 				Base,
 			);
 			mainGroup = A00000000000000000000004;
@@ -305,11 +306,11 @@
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_ENTITLEMENTS = Alcancia/Alcancia.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 9;
 				DEVELOPMENT_TEAM = Z22XSK9R47;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Configuracion/CloudKit.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Cofre de Sueños";
+				INFOPLIST_KEY_CFBundleDisplayName = "Mis sueños";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 1.8.6;
@@ -329,11 +330,11 @@
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_ENTITLEMENTS = Alcancia/Alcancia.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 9;
 				DEVELOPMENT_TEAM = Z22XSK9R47;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Configuracion/CloudKit.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Cofre de Sueños";
+				INFOPLIST_KEY_CFBundleDisplayName = "Mis sueños";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 1.8.6;

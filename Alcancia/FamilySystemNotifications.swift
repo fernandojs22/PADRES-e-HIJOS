@@ -32,12 +32,18 @@
 
       var title: String {
         switch self {
-        case .memberJoined: return "Un miembro se unió a la familia"
-        case .depositReceived: return "Recibiste un depósito"
-        case .memberExpense: return "Un miembro registró un gasto"
-        case .goalReached: return "Ya tienes suficiente para una meta"
-        case .goalCompleted: return "¡Completaste una meta!"
-        case .allowanceReminder: return "Hoy toca tu mesada"
+        case .memberJoined:
+          return AppLanguage.text("Un miembro se unió a la familia")
+        case .depositReceived:
+          return AppLanguage.text("Recibiste un depósito")
+        case .memberExpense:
+          return AppLanguage.text("Un miembro registró un gasto")
+        case .goalReached:
+          return AppLanguage.text("Ya tienes suficiente para una meta")
+        case .goalCompleted:
+          return AppLanguage.text("¡Completaste una meta!")
+        case .allowanceReminder:
+          return AppLanguage.text("Hoy toca tu mesada")
         }
       }
     }
@@ -72,7 +78,7 @@
       }
       guard await hasAlertPermission(), isActive() else { return }
       let date = DateComponents(hour: 9, minute: 0, weekday: weekday)
-      let body = "Recuerda pedir tu mesada para «\(bankName)»."
+      let body = AppLanguage.format("Recuerda pedir tu mesada para «%@».", bankName)
       let requests = await center.pendingNotificationRequests()
       guard isActive(), !Task.isCancelled else { return }
       if requests.contains(where: {
@@ -149,11 +155,12 @@
           }
           let preview: String
           if let completedGoal, event == .memberExpense {
-            preview = "Se completó la meta «\(completedGoal.name)» en la alcancía de \(bank.displayName)."
+            preview = AppLanguage.format(
+              "Se completó la meta «%@» en la alcancía de %@.", completedGoal.name, bank.displayName)
           } else if event == .memberExpense {
-            preview = "Se registró un gasto en la alcancía de \(bank.displayName)."
+            preview = AppLanguage.format("Se registró un gasto en la alcancía de %@.", bank.displayName)
           } else {
-            preview = "Se registró un depósito en «\(bank.displayName)»."
+            preview = AppLanguage.format("Se registró un depósito en «%@».", bank.displayName)
           }
           let posted = await schedule(
             event, id: bank.id + "." + movement.id.uuidString, reportExisting: false,
@@ -168,7 +175,7 @@
             if goal.reached {
               let posted = await schedule(
                 .goalReached, id: id, reportExisting: false,
-                preview: "«\(goal.name)» en «\(bank.displayName)».",
+                preview: AppLanguage.format("«%@» en «%@».", goal.name, bank.displayName),
                 isEnabled: { isEnabled(.goalReached) },
                 canDeliver: canDeliver)
               delivered = delivered || posted
@@ -176,7 +183,7 @@
             if goal.completedByMember {
               let posted = await schedule(
                 .goalCompleted, id: id, reportExisting: false,
-                preview: "Completaste «\(goal.name)» en «\(bank.displayName)».",
+                preview: AppLanguage.format("Completaste «%@» en «%@».", goal.name, bank.displayName),
                 isEnabled: { isEnabled(.goalCompleted) },
                 canDeliver: canDeliver)
               delivered = delivered || posted
@@ -225,7 +232,7 @@
             }
           }
           if working { ProgressView("Comprobando iCloud…") }
-          if let message { Text(message).foregroundStyle(.secondary) }
+          if let message { Text(verbatim: AppLanguage.text(message)).foregroundStyle(.secondary) }
           Section {
             if !alertsEnabled {
               Button("Activar notificaciones", systemImage: "bell") {

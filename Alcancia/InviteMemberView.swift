@@ -61,11 +61,9 @@ struct InviteMemberView: View {
     .alert("Ejemplo de invitación", isPresented: $showingExample) {
       Button("Entendido") { onFinish() }
     } message: {
-      Text(
-        "Invitación para \(memberName.trimmingCharacters(in: .whitespacesAndNewlines)).\n\n"
-          + "Esto es una demostración: no se envió ninguna invitación "
-          + "ni se vinculó ningún dispositivo."
-      )
+      Text(verbatim: AppLanguage.format(
+        "Invitación para %@.\n\nEsto es una demostración: no se envió ninguna invitación ni se vinculó ningún dispositivo.",
+        memberName.trimmingCharacters(in: .whitespacesAndNewlines)))
     }
   }
 }

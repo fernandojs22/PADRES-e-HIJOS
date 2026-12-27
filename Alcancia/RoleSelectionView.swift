@@ -92,8 +92,8 @@ private struct RoleCard: View {
         .frame(width: 44, height: 44)
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 4) {
-        Text(title).font(.headline)
-        Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
+        Text(verbatim: AppLanguage.text(title)).font(.headline)
+        Text(verbatim: AppLanguage.text(subtitle)).font(.subheadline).foregroundStyle(.secondary)
       }
       Spacer()
       Image(systemName: "chevron.right").accessibilityHidden(true)

@@ -169,12 +169,12 @@
 
       var errorDescription: String? {
         switch self {
-        case .invalidGoal: return "Revisa el nombre, el monto y la fecha de la meta."
-        case .notAllowed: return "Solo puedes modificar metas de tu propia alcancía."
-        case .notFound: return "La meta ya no está disponible."
-        case .completed: return "La meta ya está completada."
-        case .insufficientFunds: return "Todavía te falta dinero para completar esta meta."
-        case .conflict: return "Ya existe una meta con estos datos de registro."
+        case .invalidGoal: return AppLanguage.text("Revisa el nombre, el monto y la fecha de la meta.")
+        case .notAllowed: return AppLanguage.text("Solo puedes modificar metas de tu propia alcancía.")
+        case .notFound: return AppLanguage.text("La meta ya no está disponible.")
+        case .completed: return AppLanguage.text("La meta ya está completada.")
+        case .insufficientFunds: return AppLanguage.text("Todavía te falta dinero para completar esta meta.")
+        case .conflict: return AppLanguage.text("Ya existe una meta con estos datos de registro.")
         }
       }
     }

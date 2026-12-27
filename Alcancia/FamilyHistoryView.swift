@@ -216,12 +216,12 @@ private struct FamilyHistoryRow: View {
   let amount: String
   let credit: Bool
   let stored: MovementWorkspace.Entry?
-  private static let shortDate: DateFormatter = {
+  private static var shortDate: DateFormatter {
     let formatter = DateFormatter()
-    formatter.locale = Locale(identifier: "es")
+    formatter.locale = AppLanguage.currentLocale
     formatter.dateFormat = "dd-MMM-yy"
     return formatter
-  }()
+  }
   @Environment(\.profilePhotoStorageKey) private var profilePhotoStorageKey
 
   @ViewBuilder

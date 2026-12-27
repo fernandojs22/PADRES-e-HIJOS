@@ -184,7 +184,7 @@
             sent = true
           } catch let error as FamilyBank.Failure {
             blockedBanks.insert(change.bankID)
-            issue = "Cambio pendiente de revisión. " + error.localizedDescription
+            issue = AppLanguage.text("Cambio pendiente de revisión. ") + error.localizedDescription
           }
           continue
         }
@@ -211,7 +211,7 @@
           sent = true
         } catch let error as FamilyBank.Failure {
           blockedBanks.insert(change.bankID)
-          issue = "Cambio pendiente de revisión. " + error.localizedDescription
+          issue = AppLanguage.text("Cambio pendiente de revisión. ") + error.localizedDescription
         }
       }
       return sent
@@ -1130,7 +1130,7 @@
             .buttonStyle(PrimaryActionButtonStyle())
             .listRowBackground(Color.clear)
             .disabled(draft == nil || saving)
-            if let error { Text(error).foregroundStyle(.secondary) }
+            if let error { Text(verbatim: AppLanguage.text(error)).foregroundStyle(.secondary) }
           }
         }
         .navigationTitle("Foto de la alcancía")
@@ -1199,7 +1199,7 @@
             .disabled(!canEdit())
         }
         if let status {
-          Text(status).font(.footnote).foregroundStyle(.secondary)
+          Text(verbatim: AppLanguage.text(status)).font(.footnote).foregroundStyle(.secondary)
         }
       }
       .task(id: bankID) { await load() }
@@ -1257,8 +1257,11 @@
     }
 
     static func weekdayName(_ day: Int) -> String {
-      let symbols = Calendar.current.weekdaySymbols
-      return symbols.indices.contains(day - 1) ? symbols[day - 1].capitalized : ""
+      var calendar = Calendar.current
+      calendar.locale = AppLanguage.currentLocale
+      let symbols = calendar.weekdaySymbols
+      return symbols.indices.contains(day - 1)
+        ? symbols[day - 1].capitalized(with: AppLanguage.currentLocale) : ""
     }
 
     private var allowance: FamilyBank.WeeklyAllowance? {
@@ -1281,7 +1284,7 @@
           Text("El miembro recibirá un recordatorio a las 9:00 a. m. si tiene los avisos activados.")
             .font(.footnote).foregroundStyle(.secondary)
         }
-        if let error { Text(error).foregroundStyle(.secondary) }
+        if let error { Text(verbatim: AppLanguage.text(error)).foregroundStyle(.secondary) }
       }
       .navigationTitle("Mesada semanal")
       .toolbar {

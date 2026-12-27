@@ -2,6 +2,14 @@
 
 ## Sin publicar
 
+- Internacionalización en curso: selector local en ambos perfiles, idioma del
+  iPhone por defecto, catálogo bilingüe y mensajes dinámicos revisados. Quedan
+  las pruebas visuales completas y de avisos en iPhone antes de distribuirlo.
+
+- **1.8.6 (9):** nombre corto bajo el icono, año de nacimiento opcional,
+  avatares de animales y fototeca, y selección segura de alcancías. Pendiente
+  verificar los recorridos en iPhone y completar la internacionalización.
+
 - **1.8.6 (8):** celebración a pantalla completa para ambos roles, fecha de
   nacimiento con rueda en la misma pantalla, tarjeta de invitación al inicio,
   retiro de miembros desde su ficha y fechas en la actividad reciente.

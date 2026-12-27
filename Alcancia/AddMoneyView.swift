@@ -58,7 +58,8 @@ struct AddMoneyView: View {
     self.weeklyAllowance = weeklyAllowance
     self.destinations = destinations
     self.submit = submit
-    _selectedMember = State(initialValue: destinations.first?.id ?? initialPiggyBank)
+    _selectedMember = State(initialValue: MovementDestinationSelection.initialID(
+      ids: destinations.map(\.id), fallback: initialPiggyBank))
   }
 
   private var suggestedAmount: String {
@@ -95,6 +96,7 @@ struct AddMoneyView: View {
       Section("Datos del depósito") {
         if !destinations.isEmpty {
           Picker("Alcancía", selection: $selectedMember) {
+            if destinations.count > 1 { Text("Elige una alcancía").tag("") }
             ForEach(destinations) { destination in
               Text(destination.name).tag(destination.id)
             }
@@ -138,7 +140,10 @@ struct AddMoneyView: View {
         }
         .buttonStyle(PrimaryActionButtonStyle())
         .listRowBackground(Color.clear)
-        .disabled(saving || showingDetails || !amount.contains { $0 != "0" })
+        .disabled(
+          saving || showingDetails
+            || !MovementDestinationSelection.isValid(selectedMember, ids: destinations.map(\.id))
+            || !amount.contains { $0 != "0" })
         if let saveError {
           Label(saveError, systemImage: "exclamationmark.circle")
         } else if isDemo {
@@ -159,17 +164,22 @@ struct AddMoneyView: View {
     .alert(isDemo ? "Detalle del depósito" : "Depósito guardado", isPresented: $showingDetails) {
       Button("Entendido") { dismiss() }
     } message: {
-      Text(
-        "Alcancía: \(destinations.first { $0.id == selectedMember }?.name ?? bankName ?? selectedMember)\nMonto: $ \(amount)\nConcepto: \(concept)\n"
-          + "Fecha: \(date.formatted(date: .abbreviated, time: .omitted))\n\n"
-          + (isDemo ? "Es una demostración: no se guardó el depósito ni cambió el saldo."
+      Text(verbatim:
+        AppLanguage.format(
+          "Alcancía: %@\nMonto: $ %@\nConcepto: %@\nFecha: %@\n\n",
+          destinations.first { $0.id == selectedMember }?.name ?? bankName ?? selectedMember,
+          amount, concept,
+          date.formatted(.dateTime.year().month(.abbreviated).day().locale(AppLanguage.currentLocale)))
+          + AppLanguage.text(isDemo ? "Es una demostración: no se guardó el depósito ni cambió el saldo."
             : "El saldo se actualizó en este dispositivo.")
       )
     }
   }
 
   private func complete() async {
-    guard !saving, !showingDetails else { return }
+    guard !saving, !showingDetails,
+      MovementDestinationSelection.isValid(selectedMember, ids: destinations.map(\.id))
+    else { return }
     saving = true
     defer { saving = false }
     do {

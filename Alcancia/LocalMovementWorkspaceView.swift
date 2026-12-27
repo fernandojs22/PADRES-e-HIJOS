@@ -65,9 +65,19 @@
     let canDisplay: () -> Bool
     let isSelected: () -> Bool
 
+    private var showsLegacyPersonalBank: Bool {
+      let banks = bankCatalogState.snapshot.banks
+      let onlyOwnerBank = family.isOwner && bankCatalogState.snapshot.members.isEmpty
+        && banks.count == 1 && banks.first?.id == bankCatalogState.snapshot.ownerBankID
+      return MovementDestinationSelection.includesLegacyBank(
+        isReady: canDisplay() && sync.personalReady,
+        hasOnlyOwnerBank: onlyOwnerBank,
+        hasLegacyActivity: !snapshot.entries.isEmpty || !goalSnapshot.goals.isEmpty)
+    }
+
     private var workspace: MovementWorkspace {
       MovementWorkspace(
-        snapshot: snapshot, personalBankAvailable: canDisplay() && sync.personalReady,
+        snapshot: snapshot, personalBankAvailable: showsLegacyPersonalBank,
         save: save, correct: correct, catalogHistory: catalogHistory,
         catalogBanks: catalogBanks, administrator: role == .administrator)
     }
@@ -92,7 +102,7 @@
     private func goalBanks() -> [MovementWorkspace.BankOption] {
       guard canDisplay() else { return [] }
       var banks = catalogBanks()
-      if sync.personalReady {
+      if showsLegacyPersonalBank {
         banks.append(.init(
           id: LocalPiggyBank.personal.rawValue,
           name: role == .administrator ? "Alcancía vinculada" : "Mi alcancía",
@@ -354,9 +364,10 @@
           .foregroundStyle(!rejected && saved ? .green : .orange)
           .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 3) {
-          Text(title).font(.headline)
+          Text(LocalizedStringKey(title)).font(.headline)
           if family.isOwner {
-            Text(saved || rejected ? receipt.bankName : "Guardado en este iPhone · \(receipt.bankName)")
+            Text(verbatim: saved || rejected ? receipt.bankName
+              : AppLanguage.format("Guardado en este iPhone · %@", receipt.bankName))
               .font(.subheadline)
               .foregroundStyle(.secondary)
           }
@@ -528,11 +539,7 @@
               }
             }
           } message: {
-            Text(
-              "Se borrarán los movimientos y las metas, incluso los gastos pendientes. "
-                + "Se eliminarán las alcancías compartidas y las personales volverán a cero. "
-                + "La familia y los miembros seguirán vinculados. El borrado es permanente."
-            )
+            Text("Se borrarán los movimientos y las metas, incluso los gastos pendientes. Se eliminarán las alcancías compartidas y las personales volverán a cero. La familia y los miembros seguirán vinculados. El borrado es permanente.")
           }
           .alert("Borrado de datos", isPresented: $showingResetResult) {
             Button("Entendido", role: .cancel) {}
@@ -584,7 +591,8 @@
         try profile.save(at: profilePhotoStorageKey)
         return true
       } catch {
-        bankCatalogState.issue = "El apodo está pendiente de sincronizar. " + error.localizedDescription
+        bankCatalogState.issue = AppLanguage.text("El apodo está pendiente de sincronizar. ")
+          + error.localizedDescription
         return false
       }
     }
@@ -627,9 +635,10 @@
         }
       } catch {
         if let cloudError = error as? CKError {
-          portraitStatus = "No se pudo enviar la foto. Código iCloud \(cloudError.code.rawValue)."
+          portraitStatus = AppLanguage.format(
+            "No se pudo enviar la foto. Código iCloud %lld.", cloudError.code.rawValue)
         } else {
-          portraitStatus = "No se pudo enviar la foto. \(error.localizedDescription)"
+          portraitStatus = AppLanguage.format("No se pudo enviar la foto. %@", error.localizedDescription)
         }
       }
     }
@@ -737,7 +746,7 @@
       case waitingForCloud
 
       var errorDescription: String? {
-        "El cambio se guardó en este iPhone y sigue pendiente de confirmación de iCloud."
+        AppLanguage.text("El cambio se guardó en este iPhone y sigue pendiente de confirmación de iCloud.")
       }
     }
 
@@ -814,7 +823,8 @@
         if role == .administrator && entry.kind == .expense && entry.fromMember {
           let posted = await notifications.schedule(
             .memberExpense, id: entry.id.uuidString, reportExisting: false,
-            preview: "Se registró un gasto en «\(entry.bank?.rawValue ?? "Alcancía")».",
+            preview: AppLanguage.format(
+              "Se registró un gasto en «%@».", entry.bank?.rawValue ?? AppLanguage.text("Alcancía")),
             isEnabled: { notificationEnabled(.memberExpense) },
             canDeliver: { canChangeLedger })
           delivered = delivered || posted
@@ -823,7 +833,8 @@
         {
           let posted = await notifications.schedule(
             .depositReceived, id: entry.id.uuidString, reportExisting: false,
-            preview: "Se registró un depósito en «\(entry.bank?.rawValue ?? "Alcancía")».",
+            preview: AppLanguage.format(
+              "Se registró un depósito en «%@».", entry.bank?.rawValue ?? AppLanguage.text("Alcancía")),
             isEnabled: { notificationEnabled(.depositReceived) },
             canDeliver: { canChangeLedger })
           delivered = delivered || posted
@@ -835,7 +846,8 @@
           if goal.firstReachedAt != nil {
             let posted = await notifications.schedule(
               .goalReached, id: goal.id.uuidString, reportExisting: false,
-              preview: "«\(goal.name)» en «\(goal.bank?.rawValue ?? "Alcancía")».",
+              preview: AppLanguage.format(
+                "«%@» en «%@».", goal.name, goal.bank?.rawValue ?? AppLanguage.text("Alcancía")),
               isEnabled: { notificationEnabled(.goalReached) },
               canDeliver: { canChangeLedger })
             delivered = delivered || posted
@@ -843,7 +855,8 @@
           if goal.completedByMember && canChangeLedger {
             let posted = await notifications.schedule(
               .goalCompleted, id: goal.id.uuidString, reportExisting: false,
-              preview: "«\(goal.name)» en «\(goal.bank?.rawValue ?? "Alcancía")».",
+              preview: AppLanguage.format(
+                "«%@» en «%@».", goal.name, goal.bank?.rawValue ?? AppLanguage.text("Alcancía")),
               isEnabled: { notificationEnabled(.goalCompleted) },
               canDeliver: { canChangeLedger })
             delivered = delivered || posted

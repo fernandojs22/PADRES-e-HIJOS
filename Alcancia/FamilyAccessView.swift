@@ -516,7 +516,7 @@
           } else if mode == .recovery && !checkedAccess {
             Text("Comprueba tu cuenta de iCloud para ver las familias disponibles.")
           } else {
-            Text(store.status)
+            Text(verbatim: AppLanguage.text(store.status))
           }
         }
 
@@ -588,7 +588,7 @@
           if store.isBusy {
             ProgressView("Esperando a iCloud")
           } else {
-            Text(store.status)
+            Text(verbatim: AppLanguage.text(store.status))
           }
           Button("Volver a comprobar") {
             Task { await store.refresh() }
@@ -633,10 +633,7 @@
           Task { showingClosed = await store.closeFamily(membership) }
         }
       } message: {
-        Text(
-          "Se archivará tu familia propia y se retirará el acceso a la familia y a sus alcancías. "
-            + "Podrás seguir entrando a las familias que te hayan invitado."
-        )
+        Text("Se archivará tu familia propia y se retirará el acceso a la familia y a sus alcancías. Podrás seguir entrando a las familias que te hayan invitado.")
       }
       .alert("Familia cerrada", isPresented: $showingClosed) {
         Button("Entendido", action: onExit)
@@ -678,7 +675,7 @@
           .buttonStyle(PrimaryActionButtonStyle())
           .listRowBackground(Color.clear)
           .disabled(searching || store.isBusy || input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-          if let message { Text(message).foregroundStyle(.secondary) }
+          if let message { Text(verbatim: AppLanguage.text(message)).foregroundStyle(.secondary) }
         } footer: {
           Text("Pega el código o el enlace que te enviaron. También puedes abrir el enlace desde Mensajes.")
         }
@@ -737,7 +734,7 @@
             if store.isBusy {
               ProgressView("Esperando a iCloud")
             } else {
-              Text(store.status)
+              Text(verbatim: AppLanguage.text(store.status))
             }
           }
         }

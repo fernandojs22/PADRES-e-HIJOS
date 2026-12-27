@@ -1,10 +1,108 @@
 import Foundation
 import SwiftData
+import SwiftUI
 import XCTest
+import UIKit
 @testable import Alcancia
 
 @MainActor
 final class AlcanciaTests: XCTestCase {
+  func testLanguageSelectionAndEnglishTranslations() {
+    XCTAssertEqual(AppLanguage.locale(for: "en").identifier, "en_US")
+    XCTAssertEqual(AppLanguage.locale(for: "es").identifier, "es_DO")
+    XCTAssertEqual(
+      AppLanguage.locale(for: AppLanguage.system).identifier,
+      Locale(identifier: Locale.preferredLanguages.first ?? "es").identifier)
+    XCTAssertEqual(AppLanguage.text("Poner dinero", locale: Locale(identifier: "en_US")), "Add money")
+    XCTAssertEqual(AppLanguage.text("Poner dinero", locale: Locale(identifier: "es_DO")), "Poner dinero")
+    let template = AppLanguage.text(
+      "Se registró un depósito en «%@».", locale: Locale(identifier: "en_US"))
+    XCTAssertEqual(String(format: template, "Viaje"), "A deposit was recorded in “Viaje”.")
+  }
+
+  func testEnglishProfileLabelsAndDynamicMessages() {
+    let locale = Locale(identifier: "en_US")
+    let labels = [
+      "Mi perfil": "My profile", "Idioma": "Language", "Idioma del iPhone": "iPhone language",
+      "Administrador": "Administrator", "Miembro": "Member", "Poner dinero": "Add money",
+      "Anotar un gasto": "Record spending", "Metas": "Goals", "Guardar cambios": "Save changes",
+    ]
+    for (key, expected) in labels {
+      XCTAssertEqual(AppLanguage.text(key, locale: locale), expected, key)
+    }
+    let template = AppLanguage.text(
+      "Alcancía: %@\nMonto: $ %@\nDescripción: %@\nFecha: %@\n\n", locale: locale)
+    let result = String(format: template, "100% Xavier", "25", "Libro", "Dec 26, 2026")
+    XCTAssertEqual(
+      result,
+      "Savings jar: 100% Xavier\nAmount: $ 25\nDescription: Libro\nDate: Dec 26, 2026\n\n")
+    let goal = AppLanguage.text("Se registrará un gasto de %@ por «%@».", locale: locale)
+    XCTAssertEqual(String(format: goal, "$ 25", "Bicicleta"),
+                   "Spending of $ 25 will be recorded for “Bicicleta”.")
+    let count = AppLanguage.text("Fotos de miembros recibidas: %lld.", locale: locale)
+    XCTAssertEqual(String(format: count, 3), "Member photos received: 3.")
+  }
+
+  func testBothProfilesRenderInSpanishAndEnglish() {
+    for locale in ["es_DO", "en_US"] {
+      for role in [AppRole.administrator, .member] {
+        let content = ProfileExampleView(
+          role: role, familyManagement: { AnyView(EmptyView()) }, onExit: {}
+        )
+        .environment(\.locale, Locale(identifier: locale))
+        let renderer = ImageRenderer(content: content)
+        renderer.proposedSize = ProposedViewSize(width: 390, height: 844)
+        XCTAssertNotNil(renderer.uiImage)
+      }
+    }
+  }
+
+  func testMovementDestinationRequiresSelectionWhenThereAreMultipleBanks() {
+    let ids = ["parent", "child"]
+    XCTAssertEqual(MovementDestinationSelection.initialID(ids: ids, fallback: "demo"), "")
+    XCTAssertFalse(MovementDestinationSelection.isValid("", ids: ids))
+    XCTAssertTrue(MovementDestinationSelection.isValid("child", ids: ids))
+    XCTAssertFalse(MovementDestinationSelection.isValid("removed", ids: ids))
+  }
+
+  func testEmptyLegacyBankIsHiddenOnlyWhenOwnerBankIsAlone() {
+    XCTAssertFalse(MovementDestinationSelection.includesLegacyBank(
+      isReady: true, hasOnlyOwnerBank: true, hasLegacyActivity: false))
+    XCTAssertTrue(MovementDestinationSelection.includesLegacyBank(
+      isReady: true, hasOnlyOwnerBank: true, hasLegacyActivity: true))
+    XCTAssertTrue(MovementDestinationSelection.includesLegacyBank(
+      isReady: true, hasOnlyOwnerBank: false, hasLegacyActivity: false))
+    XCTAssertFalse(MovementDestinationSelection.includesLegacyBank(
+      isReady: false, hasOnlyOwnerBank: false, hasLegacyActivity: true))
+  }
+
+  func testMovementDestinationSelectsTheOnlyBank() {
+    XCTAssertEqual(MovementDestinationSelection.initialID(ids: ["parent"], fallback: "demo"), "parent")
+    XCTAssertEqual(MovementDestinationSelection.initialID(ids: [], fallback: "demo"), "demo")
+  }
+
+  func testAnimalAvatarsExistForAllRolesAndGenders() {
+    for owner in [false, true] {
+      for gender in [FamilyOnboardingProfile.Gender.masculine, .feminine] {
+        let names = gender.avatars(isOwner: owner)
+        XCTAssertEqual(names.count, 6)
+        for name in names { XCTAssertNotNil(UIImage(named: name), name) }
+      }
+    }
+  }
+
+  func testLegacyProfileWithoutPhotoStillDecodes() throws {
+    let profile = FamilyOnboardingProfile(
+      nickname: "Alex", gender: .unspecified, birthDate: nil, avatar: "👤")
+    let encoded = try JSONEncoder().encode(profile)
+    var object = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+    object.removeValue(forKey: "avatarPhoto")
+    let legacy = try JSONSerialization.data(withJSONObject: object)
+    let restored = try JSONDecoder().decode(FamilyOnboardingProfile.self, from: legacy)
+    XCTAssertEqual(restored.nickname, "Alex")
+    XCTAssertNil(restored.avatarPhoto)
+  }
+
   func testSuggestedDateUsesRemainingBalance() {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = TimeZone(secondsFromGMT: 0)!

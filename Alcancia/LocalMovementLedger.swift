@@ -163,10 +163,10 @@
 
       var errorDescription: String? {
         switch self {
-        case .invalidMovement: return "Escribe un importe válido y un concepto."
-        case .notAllowed: return "Tu rol solo puede registrar gastos en tu propia alcancía."
-        case .insufficientFunds: return "La alcancía no tiene suficiente dinero para este movimiento."
-        case .conflict: return "Ese movimiento ya existe con otros datos o ya fue corregido."
+        case .invalidMovement: return AppLanguage.text("Escribe un importe válido y un concepto.")
+        case .notAllowed: return AppLanguage.text("Tu rol solo puede registrar gastos en tu propia alcancía.")
+        case .insufficientFunds: return AppLanguage.text("La alcancía no tiene suficiente dinero para este movimiento.")
+        case .conflict: return AppLanguage.text("Ese movimiento ya existe con otros datos o ya fue corregido.")
         }
       }
     }

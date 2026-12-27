@@ -2,11 +2,17 @@ import SwiftUI
 
 struct SavingsGoalsView: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.horizontalSizeClass) private var horizontalSizeClass
   @Environment(\.savingsGoalWorkspace) private var workspace
   var administrator = false
   var refresh: (() async -> Void)? = nil
   @State private var selectedBank: String?
   private let ink = Color(red: 0.13, green: 0.10, blue: 0.31)
+
+  private var isWideTablet: Bool {
+    UIDevice.current.userInterfaceIdiom == .pad && horizontalSizeClass == .regular
+      && !dynamicTypeSize.isAccessibilitySize
+  }
 
   private var banks: [MovementWorkspace.BankOption] { workspace?.availableBanks() ?? [] }
 
@@ -106,7 +112,7 @@ struct SavingsGoalsView: View {
           .font(.footnote)
           .foregroundStyle(.secondary)
       }
-      .frame(maxWidth: 600, alignment: .leading)
+      .frame(maxWidth: isWideTablet ? 1000 : 600, alignment: .leading)
       .padding(20)
     }
     .background(Color(red: 0.99, green: 0.97, blue: 0.95).ignoresSafeArea())
@@ -134,32 +140,37 @@ struct SavingsGoalsView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.white, in: RoundedRectangle(cornerRadius: 20))
     }
-    ForEach(goals) { goal in
-      VStack(alignment: .leading, spacing: 12) {
-        SavingsGoalSummary(goal: goal)
-        if (administrator && selectedBank == nil) || (!administrator && goal.shared) {
-          Label(goal.bankName, systemImage: goal.shared ? "person.2.fill" : "tag")
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-        }
-        NavigationLink {
-          GoalDetailExampleView(goal: goal, editable: administrator || !goal.shared)
-        } label: {
-          Label(administrator || goal.shared ? "Ver la meta" : "Ver mi meta", systemImage: "info.circle")
-            .font(.headline)
-        }
-        if !goal.completed {
+    LazyVGrid(
+      columns: Array(repeating: GridItem(.flexible(), alignment: .top), count: isWideTablet ? 2 : 1),
+      spacing: 16
+    ) {
+      ForEach(goals) { goal in
+        VStack(alignment: .leading, spacing: 12) {
+          SavingsGoalSummary(goal: goal)
+          if (administrator && selectedBank == nil) || (!administrator && goal.shared) {
+            Label(goal.bankName, systemImage: goal.shared ? "person.2.fill" : "tag")
+              .font(.subheadline)
+              .foregroundStyle(.secondary)
+          }
           NavigationLink {
-            WeeklySavingsExampleView(goal: goal)
+            GoalDetailExampleView(goal: goal, editable: administrator || !goal.shared)
           } label: {
-            Label("Ver cuánto ahorrar", systemImage: "calendar")
+            Label(administrator || goal.shared ? "Ver la meta" : "Ver mi meta", systemImage: "info.circle")
               .font(.headline)
           }
+          if !goal.completed {
+            NavigationLink {
+              WeeklySavingsExampleView(goal: goal)
+            } label: {
+              Label("Ver cuánto ahorrar", systemImage: "calendar")
+                .font(.headline)
+            }
+          }
         }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.white, in: RoundedRectangle(cornerRadius: 20))
       }
-      .padding(18)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .background(.white, in: RoundedRectangle(cornerRadius: 20))
     }
   }
 }

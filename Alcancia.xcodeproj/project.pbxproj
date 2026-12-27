@@ -34,9 +34,27 @@
 		C00000000000000000000005 /* Pruebas/MemberExitPINChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pruebas/MemberExitPINChecks.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		F19200000000000000000001 /* Recursos de referencia fuera del paquete */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				"AssetsPropuestas/Iconos/cofre-azul-anterior-1024.png",
+				"AssetsPropuestas/Iconos/opcion-1-alcancia.png",
+				"AssetsPropuestas/Iconos/opcion-2-familia.png",
+				"AssetsPropuestas/Iconos/opcion-3-cofre.png",
+				"AssetsPropuestas/Mockups/administrador-registrar-gasto.png",
+				Resources/celebracion-meta.mp4,
+			);
+			target = A00000000000000000000002 /* Alcancia */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		A0000000000000000000000A /* Alcancia */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				F19200000000000000000001 /* Recursos de referencia fuera del paquete */,
+			);
 			path = Alcancia;
 			sourceTree = "<group>";
 		};
@@ -306,7 +324,7 @@
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_ENTITLEMENTS = Alcancia/Alcancia.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 11;
 				DEVELOPMENT_TEAM = Z22XSK9R47;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Configuracion/CloudKit.plist;
@@ -318,7 +336,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
@@ -330,7 +348,7 @@
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_ENTITLEMENTS = Alcancia/Alcancia.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 11;
 				DEVELOPMENT_TEAM = Z22XSK9R47;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Configuracion/CloudKit.plist;
@@ -342,7 +360,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "FAMILY_ICLOUD $(inherited)";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -356,7 +374,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) XCODE_TESTS";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Alcancia.app/Alcancia";
 			};
 			name = Debug;
@@ -371,7 +389,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) XCODE_TESTS";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Alcancia.app/Alcancia";
 			};
 			name = Release;

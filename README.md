@@ -1516,16 +1516,60 @@ importes y conceptos. La automatización y la validación de revocaciones
 concurrentes, sincronización de CloudKit y banners entre cuentas siguen
 pendientes y requieren una familia, cuentas y dispositivos de prueba.
 
-## Video de celebración de metas
+## Celebración de metas
 
-El video proporcionado para celebrar una meta está incluido en
-`Alcancia/Resources/celebracion-meta.mp4`; debe conservarse en el objetivo de
-la app al compilar. Ambos roles lo ven a pantalla completa después de anotar
-la operación localmente. Si está activado Reducir movimiento, se muestra la
+Ambos roles muestran una celebración nativa de SwiftUI a pantalla completa
+después de confirmar la operación. Reutiliza el cofre aprobado y reproduce el
+audio separado en `Alcancia/Resources/celebracion-meta.m4a`. El video original
+`Alcancia/Resources/celebracion-meta.mp4` permanece en el repositorio, pero su
+archivo está excluido del target mediante una excepción del proyecto Xcode.
+Hay una copia del audio en `design/assets/audio/`. Si está activado Reducir movimiento, se muestra la
 confirmación sin animación. Una solicitud pendiente conserva su aviso y la cola
-local no implica confirmación de iCloud. Comprueba el video, el sonido, el
+local no implica confirmación de iCloud. Comprueba la animación, el sonido, el
 cierre automático y el regreso a la pantalla anterior en un iPhone antes de
 distribuir.
+
+### Análisis de tamaño de la beta
+
+En App Store Connect, el informe del build 1.8.6 (9) indica 22.2 MB de
+descarga y 25.9 MB instalado para iPhone 15 Pro Max y XS Max; el archivo
+universal comprimido figura con 24.3 MB. Son medidas diferentes. Para verlas,
+abre **TestFlight > iOS Builds > 1.8.6 (9) > Build Metadata > App File Sizes**.
+El build 1.8.6 (10), ya procesado, indica 6.42 MB de descarga y 9.14 MB
+instalado para ambos modelos. Los tamaños pueden variar según el dispositivo.
+
+En el paquete anterior, `Assets.car` ocupaba 7.1 MiB y el video 5.4 MiB.
+Las cinco propuestas sueltas suman 6,786,504 bytes: se revisó el código y no
+se encontraron referencias a sus nombres. Se conservan en `Alcancia/AssetsPropuestas/`,
+pero están excluidas del target mediante `membershipExceptions` en el proyecto
+Xcode. El video original también está excluido y se conserva el audio local.
+
+En la compilación Release local para simulador, `Assets.car` se redujo de
+7,463,016 a 4,497,848 bytes. Esta medida del catálogo no equivale al ahorro
+de descarga ni incluye las propuestas excluidas.
+
+Se ajustaron a un máximo de 768 píxeles siete ilustraciones del catálogo y se
+conservó el icono de la app a 1024 píxeles. Los originales están en
+`design/assets/originales-antes-optimizacion/`. Se compararon visualmente las
+imágenes a tamaño de interfaz; verificar también la bienvenida, perfiles,
+mascota y celebración en iPhone. No se usa descarga de recursos bajo demanda.
+Para conocer el ahorro real, subir y procesar un nuevo build y comparar su
+informe por dispositivo con el build 9. Una exportación Development con
+**All compatible device variants** también genera `App Thinning Size Report.txt`
+como estimación. [Informe de tamaños de Apple](https://developer.apple.com/help/app-store-connect/manage-builds/view-builds-and-metadata).
+
+## Adaptación a iPad en curso
+
+El mismo proyecto incluye iPhone y iPad. En iPad con ancho amplio, Bienvenida
+usa dos zonas y las pantallas de los roles usan navegación lateral con acceso
+al perfil desde el avatar. Alcancías y Metas aprovechan dos columnas cuando
+hay espacio; con ancho reducido o tamaños de accesibilidad conservan una
+columna. Los datos y permisos reutilizan el flujo de iCloud existente.
+
+Compila el esquema `Alcancia` y selecciona un simulador de iPad para comprobar
+la interfaz. La adaptación completa requiere verificar todos los formularios,
+la rotación, Split View, VoiceOver y las cuentas reales antes de distribuirla.
+Las propuestas originales están en `design/mockups/ipad/`.
 
 ## Nombre, avatares y año de nacimiento
 

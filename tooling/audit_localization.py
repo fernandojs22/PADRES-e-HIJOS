@@ -53,7 +53,7 @@ def catalog_key(literal: str) -> str | None:
             output += "%@"
         else:
             return None
-    return output
+    return output.replace(r"\n", "\n").replace(r"\t", "\t")
 
 
 def main() -> None:
@@ -70,7 +70,8 @@ def main() -> None:
     }
     missing = sorted(
         value for value in candidates
-        if value != "English (United States)" and catalog_key(value) not in draft
+        if value != "English (United States)" and any(char.isalpha() for char in value)
+        and catalog_key(value) not in draft
     )
     print(f"Catálogo: {len(catalog)}; traducciones preliminares: {len(draft)}")
     print(f"Errores de parámetros o traducciones ausentes: {len(mismatches)}")

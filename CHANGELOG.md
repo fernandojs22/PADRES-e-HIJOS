@@ -2,6 +2,18 @@
 
 ## Sin publicar
 
+- **1.8.6 (11), en desarrollo:** inicia la adaptación a iPad con bienvenida
+  de dos zonas, navegación lateral en ancho amplio y listas de alcancías y
+  metas adaptables. Pendiente validar todos los recorridos en iPad.
+
+- **1.8.6 (10):** se excluyen cinco propuestas sin uso del paquete y se
+  ajusta la resolución de siete ilustraciones, conservando sus originales.
+  Pendiente comprobar calidad en iPhone y medir el build en TestFlight.
+
+- **1.8.6 (10):** la celebración de metas usa animación nativa y el audio
+  separado del video original. El video se conserva en el proyecto y queda
+  fuera del paquete.
+
 - El selector muestra «Inglés» en español y «English» en inglés.
 
 - Se restablece el idioma al cerrar una familia, se solicita el año de

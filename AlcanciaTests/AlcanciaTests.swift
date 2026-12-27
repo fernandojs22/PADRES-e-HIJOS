@@ -7,6 +7,22 @@ import UIKit
 
 @MainActor
 final class AlcanciaTests: XCTestCase {
+  func testNativeGoalCelebrationRendersWithExistingChest() throws {
+    XCTAssertNotNil(UIImage(named: "WelcomeChestTransparent"))
+    XCTAssertNotNil(Bundle.main.url(forResource: "celebracion-meta", withExtension: "m4a"))
+    XCTAssertNil(Bundle.main.url(forResource: "celebracion-meta", withExtension: "mp4"))
+    XCTAssertEqual(
+      AppLanguage.text("¡META\nCOMPLETADA!", locale: Locale(identifier: "en_US")),
+      "GOAL\nCOMPLETE!")
+    let renderer = ImageRenderer(content: GoalCelebrationView())
+    renderer.proposedSize = ProposedViewSize(width: 390, height: 844)
+    let image = try XCTUnwrap(renderer.uiImage)
+    let attachment = XCTAttachment(image: image)
+    attachment.name = "Celebración nativa SwiftUI"
+    attachment.lifetime = .keepAlways
+    add(attachment)
+  }
+
   func testLanguageSelectionAndEnglishTranslations() {
     XCTAssertEqual(AppLanguage.locale(for: "en").identifier, "en_US")
     XCTAssertEqual(AppLanguage.locale(for: "es").identifier, "es_DO")

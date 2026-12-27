@@ -502,6 +502,13 @@
   }
 
   struct FamilyBankCatalogView: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var isWideTablet: Bool {
+      UIDevice.current.userInterfaceIdiom == .pad && horizontalSizeClass == .regular
+        && !dynamicTypeSize.isAccessibilitySize
+    }
     private enum BankFilter: String, CaseIterable {
       case all = "Todas"
       case members = "De miembros"
@@ -554,8 +561,13 @@
               NavigationLink("Alcancía vinculada anteriormente", destination: legacyDestination)
             }
             let filtered = banks.filter { $0.id != ownerID && filter.includes($0) }
-            ForEach(filtered) { bank in
-              bankLink(bank)
+            LazyVGrid(
+              columns: Array(repeating: GridItem(.flexible()), count: isWideTablet ? 2 : 1),
+              spacing: 16
+            ) {
+              ForEach(filtered) { bank in
+                bankLink(bank)
+              }
             }
             if filter != .all && filtered.isEmpty && (filter == .shared || legacyDestination == nil) {
               Text(filter == .shared ? "Todavía no hay alcancías compartidas."
@@ -580,7 +592,7 @@
             ProgressView("Consultando iCloud…")
           }
         }
-        .frame(maxWidth: 600, alignment: .leading)
+        .frame(maxWidth: isWideTablet ? 1000 : 600, alignment: .leading)
         .padding(20)
       }
       .background(Palette.background.ignoresSafeArea())
@@ -623,6 +635,8 @@
   }
 
   struct FamilyBankHomeActions: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let catalog: FamilyBankCatalog
     let state: FamilyBankCatalogState
     let canAccess: () -> Bool
@@ -632,35 +646,40 @@
 
     var body: some View {
       let canChooseBank = catalog.family.isOwner || state.snapshot.contributionGrant != nil
-      if canChooseBank {
-        let deposits = destinations(for: .deposit)
-        if catalog.family.isOwner || !deposits.isEmpty {
-          NavigationLink {
-            AddMoneyView(destinations: deposits)
-          } label: {
-            MovementActionLabel.deposit
+      let wide = UIDevice.current.userInterfaceIdiom == .pad && horizontalSizeClass == .regular
+        && !dynamicTypeSize.isAccessibilitySize
+      let layout = wide ? AnyLayout(HStackLayout(spacing: 16)) : AnyLayout(VStackLayout(spacing: 20))
+      layout {
+        if canChooseBank {
+          let deposits = destinations(for: .deposit)
+          if catalog.family.isOwner || !deposits.isEmpty {
+            NavigationLink {
+              AddMoneyView(destinations: deposits)
+            } label: {
+              MovementActionLabel.deposit
+            }
+            .navigationLinkIndicatorVisibility(.hidden)
+            .disabled(deposits.isEmpty || !canAccess())
           }
-          .navigationLinkIndicatorVisibility(.hidden)
-          .disabled(deposits.isEmpty || !canAccess())
-        }
-        let expenses = destinations(for: .expense)
-        if catalog.family.isOwner || !expenses.isEmpty {
+          let expenses = destinations(for: .expense)
+          if catalog.family.isOwner || !expenses.isEmpty {
+            NavigationLink {
+              RegisterExpenseView(destinations: expenses)
+            } label: {
+              MovementActionLabel.expense
+            }
+            .navigationLinkIndicatorVisibility(.hidden)
+            .disabled(expenses.isEmpty || !canAccess())
+          }
+        } else if legacy.personalBankAvailable
+                    && !state.snapshot.banks.contains(where: { $0.personalOwner != nil }) {
           NavigationLink {
-            RegisterExpenseView(destinations: expenses)
+            RegisterExpenseView(member: .xavier)
           } label: {
             MovementActionLabel.expense
           }
           .navigationLinkIndicatorVisibility(.hidden)
-          .disabled(expenses.isEmpty || !canAccess())
         }
-      } else if legacy.personalBankAvailable
-                  && !state.snapshot.banks.contains(where: { $0.personalOwner != nil }) {
-        NavigationLink {
-          RegisterExpenseView(member: .xavier)
-        } label: {
-          MovementActionLabel.expense
-        }
-        .navigationLinkIndicatorVisibility(.hidden)
       }
     }
 
@@ -706,6 +725,13 @@
   }
 
   struct FamilyBankHomeCards: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var isWideTablet: Bool {
+      UIDevice.current.userInterfaceIdiom == .pad && horizontalSizeClass == .regular
+        && !dynamicTypeSize.isAccessibilitySize
+    }
     let catalog: FamilyBankCatalog
     let state: FamilyBankCatalogState
     let isActive: () -> Bool
@@ -749,12 +775,12 @@
                     .background(Color.blue, in: RoundedRectangle(cornerRadius: 24))
                   }
                   .buttonStyle(.plain)
-                  .containerRelativeFrame(.horizontal) { width, _ in width * 0.588 }
+                  .containerRelativeFrame(.horizontal) { width, _ in width * (isWideTablet ? 0.25 : 0.588) }
                   .id("inviteMemberCard")
                 }
                 ForEach(ordered) { bank in
                   bankLink(bank)
-                    .containerRelativeFrame(.horizontal) { width, _ in width * 0.84 }
+                    .containerRelativeFrame(.horizontal) { width, _ in width * (isWideTablet ? 0.34 : 0.84) }
                 }
               }
               .scrollTargetLayout()

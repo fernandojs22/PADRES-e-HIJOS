@@ -564,15 +564,14 @@ movimiento inverso. Cambiar el importe genera el reverso y el reemplazo.
 Actualiza ambos iPhone antes de probar ediciones en la alcancía vinculada
 del esquema anterior.
 
-Para repetir las comprobaciones de persistencia, saldo y avisos en la Mac,
-ejecuta desde la raíz del proyecto:
+Para repetir las comprobaciones de persistencia, saldo y avisos con Xcode,
+ejecuta desde la raíz del proyecto. Cambia el nombre del simulador si necesitas
+usar otro dispositivo instalado:
 
 ```sh
-swiftc -D DEBUG Alcancia/FamilyBank.swift Alcancia/LocalMovementLedger.swift \
-  Alcancia/LocalSavingsGoals.swift \
-  Alcancia/SavingsGoal.swift Alcancia/MemberAcceptanceNotices.swift \
-  Pruebas/LocalMovementLedgerChecks.swift -o /tmp/cofre-movements-check \
-  && /tmp/cofre-movements-check
+xcodebuild test -project Alcancia.xcodeproj -scheme Alcancia \
+  -destination 'platform=iOS Simulator,name=iPhone 17' \
+  -only-testing:AlcanciaTests/ExistingChecksTests/testLedgerGoalsAndSynchronizationReplicas
 ```
 
 ### Eliminar una meta duplicada
@@ -932,13 +931,13 @@ depende de la conexión y de iCloud.
 [Lectura de múltiples registros en CloudKit][bank-batch-read].
 [Consulta en lote de participantes de CloudKit][bank-participants].
 
-Para repetir las pruebas locales del nombre y la copia por cuenta y familia:
+Para repetir las pruebas del nombre y la copia por cuenta y familia, usa un
+simulador instalado en Xcode:
 
 ```sh
-swiftc -D DEBUG Alcancia/FamilyBank.swift Alcancia/FamilyBankCache.swift \
-  Alcancia/SavingsGoal.swift Pruebas/FamilyBankProfileChecks.swift \
-  -o /tmp/cofre-bank-profile-check
-/tmp/cofre-bank-profile-check
+xcodebuild test -project Alcancia.xcodeproj -scheme Alcancia \
+  -destination 'platform=iOS Simulator,name=iPhone 17' \
+  -only-testing:AlcanciaTests/ExistingChecksTests/testFamilyBankProfileAndCache
 ```
 
 [bank-batch-read]: https://developer.apple.com/documentation/cloudkit/ckdatabase
@@ -1522,3 +1521,21 @@ confirmación sin animación. Una solicitud pendiente conserva su aviso y la col
 local no implica confirmación de iCloud. Comprueba el video, el sonido, el
 cierre automático y el regreso a la pantalla anterior en un iPhone antes de
 distribuir.
+
+## Nombre, avatares y año de nacimiento
+
+El nombre visible bajo el icono es «Mis sueños». Los 24 avatares se conservan
+como recursos de la app y en `design/assets/profiles/animales/`; los originales
+permanecen en la carpeta proporcionada. Las fotos seleccionadas se reducen a una
+miniatura antes de guardarse. El año se conserva como fecha local para leer
+perfiles anteriores y se usa el 1 de enero al elegir uno nuevo. Probar la
+fototeca, la sincronización de imágenes y las pantallas en dispositivos reales.
+
+En Mi perfil, ambos roles pueden elegir el idioma del iPhone, español o inglés.
+La preferencia es local al dispositivo. El catálogo bilingüe se encuentra en
+`Alcancia/Localizable.xcstrings`. Se revisaron las expresiones dinámicas
+identificadas por la auditoría, pero queda validar visualmente todos los
+recorridos y las notificaciones en iPhone antes de distribuir la función. Los
+errores devueltos por iOS o iCloud pueden usar el idioma del sistema, y los
+recordatorios ya programados pueden conservar su idioma hasta que se
+reprogramen. Nombres y conceptos introducidos por la familia no se traducen.

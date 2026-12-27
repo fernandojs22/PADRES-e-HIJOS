@@ -154,10 +154,10 @@
 
       var errorDescription: String? {
         switch self {
-        case .invalidAccess: return "iCloud aún no confirmó el acceso a esta alcancía."
-        case .invalidBank: return "Revisa el nombre, los miembros y el importe de la alcancía."
-        case .invalidName: return "Escribe un nombre de 1 a \(FamilyBank.maximumNameLength) caracteres."
-        case .insufficientFunds: return "La alcancía no tiene saldo suficiente."
+        case .invalidAccess: return AppLanguage.text("iCloud aún no confirmó el acceso a esta alcancía.")
+        case .invalidBank: return AppLanguage.text("Revisa el nombre, los miembros y el importe de la alcancía.")
+        case .invalidName: return AppLanguage.format("Escribe un nombre de 1 a %lld caracteres.", FamilyBank.maximumNameLength)
+        case .insufficientFunds: return AppLanguage.text("La alcancía no tiene saldo suficiente.")
         }
       }
     }

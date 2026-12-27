@@ -20,7 +20,8 @@
                 run {
                   try await ExpenseSharingTrial.prepareAccess(
                     for: member.id, in: family, store: store)
-                  return "\(member.name) puede activar el acceso a gastos al abrir su familia."
+                  return AppLanguage.format(
+                    "%@ puede activar el acceso a gastos al abrir su familia.", member.name)
                 }
               } label: {
                 Label(member.name, systemImage: "person.circle")
@@ -56,7 +57,7 @@
           if isBusy {
             ProgressView("Esperando a iCloud")
           } else {
-            Text(status)
+            Text(verbatim: AppLanguage.text(status))
           }
         }
       }
@@ -144,7 +145,7 @@
             if isBusy {
               ProgressView("Esperando a iCloud")
             } else if !status.isEmpty {
-              Text(status)
+              Text(verbatim: AppLanguage.text(status))
             }
           }
         }

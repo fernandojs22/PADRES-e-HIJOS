@@ -53,8 +53,8 @@ struct SyncStatusExampleView: View {
         .background(color.opacity(0.12), in: Circle())
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 6) {
-        Text(title).font(.headline)
-        Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
+        Text(verbatim: AppLanguage.text(title)).font(.headline)
+        Text(verbatim: AppLanguage.text(subtitle)).font(.subheadline).foregroundStyle(.secondary)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)

@@ -1606,7 +1606,9 @@
         return "iCloud no confirmó el acceso. La invitación puede haber sido retirada."
       default:
         if let code {
-          return "iCloud no confirmó la operación. \(diagnosticStep) (CloudKit \(code.rawValue))."
+          return AppLanguage.format(
+            "iCloud no confirmó la operación. %@ (CloudKit %lld).",
+            AppLanguage.text(diagnosticStep), code.rawValue)
         }
         return "iCloud no confirmó la operación. Vuelve a intentar."
       }

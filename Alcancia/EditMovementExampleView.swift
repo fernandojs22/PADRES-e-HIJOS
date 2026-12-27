@@ -94,7 +94,7 @@ struct EditMovementExampleView: View {
             || description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         )
         if let issue {
-          Text(issue).foregroundStyle(.red)
+          Text(verbatim: AppLanguage.text(issue)).foregroundStyle(.red)
         } else if save == nil {
           Text("Demostración: no se guardarán cambios ni se modificará el saldo.")
             .font(.footnote)
@@ -110,14 +110,11 @@ struct EditMovementExampleView: View {
     .alert("Ejemplo de corrección", isPresented: $showingExample) {
       Button("Entendido") { onFinish() }
     } message: {
-      Text(
-        "Original: \(originalAmount)\n"
-          + "Nuevo importe: \(credit ? "+" : "−") $ \(amount)\n"
-          + "\(credit ? "Concepto" : "Descripción"): "
-          + "\(description.trimmingCharacters(in: .whitespacesAndNewlines))\n\n"
-          + "Se conservaría el original y se registrarían movimientos para corregirlo. "
-          + "Es una demostración: no se guardó nada."
-      )
+      Text(verbatim: AppLanguage.format(
+        "Original: %@\nNuevo importe: %@ $ %@\n%@: %@\n\nSe conservaría el original y se registrarían movimientos para corregirlo. Es una demostración: no se guardó nada.",
+        originalAmount, credit ? "+" : "−", amount,
+        AppLanguage.text(credit ? "Concepto" : "Descripción"),
+        description.trimmingCharacters(in: .whitespacesAndNewlines)))
     }
   }
 

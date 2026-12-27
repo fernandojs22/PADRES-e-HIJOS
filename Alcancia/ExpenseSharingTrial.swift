@@ -461,15 +461,15 @@
 
     static func message(for error: Error) -> String {
       switch error as? Failure {
-      case .invalidTrial: return "Los datos o permisos no coinciden con el acceso solicitado."
-      case .missingAccess: return "Falta confirmar ambas invitaciones con la misma cuenta."
-      case .memberUnavailable: return "iCloud no confirmó el acceso de este miembro a la familia."
-      case .trialAssigned: return "Este acceso ya está asignado a otro miembro de la familia."
+      case .invalidTrial: return AppLanguage.text("Los datos o permisos no coinciden con el acceso solicitado.")
+      case .missingAccess: return AppLanguage.text("Falta confirmar ambas invitaciones con la misma cuenta.")
+      case .memberUnavailable: return AppLanguage.text("iCloud no confirmó el acceso de este miembro a la familia.")
+      case .trialAssigned: return AppLanguage.text("Este acceso ya está asignado a otro miembro de la familia.")
       case nil:
         if let cloudError = error as? CKError {
-          return "iCloud no confirmó esta operación (código \(cloudError.code.rawValue))."
+          return AppLanguage.format("iCloud no confirmó esta operación (código %lld).", cloudError.code.rawValue)
         }
-        return "No se pudo completar la operación."
+        return AppLanguage.text("No se pudo completar la operación.")
       }
     }
   }

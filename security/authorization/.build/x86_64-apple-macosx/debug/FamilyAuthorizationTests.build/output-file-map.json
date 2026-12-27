@@ -1,0 +1,19 @@
+{
+  "": {
+    "swift-dependencies": "/Users/fernandojs/Documents/ChatGPT/PADRES E HIJOS/security/authorization/.build/x86_64-apple-macosx/debug/FamilyAuthorizationTests.build/primary.swiftdeps"
+  },
+  "/Users/fernandojs/Documents/ChatGPT/PADRES E HIJOS/security/authorization/Tests/FamilyAuthorizationTests/ExpenseIntakeTests.swift": {
+    "dependencies": "/Users/fernandojs/Documents/ChatGPT/PADRES E HIJOS/security/authorization/.build/x86_64-apple-macosx/debug/FamilyAuthorizationTests.build/ExpenseIntakeTests.d",
+    "object": "/Users/fernandojs/Documents/ChatGPT/PADRES E HIJOS/security/authorization/.build/x86_64-apple-macosx/debug/FamilyAuthorizationTests.build/ExpenseIntakeTests.swift.o",
+    "swiftmodule": "/Users/fernandojs/Documents/ChatGPT/PADRES E HIJOS/security/authorization/.build/x86_64-apple-macosx/debug/FamilyAuthorizationTests.build/ExpenseIntakeTests~partial.swiftmodule",
+    "swift-dependencies": "/Users/fernandojs/Documents/ChatGPT/PADRES E HIJOS/security/authorization/.build/x86_64-apple-macosx/debug/FamilyAuthorizationTests.build/ExpenseIntakeTests.swiftdeps",
+    "diagnostics": "/Users/fernandojs/Documents/ChatGPT/PADRES E HIJOS/security/authorization/.build/x86_64-apple-macosx/debug/FamilyAuthorizationTests.build/ExpenseIntakeTests.dia"
+  },
+  "/Users/fernandojs/Documents/ChatGPT/PADRES E HIJOS/security/authorization/Tests/FamilyAuthorizationTests/FamilyAuthorizationTests.swift": {
+    "dependencies": "/Users/fernandojs/Documents/ChatGPT/PADRES E HIJOS/security/authorization/.build/x86_64-apple-macosx/debug/FamilyAuthorizationTests.build/FamilyAuthorizationTests.d",
+    "object": "/Users/fernandojs/Documents/ChatGPT/PADRES E HIJOS/security/authorization/.build/x86_64-apple-macosx/debug/FamilyAuthorizationTests.build/FamilyAuthorizationTests.swift.o",
+    "swiftmodule": "/Users/fernandojs/Documents/ChatGPT/PADRES E HIJOS/security/authorization/.build/x86_64-apple-macosx/debug/FamilyAuthorizationTests.build/FamilyAuthorizationTests~partial.swiftmodule",
+    "swift-dependencies": "/Users/fernandojs/Documents/ChatGPT/PADRES E HIJOS/security/authorization/.build/x86_64-apple-macosx/debug/FamilyAuthorizationTests.build/FamilyAuthorizationTests.swiftdeps",
+    "diagnostics": "/Users/fernandojs/Documents/ChatGPT/PADRES E HIJOS/security/authorization/.build/x86_64-apple-macosx/debug/FamilyAuthorizationTests.build/FamilyAuthorizationTests.dia"
+  }
+}

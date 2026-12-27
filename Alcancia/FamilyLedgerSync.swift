@@ -52,23 +52,23 @@
       var errorDescription: String? {
         switch self {
         case .alreadyLinked:
-          return "La alcancía ya está vinculada a otro miembro de esta familia."
+          return AppLanguage.text("La alcancía ya está vinculada a otro miembro de esta familia.")
         case .waitingForMembership:
-          return "Espera a que iCloud confirme la alcancía personal e inténtalo de nuevo."
+          return AppLanguage.text("Espera a que iCloud confirme la alcancía personal e inténtalo de nuevo.")
         case .ambiguousMembership:
-          return "Esta configuración admite una alcancía personal vinculada por familia."
+          return AppLanguage.text("Esta configuración admite una alcancía personal vinculada por familia.")
         case .unassignedHistory:
-          return "Hay datos locales sin asignar. Se conservaron en este iPhone."
+          return AppLanguage.text("Hay datos locales sin asignar. Se conservaron en este iPhone.")
         case .invalidHistory:
-          return "El historial de iCloud y el de este dispositivo requieren revisión."
+          return AppLanguage.text("El historial de iCloud y el de este dispositivo requieren revisión.")
         case .invalidSubmission:
-          return "La solicitud de metas no corresponde al buzón de esta familia."
+          return AppLanguage.text("La solicitud de metas no corresponde al buzón de esta familia.")
         case .invalidSubmissionAuthor:
-          return "iCloud no verificó el autor de la solicitud de metas de Xavier."
+          return AppLanguage.text("iCloud no verificó el autor de la solicitud de metas de Xavier.")
         case .limitExceeded:
-          return "Los datos superan el tamaño admitido para sincronizar."
+          return AppLanguage.text("Los datos superan el tamaño admitido para sincronizar.")
         case .resetChanged:
-          return "La familia cambió mientras se consultaban los datos. Vuelve a comprobar."
+          return AppLanguage.text("La familia cambió mientras se consultaban los datos. Vuelve a comprobar.")
         }
       }
     }
@@ -157,7 +157,7 @@
       } catch {
         phase = .pending
         detail = Self.message(for: error, at: .reset)
-        return (detail ?? "") + " Vuelve a usar el botón para terminar el borrado."
+        return (detail ?? "") + AppLanguage.text(" Vuelve a usar el botón para terminar el borrado.")
       }
     }
 
@@ -540,21 +540,24 @@
         return description
       }
       if error is LocalMovementLedger.Failure {
-        return "Revisa el historial local antes de aplicar los cambios de iCloud."
+        return AppLanguage.text("Revisa el historial local antes de aplicar los cambios de iCloud.")
       }
       if error is LocalSavingsGoals.Failure {
-        return "Revisa las metas locales antes de aplicar los cambios de iCloud."
+        return AppLanguage.text("Revisa las metas locales antes de aplicar los cambios de iCloud.")
       }
       if error is ExpenseSharingTrial.Failure {
-        return "\(step.rawValue). \(ExpenseSharingTrial.message(for: error))"
+        return AppLanguage.text(step.rawValue) + ". " + ExpenseSharingTrial.message(for: error)
       }
       if let error = error as? CKError {
         if isConnectionError(error) {
-          return "\(step.rawValue). No se pudo conectar con iCloud (código \(error.code.rawValue))."
+          return AppLanguage.format(
+            "%@. No se pudo conectar con iCloud (código %lld).",
+            AppLanguage.text(step.rawValue), error.code.rawValue)
         }
-        return "\(step.rawValue). iCloud devolvió el código \(error.code.rawValue)."
+        return AppLanguage.format(
+          "%@. iCloud devolvió el código %lld.", AppLanguage.text(step.rawValue), error.code.rawValue)
       }
-      return "\(step.rawValue). Vuelve a intentar."
+      return AppLanguage.format("%@. Vuelve a intentar.", AppLanguage.text(step.rawValue))
     }
   }
 #endif

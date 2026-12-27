@@ -104,7 +104,7 @@
               } else if sharingFailed {
                 Text("No se pudo compartir el enlace. Puedes intentarlo de nuevo.")
               } else {
-                Text(store.status)
+                Text(verbatim: AppLanguage.text(store.status))
               }
             }
           }
@@ -135,9 +135,9 @@
     let onCompletion: @MainActor (Bool, Bool) -> Void
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
-      var message = "Te invito a mi familia en Cofre de Sueños."
+      var message = AppLanguage.text("Te invito a mi familia en Cofre de Sueños.")
       if let code = FamilyInvitationAddress.code(from: url) {
-        message += "\nCódigo para «Tengo una invitación»: \(code)"
+        message += AppLanguage.format("\nCódigo para «Tengo una invitación»: %@", code)
       }
       let controller = UIActivityViewController(
         activityItems: [message, url],

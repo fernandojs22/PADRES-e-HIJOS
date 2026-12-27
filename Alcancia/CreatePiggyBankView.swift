@@ -38,9 +38,9 @@ struct CreatePiggyBankView: View {
   }
 
   private var ownershipSummary: String {
-    guard shared else { return "Titular: " + owner }
+    guard shared else { return AppLanguage.format("Titular: %@", owner) }
     let names = [xavierSelected ? "Xavier" : nil, josefinaSelected ? "Josefina" : nil]
-    return "Integrantes: " + names.compactMap { $0 }.joined(separator: ", ")
+    return AppLanguage.format("Integrantes: %@", names.compactMap { $0 }.joined(separator: ", "))
   }
 
   var body: some View {
@@ -132,7 +132,7 @@ struct CreatePiggyBankView: View {
             || openingAmount.isEmpty || (sharedCreation != nil && selectedMembers.isEmpty)
             || (shared && !xavierSelected && !josefinaSelected)
         )
-        if let issue { Text(issue).font(.footnote).foregroundStyle(.secondary) }
+        if let issue { Text(verbatim: AppLanguage.text(issue)).font(.footnote).foregroundStyle(.secondary) }
         if sharedCreation == nil {
           Text("Demostración: todavía no se guardará la alcancía.")
             .font(.footnote)
@@ -148,14 +148,11 @@ struct CreatePiggyBankView: View {
     .alert("Tu alcancía de ejemplo", isPresented: $showingDetails) {
       Button("Entendido") { onFinish() }
     } message: {
-      Text(
-        "Nombre: \(name.trimmingCharacters(in: .whitespacesAndNewlines))\n"
-          + "Tipo: \(shared ? "Compartida" : "Propia")\n"
-          + "\(ownershipSummary)\n"
-          + "Símbolo: \(symbolName)\nMoneda: \(currency)\n"
-          + "Saldo inicial: $ \(openingAmount)\n\n"
-          + "Es una demostración: la alcancía no se guardó."
-      )
+      Text(verbatim: AppLanguage.format(
+        "Nombre: %@\nTipo: %@\n%@\nSímbolo: %@\nMoneda: %@\nSaldo inicial: $ %@\n\nEs una demostración: la alcancía no se guardó.",
+        name.trimmingCharacters(in: .whitespacesAndNewlines),
+        AppLanguage.text(shared ? "Compartida" : "Propia"), ownershipSummary,
+        AppLanguage.text(symbolName), AppLanguage.text(currency), openingAmount))
     }
   }
 

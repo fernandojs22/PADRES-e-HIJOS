@@ -59,7 +59,7 @@ struct GoalDetailExampleView: View {
     ) {
       Button("Entendido") { dismiss() }
     } message: {
-      Text(workspace == nil ? "Completaste el ejemplo." : completedExpense)
+      Text(verbatim: workspace == nil ? AppLanguage.text("Completaste el ejemplo.") : completedExpense)
     }
     .alert(
       "No pudimos actualizar la meta",
@@ -203,8 +203,10 @@ struct GoalDetailExampleView: View {
         example.completed = true
       }
       completedExpense = confirmed
-        ? "Anotamos el gasto de \(MovementWorkspace.amount(goal.target, currency: goal.currency)). Si está pendiente, se sincronizará."
-        : "El gasto y la meta se actualizarán cuando el administrador confirme la solicitud."
+        ? AppLanguage.format(
+          "Anotamos el gasto de %@. Si está pendiente, se sincronizará.",
+          MovementWorkspace.amount(goal.target, currency: goal.currency))
+        : AppLanguage.text("El gasto y la meta se actualizarán cuando el administrador confirme la solicitud.")
       if confirmed && !reduceMotion {
         showingCelebration = true
       } else {

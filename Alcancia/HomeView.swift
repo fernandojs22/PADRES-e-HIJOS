@@ -259,9 +259,9 @@ private struct DashboardView: View {
     let hour = Calendar.current.component(.hour, from: .now)
     let greeting: String
     switch hour {
-    case 5..<12: greeting = "Buenos días"
-    case 12..<19: greeting = "Buenas tardes"
-    default: greeting = "Buenas noches"
+    case 5..<12: greeting = AppLanguage.text("Buenos días")
+    case 12..<19: greeting = AppLanguage.text("Buenas tardes")
+    default: greeting = AppLanguage.text("Buenas noches")
     }
     let name = workspace == nil ? "Fernando" : administratorName
     return name.map { "\(greeting), \($0)" } ?? greeting
@@ -426,8 +426,14 @@ private struct DashboardView: View {
     VStack(alignment: .leading, spacing: 24) {
       HStack(alignment: .top, spacing: 12) {
         VStack(alignment: .leading, spacing: 4) {
-          Text(memberName.map { "Hola, " + $0 } ?? "Hola")
-            .font(.largeTitle.bold())
+          Group {
+            if let memberName {
+              Text("Hola, \(memberName)")
+            } else {
+              Text("Hola")
+            }
+          }
+          .font(.largeTitle.bold())
           Text("Tu alcancía").font(.title3).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -449,7 +455,9 @@ private struct DashboardView: View {
             .accessibilityHidden(true)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(memberName.map { "Abrir perfil de " + $0 } ?? "Abrir mi perfil")
+        .accessibilityLabel(memberName.map {
+          AppLanguage.format("Abrir perfil de %@", $0)
+        } ?? AppLanguage.text("Abrir mi perfil"))
       }
       if workspace?.personalBankAvailable != false {
         HStack {
@@ -582,7 +590,9 @@ private struct DashboardView: View {
 
 private struct SectionTitle: View {
   let title: String
-  var body: some View { Text(title).font(.title2.bold()).accessibilityAddTraits(.isHeader) }
+  var body: some View {
+    Text(verbatim: AppLanguage.text(title)).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+  }
 }
 
 private struct PiggyBankLink: View {
@@ -666,12 +676,12 @@ struct MovementRow: View {
   let credit: Bool
   var isPending = false
   var date: Date? = nil
-  private static let shortDate: DateFormatter = {
+  private static var shortDate: DateFormatter {
     let formatter = DateFormatter()
-    formatter.locale = Locale(identifier: "es")
+    formatter.locale = AppLanguage.currentLocale
     formatter.dateFormat = "dd-MMM-yy"
     return formatter
-  }()
+  }
 
   var body: some View {
     HStack(spacing: 12) {

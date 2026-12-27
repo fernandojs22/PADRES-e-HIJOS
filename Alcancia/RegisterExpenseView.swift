@@ -37,7 +37,8 @@ struct RegisterExpenseView: View {
     self.destinations = destinations
     self.awaitsConfirmation = awaitsConfirmation
     self.submit = submit
-    _selectedMember = State(initialValue: destinations.first?.id ?? initialPiggyBank)
+    _selectedMember = State(initialValue: MovementDestinationSelection.initialID(
+      ids: destinations.map(\.id), fallback: initialPiggyBank))
   }
 
   var body: some View {
@@ -65,6 +66,7 @@ struct RegisterExpenseView: View {
       Section("Datos del gasto") {
         if !destinations.isEmpty {
           Picker("Alcancía", selection: $selectedMember) {
+            if destinations.count > 1 { Text("Elige una alcancía").tag("") }
             ForEach(destinations) { destination in
               Text(destination.name).tag(destination.id)
             }
@@ -109,7 +111,9 @@ struct RegisterExpenseView: View {
         .buttonStyle(PrimaryActionButtonStyle(color: Palette.coral))
         .listRowBackground(Color.clear)
         .disabled(
-          saving || showingDetails || !amount.contains { $0 != "0" }
+          saving || showingDetails
+            || !MovementDestinationSelection.isValid(selectedMember, ids: destinations.map(\.id))
+            || !amount.contains { $0 != "0" }
             || expenseDescription.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         )
         if let saveError {
@@ -131,11 +135,12 @@ struct RegisterExpenseView: View {
     ) {
       Button("Entendido") { dismiss() }
     } message: {
-      Text(
-        "Alcancía: \(destinationName)\nMonto: $ \(amount)\n"
-          + "Descripción: \(expenseDescription)\n"
-          + "Fecha: \(date.formatted(date: .abbreviated, time: .omitted))\n\n"
-          + (awaitsConfirmation ? "El saldo se actualizará si el administrador confirma el gasto."
+      Text(verbatim:
+        AppLanguage.format(
+          "Alcancía: %@\nMonto: $ %@\nDescripción: %@\nFecha: %@\n\n",
+          destinationName, amount, expenseDescription,
+          date.formatted(.dateTime.year().month(.abbreviated).day().locale(AppLanguage.currentLocale)))
+          + AppLanguage.text(awaitsConfirmation ? "El saldo se actualizará si el administrador confirma el gasto."
             : (isDemo ? "Es una demostración: no se guardó el gasto ni cambió el saldo."
               : "El saldo se actualizó en este dispositivo."))
       )
@@ -143,7 +148,9 @@ struct RegisterExpenseView: View {
   }
 
   private func complete() async {
-    guard !saving, !showingDetails else { return }
+    guard !saving, !showingDetails,
+      MovementDestinationSelection.isValid(selectedMember, ids: destinations.map(\.id))
+    else { return }
     saving = true
     defer { saving = false }
     do {

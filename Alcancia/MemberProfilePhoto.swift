@@ -39,13 +39,22 @@ struct ProfileAvatar: View {
 struct ProfilePhotoPicker: View {
   @AppStorage private var photo: Data?
   @AppStorage private var selectedAt: Double
-
   let defaultAsset: String
   private let photoKey: String
+  private let isOwner: Bool
   private let onSaved: () -> Void
+  @State private var showingOptions = false
+  @State private var showingLibrary = false
+  @State private var showingAnimals = false
+  @State private var photoItem: PhotosPickerItem?
+  @State private var failure: String?
 
-  init(storageKey: String, defaultAsset: String, onSaved: @escaping () -> Void = {}) {
+  init(
+    storageKey: String, defaultAsset: String, isOwner: Bool,
+    onSaved: @escaping () -> Void = {}
+  ) {
     photoKey = storageKey
+    self.isOwner = isOwner
     self.onSaved = onSaved
     self.defaultAsset = defaultAsset
     _photo = AppStorage(storageKey)
@@ -53,13 +62,115 @@ struct ProfilePhotoPicker: View {
   }
 
   var body: some View {
-    AvatarPhotoPicker(accessibilityTitle: "Cambiar foto de perfil", size: 100) {
+    Button { showingOptions = true } label: {
       ProfileAvatar(storageKey: photoKey, defaultAsset: defaultAsset)
-    } save: { thumbnail in
-      selectedAt = Date.now.timeIntervalSince1970
-      photo = thumbnail
-      onSaved()
+        .frame(width: 100, height: 100)
+        .background(Color.purple.opacity(0.13), in: Circle())
+        .clipShape(Circle())
+        .overlay(alignment: .bottomTrailing) { AvatarCameraBadge() }
     }
+    .buttonStyle(.plain)
+    .accessibilityLabel("Cambiar foto de perfil")
+    .confirmationDialog("Cambiar foto de perfil", isPresented: $showingOptions) {
+      Button("Elegir de la fototeca") { showingLibrary = true }
+      Button("Elegir un avatar de animales") { showingAnimals = true }
+      Button("Cancelar", role: .cancel) {}
+    }
+    .photosPicker(isPresented: $showingLibrary, selection: $photoItem, matching: .images)
+    .task(id: photoItem) {
+      guard let photoItem else { return }
+      defer { self.photoItem = nil }
+      do {
+        guard let data = try await photoItem.loadTransferable(type: Data.self),
+          let thumbnail = ProfileImageThumbnail.make(from: data) else {
+          failure = "Puedes elegir otra imagen."
+          return
+        }
+        save(thumbnail)
+      } catch { failure = error.localizedDescription }
+    }
+    .sheet(isPresented: $showingAnimals) {
+      AnimalProfilePicker(
+        isOwner: isOwner,
+        initialGender: FamilyOnboardingProfile.load(at: photoKey)?.gender ?? .unspecified
+      ) { data in
+        showingAnimals = false
+        save(data)
+      }
+    }
+    .alert("No se pudo guardar la foto", isPresented: Binding(
+      get: { failure != nil }, set: { if !$0 { failure = nil } }
+    )) {
+      Button("Entendido", role: .cancel) { failure = nil }
+    } message: { Text(failure ?? "") }
+  }
+
+  private func save(_ data: Data) {
+    selectedAt = Date.now.timeIntervalSince1970
+    photo = data
+    onSaved()
+  }
+}
+
+private struct AnimalProfilePicker: View {
+  @Environment(\.dismiss) private var dismiss
+  let isOwner: Bool
+  let save: (Data) -> Void
+  @State private var gender: FamilyOnboardingProfile.Gender
+
+  init(
+    isOwner: Bool, initialGender: FamilyOnboardingProfile.Gender,
+    save: @escaping (Data) -> Void
+  ) {
+    self.isOwner = isOwner
+    self.save = save
+    _gender = State(initialValue: initialGender == .unspecified ? .masculine : initialGender)
+  }
+
+  var body: some View {
+    NavigationStack {
+      Form {
+        Picker("Avatares", selection: $gender) {
+          Text(isOwner ? "Hombre" : "Chico").tag(FamilyOnboardingProfile.Gender.masculine)
+          Text(isOwner ? "Mujer" : "Chica").tag(FamilyOnboardingProfile.Gender.feminine)
+        }
+        .pickerStyle(.segmented)
+        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 16) {
+          ForEach(
+            Array(gender.avatars(isOwner: isOwner).enumerated()), id: \.offset
+          ) { index, name in
+            Button {
+              guard let data = UIImage(named: name)?.jpegData(compressionQuality: 0.85)
+              else { return }
+              save(data)
+            } label: {
+              VStack {
+                Image(name).resizable().scaledToFit()
+                  .frame(width: 96, height: 96).clipShape(Circle())
+                Text("Avatar \(index + 1)")
+              }
+              .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.plain)
+          }
+        }
+      }
+      .navigationTitle("Elige un avatar")
+      .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } } }
+    }
+  }
+}
+
+struct ProfileImageThumbnail {
+  static func make(from data: Data) -> Data? {
+    guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+      let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+        kCGImageSourceCreateThumbnailFromImageAlways: true,
+        kCGImageSourceCreateThumbnailWithTransform: true,
+        kCGImageSourceThumbnailMaxPixelSize: 512,
+      ] as CFDictionary)
+    else { return nil }
+    return UIImage(cgImage: image).jpegData(compressionQuality: 0.85)
   }
 }
 
@@ -95,13 +206,7 @@ struct AvatarPhotoPicker<Avatar: View>: View {
       }
       do {
         guard let data = try await item.loadTransferable(type: Data.self),
-          let source = CGImageSourceCreateWithData(data as CFData, nil),
-          let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: 512,
-          ] as CFDictionary),
-          let thumbnail = UIImage(cgImage: image).jpegData(compressionQuality: 0.85)
+          let thumbnail = ProfileImageThumbnail.make(from: data)
         else {
           if !Task.isCancelled { failure = "Puedes elegir otra imagen." }
           return

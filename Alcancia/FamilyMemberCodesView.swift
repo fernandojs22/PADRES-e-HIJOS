@@ -145,7 +145,7 @@
           ProgressView("Comprobando con iCloud…")
         }
         if let status {
-          Section { Text(status) }
+          Section { Text(verbatim: AppLanguage.text(status)) }
         }
       }
       .disabled(isWorking)

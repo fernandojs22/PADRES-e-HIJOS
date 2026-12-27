@@ -111,13 +111,13 @@
       do {
         let photos = try await readMemberPortraits(members, in: Set(knownZones))
         memberPhotos = photos
-        portraitStatus = "Fotos de miembros recibidas: \(photos.count)."
+        portraitStatus = AppLanguage.format("Fotos de miembros recibidas: %lld.", photos.count)
       } catch {
         memberPhotos = nil
         if let cloud = error as? CKError {
-          portraitStatus = "No se pudieron leer las fotos. Código iCloud \(cloud.code.rawValue)."
+          portraitStatus = AppLanguage.format("No se pudieron leer las fotos. Código iCloud %lld.", cloud.code.rawValue)
         } else {
-          portraitStatus = "No se pudieron leer las fotos: \(error.localizedDescription)"
+          portraitStatus = AppLanguage.format("No se pudieron leer las fotos: %@", error.localizedDescription)
         }
       }
       let bankPhotos = await sharedPhotos
@@ -197,11 +197,11 @@
       var errorDescription: String? {
         let detail: String
         if let cloud = underlying as? CKError {
-          detail = "Código iCloud \(cloud.code.rawValue)."
+          detail = AppLanguage.format("Código iCloud %lld.", cloud.code.rawValue)
         } else {
           detail = underlying.localizedDescription
         }
-        return "\(step). \(detail)"
+        return AppLanguage.text(step) + ". " + detail
       }
     }
 

@@ -57,12 +57,12 @@ struct PersonalHistoryView: View {
     .navigationBarTitleDisplayMode(.inline)
   }
 
-  private static let shortDate: DateFormatter = {
+  private static var shortDate: DateFormatter {
     let formatter = DateFormatter()
-    formatter.locale = Locale(identifier: "es")
+    formatter.locale = AppLanguage.currentLocale
     formatter.dateFormat = "dd-MMM-yy"
     return formatter
-  }()
+  }
 
   private func historyRow(
     _ title: String, amount: String, symbol: String, credit: Bool, date: Date? = nil

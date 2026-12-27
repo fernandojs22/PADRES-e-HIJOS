@@ -16,7 +16,7 @@
           if sync.checkingManually || sync.resetting {
             ProgressView("Comprobando con iCloud…")
           } else {
-            LabeledContent("Estado", value: sync.phase.title)
+            LabeledContent("Estado", value: AppLanguage.text(sync.phase.title))
           }
           if case .current(let date) = sync.phase {
             LabeledContent("Última comprobación") { Text(date, style: .time) }
@@ -27,7 +27,7 @@
                 Text(count, format: .number)
               }
             }
-            if let detail = sync.detail { Text(detail).foregroundStyle(.secondary) }
+            if let detail = sync.detail { Text(verbatim: AppLanguage.text(detail)).foregroundStyle(.secondary) }
             if let count = sync.memberGoalCount {
               LabeledContent(family.isOwner ? "Metas recibidas del miembro" : "Metas enviadas") {
                 Text(count, format: .number)
@@ -46,7 +46,8 @@
 
         #if DEBUG
           Section("Foto de perfil") {
-            Text(family.isOwner ? (catalogState.snapshot.portraitStatus ?? "Aún no se han comprobado las fotos.") : portraitStatus)
+            Text(verbatim: AppLanguage.text(
+              family.isOwner ? (catalogState.snapshot.portraitStatus ?? "Aún no se han comprobado las fotos.") : portraitStatus))
           }
         #endif
         if !catalogState.pending.isEmpty || catalogState.issue != nil {
@@ -54,7 +55,7 @@
             if !catalogState.pending.isEmpty {
               LabeledContent("Guardados en este iPhone", value: "\(catalogState.pending.count)")
             }
-            if let issue = catalogState.issue { Text(issue).foregroundStyle(.secondary) }
+            if let issue = catalogState.issue { Text(verbatim: AppLanguage.text(issue)).foregroundStyle(.secondary) }
             if catalogState.hasDiscardableChanges {
               Button("Descartar cambios rechazados", role: .destructive) {
                 discardingRejected = true

@@ -51,10 +51,9 @@ struct InvitationStatusView: View {
         if invitations.isEmpty { dismiss() }
       }
     } message: {
-      Text(
-        "Se quitará la invitación de ejemplo de \(selectedInvitation?.name ?? "esta persona"). "
-          + "No se modifica ninguna invitación real."
-      )
+      Text(verbatim: AppLanguage.format(
+        "Se quitará la invitación de ejemplo de %@. No se modifica ninguna invitación real.",
+        selectedInvitation?.name ?? AppLanguage.text("esta persona")))
     }
   }
 }
@@ -268,8 +267,8 @@ private struct InvitationStatusRow: View {
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 4) {
         Text(name).font(.headline)
-        Text(status).font(.subheadline.weight(.semibold)).foregroundStyle(color)
-        Text(detail).font(.footnote).foregroundStyle(.secondary)
+        Text(verbatim: AppLanguage.text(status)).font(.subheadline.weight(.semibold)).foregroundStyle(color)
+        Text(verbatim: AppLanguage.text(detail)).font(.footnote).foregroundStyle(.secondary)
       }
     }
     .padding(.vertical, 6)

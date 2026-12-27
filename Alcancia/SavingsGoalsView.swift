@@ -122,13 +122,13 @@ struct SavingsGoalsView: View {
 
   @ViewBuilder
   private func goalSection(_ title: String, goals: [SavingsGoal]) -> some View {
-    Text(title)
+    Text(verbatim: AppLanguage.text(title))
       .font(.title2.bold())
       .accessibilityAddTraits(.isHeader)
     if goals.isEmpty {
       let empty = title == "En camino"
         ? "Todavía no hay metas en camino." : "Todavía no hay metas completadas."
-      Text(empty)
+      Text(verbatim: AppLanguage.text(empty))
         .foregroundStyle(.secondary)
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)

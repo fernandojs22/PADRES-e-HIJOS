@@ -87,7 +87,8 @@ struct MovementWorkspace {
 
   static func amount(_ minorUnits: Int, currency: String? = nil) -> String {
     let prefix = currency == "USD" ? "US$ " : "$ "
-    let value = (Decimal(minorUnits) / 100).formatted(.number.precision(.fractionLength(0...2)))
+    let value = (Decimal(minorUnits) / 100).formatted(
+      .number.locale(AppLanguage.currentLocale).precision(.fractionLength(0...2)))
     return prefix + value
   }
 }

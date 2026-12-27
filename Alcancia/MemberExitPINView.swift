@@ -35,7 +35,7 @@
             }
           }
           if let status {
-            Text(status)
+            Text(verbatim: AppLanguage.text(status))
           }
         }
         .navigationTitle("Cerrar sesión")
@@ -81,8 +81,8 @@
         }
       } catch {
         pin = ""
-        status = "No pudimos comprobar el código con iCloud. "
-          + "Revisa tu conexión y vuelve a intentar."
+        status = AppLanguage.text("No pudimos comprobar el código con iCloud. ")
+          + AppLanguage.text("Revisa tu conexión y vuelve a intentar.")
       }
     }
   }

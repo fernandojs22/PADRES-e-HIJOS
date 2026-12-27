@@ -1,4 +1,5 @@
 #if DEBUG || FAMILY_ICLOUD
+  import PhotosUI
   import SwiftUI
 
   struct FamilyOnboardingProfile: Codable {
@@ -9,18 +10,19 @@
 
       func title(isOwner: Bool) -> String {
         switch self {
-        case .feminine: return isOwner ? "Mujer" : "Chica"
-        case .masculine: return isOwner ? "Hombre" : "Chico"
-        case .unspecified: return "Prefiero no decirlo"
+        case .feminine: return AppLanguage.text(isOwner ? "Mujer" : "Chica")
+        case .masculine: return AppLanguage.text(isOwner ? "Hombre" : "Chico")
+        case .unspecified: return AppLanguage.text("Prefiero no decirlo")
         }
       }
 
       func avatars(isOwner: Bool) -> [String] {
+        let prefix: String
         switch self {
-        case .feminine: return isOwner ? ["👩🏻", "👱🏼‍♀️", "👩🏽", "👩🏿"] : ["👧🏻", "👱🏼‍♀️", "👧🏽", "👧🏿"]
-        case .masculine: return isOwner ? ["👨🏻", "👱🏼‍♂️", "👨🏽", "👨🏿"] : ["👦🏻", "👱🏼‍♂️", "👦🏽", "👦🏿"]
-        case .unspecified: return isOwner ? ["🧑🏻", "🧑🏼", "🧑🏽", "🧑🏿"] : ["🧒🏻", "🧒🏼", "🧒🏽", "🧒🏿"]
+        case .feminine: prefix = isOwner ? "AnimalAdminMujer" : "AnimalMiembroChica"
+        case .masculine, .unspecified: prefix = isOwner ? "AnimalAdminHombre" : "AnimalMiembroChico"
         }
+        return (1...6).map { "\(prefix)\($0)" }
       }
     }
 
@@ -29,6 +31,7 @@
     var birthDate: Date?
     let avatar: String
     var pendingNickname: UUID? = nil
+    var avatarPhoto: Data? = nil
 
     static func photoKey(account: String, family: FamilySharingStore.Membership) -> String {
       let role = family.isOwner ? "administrator" : "member"
@@ -49,15 +52,23 @@
 
     @MainActor
     func saveAvatar(at key: String) throws {
-      let artwork = Text(avatar)
-        .font(.system(size: 100))
-        .frame(width: 152, height: 152)
-        .background(Color(red: 0.95, green: 0.91, blue: 0.99))
-      let renderer = ImageRenderer(content: artwork)
-      renderer.scale = 2
-      guard let data = renderer.uiImage?.jpegData(compressionQuality: 0.85) else {
-        throw CocoaError(.fileWriteUnknown)
+      let data: Data?
+      if let avatarPhoto {
+        data = avatarPhoto
+      } else if let image = UIImage(named: avatar) {
+        data = image.jpegData(compressionQuality: 0.85)
+      } else if avatar.hasPrefix("Animal") {
+        throw CocoaError(.fileReadNoSuchFile)
+      } else {
+        let artwork = Text(avatar)
+          .font(.system(size: 100))
+          .frame(width: 152, height: 152)
+          .background(Color(red: 0.95, green: 0.91, blue: 0.99))
+        let renderer = ImageRenderer(content: artwork)
+        renderer.scale = 2
+        data = renderer.uiImage?.jpegData(compressionQuality: 0.85)
       }
+      guard let data else { throw CocoaError(.fileWriteUnknown) }
       UserDefaults.standard.set(Date.now.timeIntervalSince1970, forKey: key + ".updatedAt")
       UserDefaults.standard.set(data, forKey: key)
     }
@@ -105,7 +116,7 @@
       Button("Aplicar cambios", systemImage: "checkmark.circle.fill", action: save)
         .buttonStyle(PrimaryActionButtonStyle())
         .listRowBackground(Color.clear)
-      if let error { Text(error).foregroundStyle(.secondary) }
+      if let error { Text(verbatim: AppLanguage.text(error)).foregroundStyle(.secondary) }
     }
 
     private func save() {
@@ -148,7 +159,7 @@
         } header: {
           Text("Tu perfil")
         } footer: {
-          Text("Tu apodo aparece en tu alcancía. La fecha de nacimiento es opcional y se guarda en este iPhone.")
+          Text("Tu apodo aparece en la alcancía. El año es opcional y se guarda en este iPhone.")
         }
         Button { showingAvatars = true } label: {
           Label("Continuar", systemImage: "arrow.right")
@@ -164,14 +175,14 @@
       .navigationTitle("Prepara tu perfil")
       .navigationBarTitleDisplayMode(.inline)
       .navigationDestination(isPresented: $showingAvatars) {
-        FamilyAvatarSelectionView(avatars: gender.avatars(isOwner: isOwner)) { avatar in
+        FamilyAvatarSelectionView(avatars: gender.avatars(isOwner: isOwner)) { avatar, photo in
           guard let validatedNickname = FamilyBank.validatedName(nickname) else {
             throw FamilyBank.Failure.invalidName
           }
           try await finish(
             FamilyBank.validatedName(familyName),
             .init(nickname: validatedNickname, gender: gender,
-                  birthDate: birthDate, avatar: avatar))
+                  birthDate: birthDate, avatar: avatar, avatarPhoto: photo))
         }
       }
     }
@@ -180,26 +191,38 @@
   private struct OptionalBirthDateField: View {
     @Binding var date: Date?
     @State private var showingPicker = false
-    @State private var selected = Calendar.current.startOfDay(for: .now)
+    @State private var selectedYear = Calendar.current.component(.year, from: .now)
+
+    private var calendar: Calendar {
+      var calendar = Calendar(identifier: .gregorian)
+      calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+      return calendar
+    }
 
     var body: some View {
-      LabeledContent("Fecha de nacimiento") {
-        Button(date.map { $0.formatted(date: .abbreviated, time: .omitted) } ?? "Opcional") {
-          selected = date ?? Calendar.current.startOfDay(for: .now)
+      LabeledContent("Año de nacimiento") {
+        Button(date.map { String(calendar.component(.year, from: $0)) } ?? "Opcional") {
+          selectedYear = date.map { calendar.component(.year, from: $0) }
+            ?? Calendar.current.component(.year, from: .now)
           showingPicker.toggle()
         }
       }
       if showingPicker {
-        DatePicker("Fecha de nacimiento", selection: $selected, in: ...Date.now,
-                   displayedComponents: .date)
-          .datePickerStyle(.wheel)
-          .labelsHidden()
+        Picker("Año de nacimiento", selection: $selectedYear) {
+          ForEach(
+            (1900...Calendar.current.component(.year, from: .now)).reversed(), id: \.self
+          ) { year in
+            Text(String(year)).tag(year)
+          }
+        }
+        .pickerStyle(.wheel)
+        .labelsHidden()
         Button("Listo") {
-          date = selected
+          date = calendar.date(from: DateComponents(year: selectedYear, month: 1, day: 1, hour: 12))
           showingPicker = false
         }
         if date != nil {
-          Button("Quitar fecha", role: .destructive) {
+          Button("Quitar año", role: .destructive) {
             date = nil
             showingPicker = false
           }
@@ -210,9 +233,12 @@
 
   private struct FamilyAvatarSelectionView: View {
     let avatars: [String]
-    let finish: (String) async throws -> Void
+    let finish: (String, Data?) async throws -> Void
     @State private var selected: String?
+    @State private var selectedPhoto: Data?
+    @State private var photoItem: PhotosPickerItem?
     @State private var saving = false
+    @State private var loadingPhoto = false
     @State private var error: String?
 
     var body: some View {
@@ -221,10 +247,13 @@
           LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 16) {
             ForEach(Array(avatars.enumerated()), id: \.offset) { index, avatar in
               Button {
+                photoItem = nil
                 selected = avatar
+                selectedPhoto = nil
               } label: {
                 VStack(spacing: 4) {
-                  Text(avatar).font(.system(size: 44)).accessibilityHidden(true)
+                  Image(avatar).resizable().scaledToFit()
+                    .frame(width: 80, height: 80).clipShape(Circle()).accessibilityHidden(true)
                   Text("Avatar \(index + 1)").font(.subheadline)
                 }
                 .frame(maxWidth: .infinity, minHeight: 84)
@@ -236,14 +265,22 @@
             }
           }
           .padding(.vertical, 8)
+          PhotosPicker(selection: $photoItem, matching: .images) {
+            Label("Elegir una foto de la fototeca", systemImage: "photo")
+          }
+          if let selectedPhoto, let image = UIImage(data: selectedPhoto) {
+            Image(uiImage: image).resizable().scaledToFill()
+              .frame(width: 80, height: 80).clipShape(Circle())
+            Text("Foto seleccionada")
+          }
         }
         Button {
-          guard let selected, !saving else { return }
+          guard !saving, selected != nil || selectedPhoto != nil else { return }
           saving = true
           Task {
             defer { saving = false }
             do {
-              try await finish(selected)
+              try await finish(selected ?? "", selectedPhoto)
             } catch {
               self.error = error.localizedDescription
             }
@@ -253,7 +290,21 @@
         }
         .buttonStyle(PrimaryActionButtonStyle())
         .listRowBackground(Color.clear)
-        .disabled(selected == nil || saving)
+        .disabled((selected == nil && selectedPhoto == nil) || saving || loadingPhoto)
+      }
+      .task(id: photoItem) {
+        guard let photoItem else { return }
+        loadingPhoto = true
+        defer { loadingPhoto = false }
+        do {
+          guard let data = try await photoItem.loadTransferable(type: Data.self),
+            let thumbnail = ProfileImageThumbnail.make(from: data)
+          else { error = "Puedes elegir otra imagen."; return }
+          try Task.checkCancellation()
+          selectedPhoto = thumbnail
+          selected = nil
+        } catch is CancellationError {
+        } catch { self.error = error.localizedDescription }
       }
       .scrollContentBackground(.hidden)
       .background(Palette.background.ignoresSafeArea())

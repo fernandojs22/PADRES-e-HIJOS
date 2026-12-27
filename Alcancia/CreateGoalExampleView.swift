@@ -57,9 +57,24 @@ struct CreateGoalExampleView: View {
 
   private var destinationID: String? {
     if allowsBankSelection, let workspace {
-      return workspace.availableBanks().first { $0.id == selectedBankID }?.id
+      let ids = workspace.availableBanks().map(\.id)
+      if let selectedBankID { return ids.contains(selectedBankID) ? selectedBankID : nil }
+      return ids.count == 1 ? ids[0] : nil
     }
     return editing?.bankID ?? bankID ?? piggyBankName ?? workspace?.personalBankID
+  }
+
+  private var bankPicker: some View {
+    Section("Alcancía") {
+      Picker("Alcancía", selection: Binding(
+        get: { destinationID }, set: { selectedBankID = $0 }
+      )) {
+        Text("Elige una alcancía").tag(nil as String?)
+        ForEach(workspace?.availableBanks() ?? []) { bank in
+          Text(bank.name).tag(bank.id as String?)
+        }
+      }
+    }
   }
 
   private var suggestedDate: Date? {
@@ -92,15 +107,8 @@ struct CreateGoalExampleView: View {
             .accessibilityHidden(true)
         }
       }
-      if allowsBankSelection, let workspace {
-        Section("Alcancía") {
-          Picker("Alcancía", selection: $selectedBankID) {
-            Text("Elige una alcancía").tag(nil as String?)
-            ForEach(workspace.availableBanks()) { bank in
-              Text(bank.name).tag(bank.id)
-            }
-          }
-        }
+      if allowsBankSelection, workspace != nil {
+        bankPicker
       } else if let bankName = editing?.bankName ?? piggyBankName {
         Section("Alcancía") { LabeledContent("Alcancía", value: bankName) }
       }
@@ -142,7 +150,7 @@ struct CreateGoalExampleView: View {
           Task { await submit() }
         } label: {
           let title = saving ? "Guardando…" : (editing == nil ? "Guardar meta" : "Guardar cambios")
-          Label(title, systemImage: "checkmark.circle.fill")
+          Label(LocalizedStringKey(title), systemImage: "checkmark.circle.fill")
             .font(.headline)
             .frame(maxWidth: .infinity)
         }

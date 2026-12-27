@@ -51,8 +51,10 @@ real, que debe comprobarse para cada operación.
 El administrador retira a un miembro desde **Mi perfil > Administrar
 familia > Miembros y alcancías**, dentro de su ficha. Conservar la
 confirmación, la validación de acceso y la protección de cambios pendientes.
-La fecha de nacimiento sigue siendo opcional y se selecciona en la misma
-pantalla con una rueda; puede quitarse antes de aplicar los cambios.
+El año de nacimiento es opcional y se selecciona en la misma pantalla con una
+rueda. Se conserva el tipo fecha para compatibilidad; al elegir un año se
+guarda el 1 de enero de ese año. Un perfil antiguo conserva su fecha hasta
+que el usuario cambie el año; puede quitarlo desde el perfil.
 
 Solo el administrador activa **Cotitular** para un miembro confirmado en
 **Mi perfil > Administrar familia > Miembros y alcancías**. Puede poner
@@ -78,9 +80,10 @@ Si la aprobación se guarda primero, la operación puede publicarse después
 una sola vez, con la generación y el saldo aún válidos.
 
 Antes de entrar por primera vez con una familia nueva o una invitación
-aceptada, pedir el apodo y ofrecer género, fecha de nacimiento opcional
-y cuatro avatares. Pedir el nombre de la familia solo al administrador.
-Guardar género y fecha únicamente en el iPhone. Usar el apodo para
+aceptada, pedir el apodo y ofrecer género, año de nacimiento opcional, seis
+avatares de animales por categoría o una foto de la fototeca. Pedir el nombre
+de la familia solo al administrador. Guardar género y año únicamente en el
+iPhone. En el perfil, permitir elegir otra foto o un avatar de animales. Usar el apodo para
 la alcancía personal. El apodo y la miniatura del miembro siguen el
 buzón autorizado y se sincronizan cuando el catálogo esté disponible.
 
@@ -111,7 +114,7 @@ Los importes se representan en unidades menores (`Int`, por ejemplo centavos),
 nunca como `Double`.
 
 En el registro inicial, usar el apodo y avatar elegidos por el administrador
-para su saludo y perfil. Ofrecer la fecha de nacimiento como opcional sin un
+para su saludo y perfil. Ofrecer el año de nacimiento como opcional sin un
 interruptor previo y género mediante dos opciones; conservar la lectura de
 perfiles antiguos sin selección. En Inicio del administrador, mantener su
 alcancía aunque tenga saldo cero, mostrar las demás con saldo y ofrecer una
@@ -1600,6 +1603,31 @@ El desarrollo y el orden final están sujetos a decisión. Alexa, el panel web y
 la adaptación iPad se planifican por separado; Firebase no los implementa por sí
 solo. Antes de tocar código, revisar `security/AGENTS.md` y ejecutar las pruebas
 completas tras cambios grandes.
+
+## Internacionalización pendiente
+
+El creador solicitó español dominicano e inglés de Estados Unidos, con el
+idioma inicial del iPhone y un selector persistente en ambos perfiles. El
+selector y un catálogo bilingüe están implementados. Se revisaron las 27
+expresiones identificadas y se añadieron traducciones para estados, errores y
+confirmaciones. La auditoría automática no sustituye la validación visual de
+todos los recorridos en ambos roles y los avisos reales en iPhone; completar esa
+validación antes de distribuir la funcionalidad. Los mensajes de error que
+entrega iOS o iCloud pueden mantener el idioma del sistema. Validar pluralización,
+fechas y moneda en ambos idiomas. Conservar los nombres y conceptos escritos por
+la familia sin traducirlos como etiquetas. El nombre bajo el icono sigue siendo
+«Mis sueños».
+
+`localization/en-US-draft.json` conserva las traducciones, y
+`tooling/audit_localization.py` revisa parámetros y posibles literales sin
+extraer. Sus resultados requieren revisión manual y no abarcan todos los
+mensajes dinámicos. El catálogo activo es `Alcancia/Localizable.xcstrings`.
+
+En Inicio, los formularios del administrador requieren elegir alcancía si hay
+más de una disponible. Con una sola, se selecciona automáticamente; aplicar
+la misma regla al crear metas. Las vistas abiertas desde una alcancía mantienen
+su destino explícito. No permitir guardar un movimiento con una selección
+inexistente o retirada.
 
 ## Interfaz y activos
 

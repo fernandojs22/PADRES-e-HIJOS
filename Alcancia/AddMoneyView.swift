@@ -34,6 +34,7 @@ struct AddMoneyView: View {
   private let destinations: [MovementBankDestination]
   private let bankName: String?
   private let bankID: String?
+  private let bank: MovementWorkspace.BankOption?
   private let weeklyAllowance: FamilyBank.WeeklyAllowance?
   private let submit: ((UUID, String, String, Date) async throws -> Void)?
   @State private var saving = false
@@ -50,11 +51,13 @@ struct AddMoneyView: View {
 
   init(
     initialPiggyBank: String = "Xavier", bankName: String? = nil, bankID: String? = nil,
+    bank: MovementWorkspace.BankOption? = nil,
     destinations: [MovementBankDestination] = [], weeklyAllowance: FamilyBank.WeeklyAllowance? = nil,
     submit: ((UUID, String, String, Date) async throws -> Void)? = nil
   ) {
     self.bankName = bankName
     self.bankID = bankID
+    self.bank = bank
     self.weeklyAllowance = weeklyAllowance
     self.destinations = destinations
     self.submit = submit
@@ -71,96 +74,49 @@ struct AddMoneyView: View {
     return String(allowance.amount / 100)
   }
 
+  private var selection: MovementFormSelection {
+    MovementFormSelection(
+      destinations: destinations, selectedID: selectedMember, bank: bank, workspace: workspace)
+  }
+
+  private var canSubmit: Bool {
+    !saving && !showingDetails
+      && MovementDestinationSelection.isValid(selectedMember, ids: destinations.map(\.id))
+      && amount.contains { $0 != "0" } && DepositConcepts.isValid(concept)
+  }
+
   var body: some View {
-    Form {
-      Section {
-        Label {
-          VStack(alignment: .leading, spacing: 4) {
-            Text("¡Cada aporte cuenta!").font(.headline)
-            Text(isDemo
-              ? "Elige una alcancía y agrega un depósito de ejemplo."
-              : "Elige una alcancía y guarda un depósito ficticio en este dispositivo.")
-              .font(.subheadline)
-              .foregroundStyle(.secondary)
-          }
-        } icon: {
-          Image(systemName: "banknote.fill")
-            .font(.title2)
-            .foregroundStyle(.blue)
-            .padding(12)
-            .background(.blue.opacity(0.12), in: Circle())
-            .accessibilityHidden(true)
-        }
+    MovementFormScreen(
+      title: "Poner dinero", subtitle: "¡Cada aporte cuenta! Es dinero ficticio.",
+      selection: selection, amount: amount, expense: false
+    ) {
+      MovementBankField(
+        label: "¿En qué alcancía?", destinations: destinations, bank: bank, bankName: bankName,
+        selection: $selectedMember)
+      VStack(alignment: .leading, spacing: 10) {
+        DreamFieldLabel(title: "Importe")
+        DreamAmountField(
+          digits: $amount, currency: selection.currency, quickAmounts: [50, 100, 150, 200]
+        ) { amountWasEdited = true }
       }
-
-      Section("Datos del depósito") {
-        if !destinations.isEmpty {
-          Picker("Alcancía", selection: $selectedMember) {
-            if destinations.count > 1 { Text("Elige una alcancía").tag("") }
-            ForEach(destinations) { destination in
-              Text(destination.name).tag(destination.id)
-            }
-          }
-          .pickerStyle(.menu)
-        } else if let bankName {
-          LabeledContent("Alcancía", value: bankName)
-        } else {
-          Picker("Alcancía", selection: $selectedMember) {
-            if workspace == nil {
-              Text("Xavier").tag("Xavier")
-              Text("Josefina").tag("Josefina")
-              Label("Vacaciones", systemImage: "person.2.fill").tag("Vacaciones")
-            } else {
-              Text("Alcancía del miembro").tag("Xavier")
-            }
-          }
-          .accessibilityValue(
-            selectedMember == "Vacaciones" ? "Vacaciones, compartida" : selectedMember)
-        }
-        TextField("Monto", text: Binding(
-          get: { amount },
-          set: {
-            amountWasEdited = true
-            amount = String($0.filter { ("0"..."9").contains($0) })
-          }))
-          .font(.title2.weight(.semibold))
-          .padding(.vertical, 6)
-          .keyboardType(.numberPad)
-          .accessibilityHint("Escribe el importe en unidades enteras.")
+      VStack(alignment: .leading, spacing: 10) {
+        DreamFieldLabel(title: "Concepto")
         DepositConceptPicker(selection: $concept)
-        DatePicker("Fecha", selection: $date, displayedComponents: .date)
       }
-
-      Section {
-        Button {
-          Task { await complete() }
-        } label: {
-          Label(saving ? "Guardando…" : "Completar depósito", systemImage: "checkmark.circle.fill")
-            .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(PrimaryActionButtonStyle())
-        .listRowBackground(Color.clear)
-        .disabled(
-          saving || showingDetails
-            || !MovementDestinationSelection.isValid(selectedMember, ids: destinations.map(\.id))
-            || !amount.contains { $0 != "0" })
-        if let saveError {
-          Label(saveError, systemImage: "exclamationmark.circle")
-        } else if isDemo {
-          Text("Demostración: no se guardará ningún movimiento.")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-        }
+      DreamDateField(date: $date) { Text("Fecha") }
+    } submit: {
+      Button { Task { await complete() } } label: {
+        DreamButtonLabel(
+          saving ? "Guardando…" : "Completar depósito", systemImage: "checkmark.circle.fill",
+          tone: .blue, height: 62, size: 19)
       }
+      .buttonStyle(DreamPressStyle())
+      .disabled(!canSubmit)
+      MovementFormStatus(error: saveError, isDemo: isDemo)
     }
     .onChange(of: suggestedAmount, initial: true) { _, suggestion in
       if !amountWasEdited { amount = suggestion }
     }
-    .scrollContentBackground(.hidden)
-    .background(Color(red: 0.99, green: 0.97, blue: 0.95))
-    .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
-    .navigationTitle("Poner dinero")
-    .navigationBarTitleDisplayMode(.inline)
     .alert(isDemo ? "Detalle del depósito" : "Depósito guardado", isPresented: $showingDetails) {
       Button("Entendido") { dismiss() }
     } message: {
@@ -177,18 +133,17 @@ struct AddMoneyView: View {
   }
 
   private func complete() async {
-    guard !saving, !showingDetails,
-      MovementDestinationSelection.isValid(selectedMember, ids: destinations.map(\.id))
-    else { return }
+    guard canSubmit else { return }
+    let name = concept.trimmingCharacters(in: .whitespacesAndNewlines)
     saving = true
     defer { saving = false }
     do {
       if let destination = destinations.first(where: { $0.id == selectedMember }) {
-        try await destination.save(requestID, amount, concept, date)
+        try await destination.save(requestID, amount, name, date)
       } else if let submit {
-        try await submit(requestID, amount, concept, date)
+        try await submit(requestID, amount, name, date)
       } else {
-        try workspace?.save(requestID, selectedMember, .deposit, amount, concept, date)
+        try workspace?.save(requestID, selectedMember, .deposit, amount, name, date)
       }
       saveError = nil
       if isDemo {

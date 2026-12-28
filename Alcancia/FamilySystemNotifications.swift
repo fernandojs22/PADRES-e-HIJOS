@@ -213,51 +213,35 @@
     @State private var message: String?
 
     var body: some View {
-      Form {
+      DreamPage(
+        title: Text("Notificaciones"), subtitle: Text("Elige qué avisos recibir"),
+        banner: DreamBanner(
+          title: Text("Avisos de la familia"),
+          detail: Text("Para no olvidar la mesada ni las metas."), art: .picture("🔔"),
+          tabletOnly: true)
+      ) {
+        if family.isOwner, let preferences = store.notificationPreferences(for: family) {
+          group("Administrador", [.memberJoined, .memberExpense], preferences: preferences)
+        }
+        permissionCard
+      } secondary: {
         if family.isOwner {
           if let preferences = store.notificationPreferences(for: family) {
-            Section("Administrador") {
-              setting(.memberJoined, preferences: preferences)
-              setting(.memberExpense, preferences: preferences)
-            }
-            Section {
-              setting(.depositReceived, preferences: preferences)
-              setting(.allowanceReminder, preferences: preferences)
-              setting(.goalReached, preferences: preferences)
-              setting(.goalCompleted, preferences: preferences)
-            } header: {
-              Text("Miembro")
-            } footer: {
-              Text("Se aplica a los miembros de esta familia al sincronizar.")
-            }
+            group(
+              "Miembro", [.depositReceived, .allowanceReminder, .goalReached, .goalCompleted],
+              preferences: preferences)
+            DreamCaption("Se aplica a los miembros de esta familia al sincronizar.")
           }
-          if working { ProgressView("Comprobando iCloud…") }
-          if let message { Text(verbatim: AppLanguage.text(message)).foregroundStyle(.secondary) }
-          Section {
-            if !alertsEnabled {
-              Button("Activar notificaciones", systemImage: "bell") {
-                Task {
-                  _ = try? await FamilySystemNotifications.shared.requestPermission()
-                  await checkPermission()
-                }
-              }
-            }
-            systemSettingsButton
-          } header: {
-            Text("Permiso en este iPhone")
-          } footer: {
-            Text(alertsEnabled ? "Los avisos están permitidos en este iPhone."
-              : "Habilita los avisos en iOS para recibir los que estén activos.")
+          if working {
+            DreamStatusCard(title: Text("Comprobando iCloud…"), working: true)
           }
-        } else {
-          systemSettingsButton
+          if let message {
+            DreamStatusCard(
+              title: Text(verbatim: AppLanguage.text(message)), systemImage: "info", color: .sun)
+          }
         }
       }
-      .scrollContentBackground(.hidden)
-      .background(Palette.background.ignoresSafeArea())
-      .tint(Palette.ink)
       .navigationTitle("Configurar notificaciones")
-      .navigationBarTitleDisplayMode(.inline)
       .task {
         if family.isOwner { await load() }
       }
@@ -266,19 +250,73 @@
       }
     }
 
-    private var systemSettingsButton: some View {
-      Button("Abrir Configuración de iOS", systemImage: "gear") {
-        if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+    private var permissionCard: some View {
+      VStack(spacing: 10) {
+        if family.isOwner {
+          DreamRow(
+            title: Text(isPadDevice ? "Permiso en este iPad" : "Permiso en este iPhone"),
+            detail: alertsEnabled
+              ? Text(isPadDevice ? "Los avisos están permitidos en este iPad." : "Los avisos están permitidos en este iPhone.")
+              : Text("Habilita los avisos en iOS para recibir los que estén activos.")
+          ) { DreamTile(systemImage: "bell.fill", color: .coral) }
+          if !alertsEnabled {
+            Button {
+              Task {
+                _ = try? await FamilySystemNotifications.shared.requestPermission()
+                await checkPermission()
+              }
+            } label: {
+              DreamButtonLabel("Activar notificaciones", systemImage: "bell.fill", tone: .blue)
+            }
+            .buttonStyle(DreamPressStyle())
+          }
+        }
+        Button {
+          if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+        } label: {
+          DreamButtonLabel("Abrir Configuración de iOS", systemImage: "gearshape.fill", tone: .soft)
+        }
+        .buttonStyle(DreamPressStyle())
       }
+      .dreamCard(padding: 12)
+    }
+
+    private func group(
+      _ title: LocalizedStringKey, _ events: [FamilySystemNotifications.Event],
+      preferences: FamilyNotificationPreferences
+    ) -> some View {
+      VStack(alignment: .leading, spacing: 2) {
+        DreamFieldLabel(title: title)
+        ForEach(events, id: \.self) { event in
+          setting(event, preferences: preferences)
+          if event != events.last { DreamDivider() }
+        }
+      }
+      .dreamCard(padding: 14)
     }
 
     private func setting(
       _ event: FamilySystemNotifications.Event, preferences: FamilyNotificationPreferences
     ) -> some View {
-      Toggle(event.title, isOn: Binding(
+      let tile = Self.tile(for: event)
+      return DreamToggleRow(title: Text(verbatim: event.title), isOn: Binding(
         get: { preferences.allows(event) },
-        set: { enabled in Task { await update(enabled, for: event) } }))
-        .disabled(working || !family.isOwner)
+        set: { enabled in Task { await update(enabled, for: event) } })
+      ) { DreamTile(systemImage: tile.0, color: tile.1) }
+      .disabled(working || !family.isOwner)
+    }
+
+    private static func tile(
+      for event: FamilySystemNotifications.Event
+    ) -> (String, DreamTileColor) {
+      switch event {
+      case .memberJoined: ("person.badge.plus", .lilac)
+      case .memberExpense: ("pencil", .coral)
+      case .depositReceived: ("plus.circle.fill", .blue)
+      case .allowanceReminder: ("calendar", .sun)
+      case .goalReached: ("target", .teal)
+      case .goalCompleted: ("star.fill", .green)
+      }
     }
 
     private func load() async {

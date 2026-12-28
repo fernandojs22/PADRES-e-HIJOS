@@ -21,26 +21,25 @@ struct InvitationStatusView: View {
 
   var body: some View {
     InvitationList(isExample: true) {
-      Section {
+      VStack(alignment: .leading, spacing: 4) {
+        DreamFieldLabel(title: "Estados de ejemplo")
         ForEach(invitations) { invitation in
           InvitationStatusRow(
             name: invitation.name, status: invitation.status, detail: invitation.detail,
             symbol: invitation.symbol, color: invitation.color
           )
-          .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button(role: .destructive) {
-              selectedInvitation = invitation
-              showingDeleteConfirmation = true
-            } label: {
-              Label("Eliminar", systemImage: "trash")
-            }
+          Button("Eliminar", systemImage: "trash", role: .destructive) {
+            selectedInvitation = invitation
+            showingDeleteConfirmation = true
           }
+          .dreamFont(14.5, .bold)
+          .foregroundStyle(Palette.red)
+          .frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing)
         }
-      } header: {
-        Text("Estados de ejemplo")
-      } footer: {
-        Text("Son ejemplos: no representan invitaciones enviadas ni personas vinculadas.")
       }
+      .dreamCard(padding: 14)
+    } secondary: {
+      DreamCaption("Son ejemplos: no representan invitaciones enviadas ni personas vinculadas.")
     }
     .alert("¿Eliminar invitación?", isPresented: $showingDeleteConfirmation) {
       Button("Cancelar", role: .cancel) { selectedInvitation = nil }
@@ -59,51 +58,34 @@ struct InvitationStatusView: View {
 }
 
 struct InvitationStatusLink<Destination: View>: View {
+  var tone = DreamButtonTone.lilac
   @ViewBuilder let destination: () -> Destination
 
   var body: some View {
     NavigationLink(destination: destination) {
-      Label("Ver invitaciones", systemImage: "envelope.badge")
-        .font(.headline)
-        .frame(maxWidth: .infinity)
-        .padding(18)
-        .background(Color.blue.opacity(0.10), in: RoundedRectangle(cornerRadius: 18))
+      DreamButtonLabel("Ver invitaciones", systemImage: "envelope.fill", tone: tone)
     }
+    .buttonStyle(DreamPressStyle())
   }
 }
 
-private struct InvitationList<Content: View>: View {
+private struct InvitationList<Primary: View, Secondary: View>: View {
   let isExample: Bool
-  @ViewBuilder let content: () -> Content
+  var leading = DreamLeading.back
+  @ViewBuilder let primary: () -> Primary
+  @ViewBuilder let secondary: () -> Secondary
 
   var body: some View {
-    Form {
-      Section {
-        Label {
-          VStack(alignment: .leading, spacing: 4) {
-            Text(isExample ? "Invitaciones de ejemplo" : "Invitaciones de la familia").font(.headline)
-            Text(isExample ? "Así podrás consultar el estado de cada invitación."
-              : "Consulta el estado de cada invitación.")
-              .font(.subheadline)
-              .foregroundStyle(.secondary)
-          }
-        } icon: {
-          Image(systemName: "envelope.open.fill")
-            .font(.title2)
-            .foregroundStyle(.blue)
-            .padding(12)
-            .background(.blue.opacity(0.12), in: Circle())
-            .accessibilityHidden(true)
-        }
-      }
-
-      content()
-    }
-    .scrollContentBackground(.hidden)
-    .background(Color(red: 0.99, green: 0.97, blue: 0.95))
-    .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
+    DreamPage(
+      title: Text("Invitaciones"),
+      subtitle: Text(isExample ? "Así podrás consultar el estado de cada invitación."
+        : "Consulta el estado de cada invitación."),
+      leading: leading,
+      banner: DreamBanner(
+        title: Text("¡Ahorremos en familia!"),
+        detail: Text("Invita a alguien a tener su propia alcancía."), art: .picture("💌")),
+      primary: primary, secondary: secondary)
     .navigationTitle("Invitaciones")
-    .navigationBarTitleDisplayMode(.inline)
   }
 }
 
@@ -126,46 +108,47 @@ private struct InvitationList<Content: View>: View {
 
     var body: some View {
       InvitationList(isExample: false) {
-        Section("Estado de las invitaciones") {
+        VStack(alignment: .leading, spacing: 4) {
+          DreamFieldLabel(title: "Estado de las invitaciones")
           if canView {
             switch summary ?? store.cachedInvitations(in: family) {
             case .participants(let participants):
               let pendingCount = participants.filter { $0.status == .pending }.count
               ForEach(participants) { participant in
                 row(for: participant)
-                  .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                    if participant.status == .pending, !store.isBusy, !refreshing,
-                      participant.recipient != nil || pendingCount == 1 || participant.isOneTimeLink
-                    {
-                      Button("Eliminar", systemImage: "trash", role: .destructive) {
-                        toCancel = participant
-                      }
-                    }
+                if participant.status == .pending, !store.isBusy, !refreshing,
+                  participant.recipient != nil || pendingCount == 1 || participant.isOneTimeLink
+                {
+                  Button("Cancelar invitación", systemImage: "trash", role: .destructive) {
+                    toCancel = participant
                   }
+                  .dreamFont(14.5, .bold)
+                  .foregroundStyle(Palette.red)
+                  .frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing)
+                }
               }
             case .empty:
-              Text("Todavía no hay invitaciones.")
+              Text("Todavía no hay invitaciones.").dreamFont(15.5)
             case .unavailable:
               Text("No pudimos consultar las invitaciones. Desliza hacia abajo para reintentar.")
-                .foregroundStyle(.secondary)
+                .dreamFont(15.5).foregroundStyle(Palette.muted)
             case nil:
-              ProgressView("Consultando iCloud…")
+              ProgressView("Consultando iCloud…").frame(maxWidth: .infinity, minHeight: 48)
             }
           } else {
             Text("El acceso a la familia está pendiente de confirmación.")
-              .foregroundStyle(.secondary)
+              .dreamFont(15.5).foregroundStyle(Palette.muted)
           }
-          if let result { Text(result).font(.footnote).foregroundStyle(.secondary) }
+          if let result { DreamCaption(verbatim: result) }
         }
+        .dreamCard(padding: 14)
+      } secondary: {
         if canView {
-          Section {
-            Button { showingInvitationForm = true } label: {
-              Label("Invitar a una persona", systemImage: "person.badge.plus")
-            }
-            .buttonStyle(PrimaryActionButtonStyle())
-            .listRowBackground(Color.clear)
-            .disabled(store.isBusy)
+          Button { showingInvitationForm = true } label: {
+            DreamButtonLabel("Invitar a una persona", systemImage: "person.badge.plus")
           }
+          .buttonStyle(DreamPressStyle())
+          .disabled(store.isBusy)
         }
       }
       .task(id: canView) {
@@ -258,21 +241,27 @@ private struct InvitationStatusRow: View {
   let symbol: String
   let color: Color
 
-  var body: some View {
-    HStack(alignment: .top, spacing: 12) {
-      Image(systemName: symbol)
-        .foregroundStyle(color)
-        .font(.title3)
-        .frame(width: 32, height: 32)
-        .accessibilityHidden(true)
-      VStack(alignment: .leading, spacing: 4) {
-        Text(name).font(.headline)
-        Text(verbatim: AppLanguage.text(status)).font(.subheadline.weight(.semibold)).foregroundStyle(color)
-        Text(verbatim: AppLanguage.text(detail)).font(.footnote).foregroundStyle(.secondary)
-      }
+  private var tile: DreamTileColor {
+    switch status {
+    case "Pendiente": .sun
+    case "Aceptada": .green
+    default: .lilac
     }
-    .padding(.vertical, 6)
-    .accessibilityElement(children: .combine)
+  }
+
+  var body: some View {
+    DreamRow(
+      // Un correo largo se parte antes de la arroba.
+      title: Text(verbatim: name.replacingOccurrences(of: "@", with: "\u{200B}@")), detail: Text(verbatim: AppLanguage.text(detail))
+    ) {
+      DreamTile(systemImage: symbol.replacingOccurrences(of: ".circle.fill", with: ""), color: tile)
+    } trailing: {
+      Text(verbatim: AppLanguage.text(status)).dreamFont(13, .bold, relativeTo: .caption)
+        .foregroundStyle(Palette.ink)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(status == "Pendiente" ? Palette.sun : (status == "Aceptada" ? Palette.mint : Palette.lilac), in: Capsule())
+    }
   }
 }
 

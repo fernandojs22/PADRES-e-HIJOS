@@ -501,17 +501,53 @@
 
   }
 
-  struct FamilyBankCatalogView: View {
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    private var isWideTablet: Bool {
-      UIDevice.current.userInterfaceIdiom == .pad && horizontalSizeClass == .regular
-        && !dynamicTypeSize.isAccessibilitySize
+  extension FamilyBankCatalogState {
+    /// Imagen de una alcancía. Solo usa las fotos que ya recibió este perfil.
+    func avatar(for bank: FamilyBank, isOwner: Bool) -> BankAvatar {
+      if bank.personalOwner == nil {
+        return .shared(symbol: bank.symbol, photo: confirmedSnapshot.sharedPhotos?[bank.id])
+      }
+      guard isOwner else { return .profile(defaultAsset: "Xavier") }
+      if bank.id == confirmedSnapshot.ownerBankID { return .profile(defaultAsset: "Avatar") }
+      return confirmedSnapshot.memberPhotos?[bank.id].map(BankAvatar.photo) ?? .unknown
     }
+
+    func tint(for bank: FamilyBank) -> BankTint {
+      if bank.personalOwner == nil { return .sun }
+      if bank.id == confirmedSnapshot.ownerBankID { return .sky }
+      let members = confirmedSnapshot.banks
+        .filter { $0.personalOwner != nil && $0.id != confirmedSnapshot.ownerBankID }
+        .map(\.id).sorted()
+      return .member(at: members.firstIndex(of: bank.id) ?? 0)
+    }
+
+    func presentation(of bank: FamilyBank, isOwner: Bool) -> BankPresentation {
+      BankPresentation(
+        id: bank.id, name: bank.displayName,
+        balance: MovementWorkspace.amount(bank.balance, currency: bank.currency),
+        shared: bank.personalOwner == nil, avatar: avatar(for: bank, isOwner: isOwner),
+        tint: tint(for: bank), goal: bank.savingsGoals.first { !$0.completed })
+    }
+  }
+
+  extension FamilyBank {
+    var savingsGoals: [SavingsGoal] {
+      (goals ?? []).map { goal in
+        SavingsGoal(
+          id: goal.id, bankName: displayName, name: goal.name, available: balance,
+          target: goal.target, targetDate: goal.targetDate, completed: goal.completed,
+          catalogBankID: id, catalogShared: personalOwner == nil, currency: currency,
+          symbol: goal.symbol)
+      }
+    }
+  }
+
+  struct FamilyBankCatalogView: View {
+    @Environment(\.dreamLayout) private var layout
+
     private enum BankFilter: String, CaseIterable {
       case all = "Todas"
-      case members = "De miembros"
+      case members = "Miembros"
       case shared = "Compartidas"
 
       func includes(_ bank: FamilyBank) -> Bool {
@@ -519,6 +555,20 @@
         case .all: return true
         case .members: return bank.personalOwner != nil
         case .shared: return bank.personalOwner == nil
+        }
+      }
+    }
+
+    private enum Cell: Identifiable {
+      case bank(FamilyBank)
+      case add
+      case invitations
+
+      var id: String {
+        switch self {
+        case .bank(let bank): bank.id
+        case .add: "cell.add"
+        case .invitations: "cell.invitations"
         }
       }
     }
@@ -534,75 +584,56 @@
     @State private var inviting = false
 
     var body: some View {
-      ScrollView {
-        VStack(alignment: .leading, spacing: 20) {
-          Text("Tus alcancías").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-          Text("Aquí puedes ver las alcancías de tu familia y cuánto tienen disponible.")
-            .font(.subheadline).foregroundStyle(.secondary)
-          if isActive() {
-            let banks = state.administratorBanks
-            let ownerID = state.snapshot.ownerBankID
-            if let personal = banks.first(where: { $0.id == ownerID }) {
-              bankLink(personal)
-            }
-            HStack {
-              Text("Tipo de alcancía").font(.headline)
-              Spacer()
-              Picker("Tipo de alcancía", selection: $filter) {
-                ForEach(BankFilter.allCases, id: \.self) { option in
-                  Text(option.rawValue).tag(option)
-                }
-              }
-              .labelsHidden()
-            }
-            .padding(16)
-            .background(.white, in: RoundedRectangle(cornerRadius: 18))
-            if filter != .shared, let legacyDestination {
-              NavigationLink("Alcancía vinculada anteriormente", destination: legacyDestination)
-            }
-            let filtered = banks.filter { $0.id != ownerID && filter.includes($0) }
-            LazyVGrid(
-              columns: Array(repeating: GridItem(.flexible()), count: isWideTablet ? 2 : 1),
-              spacing: 16
-            ) {
-              ForEach(filtered) { bank in
-                bankLink(bank)
-              }
-            }
-            if filter != .all && filtered.isEmpty && (filter == .shared || legacyDestination == nil) {
-              Text(filter == .shared ? "Todavía no hay alcancías compartidas."
-                : "Todavía no hay alcancías de miembros.")
-                .foregroundStyle(.secondary)
-            }
-            if state.snapshot.banks.isEmpty, legacyDestination == nil, !state.busy {
-              Text("Todavía no hay alcancías disponibles.").foregroundStyle(.secondary)
-            }
-            if catalog.family.isOwner {
-              AddPiggyBankMenu(
-                createTitle: "Crear alcancía compartida",
-                canCreate: !state.snapshot.members.isEmpty && canWrite(),
-                create: { creating = true }, invite: { inviting = true })
-              InvitationStatusLink {
-                FamilyInvitationStatusView(
-                  store: catalog.store, family: catalog.family, isActive: isActive)
-              }
+      DreamScreen(
+        title: Text("Tus alcancías"), subtitle: Text("Toca una para ver su dinero y sus metas.")
+      ) {
+        if isActive() {
+          HStack(spacing: 8) {
+            ForEach(BankFilter.allCases, id: \.self) { option in
+              DreamChip(
+                title: Text(LocalizedStringKey(option.rawValue)), selected: filter == option
+              ) { filter = option }
             }
           }
-          if state.busy && state.snapshot.banks.isEmpty {
-            ProgressView("Consultando iCloud…")
+          .accessibilityElement(children: .contain)
+          .accessibilityLabel("Tipo de alcancía")
+          let banks = state.administratorBanks.filter(filter.includes)
+          if layout.isTablet {
+            DreamGrid(
+              items: cells(for: banks), columns: layout == .tabletLandscape ? 3 : 2, spacing: 18,
+              stretchesLastRow: false
+            ) { cell in
+              switch cell {
+              case .bank(let bank): bankLink(bank)
+              case .add: addMenu(asCard: true)
+              case .invitations: invitationsCard
+              }
+            }
+          } else {
+            ForEach(banks) { bankLink($0) }
+          }
+          if filter != .shared, let legacyDestination {
+            NavigationLink(destination: legacyDestination) {
+              DreamButtonLabel(
+                "Alcancía vinculada anteriormente", systemImage: "link", tone: .white)
+            }
+            .buttonStyle(DreamPressStyle())
+          }
+          if banks.isEmpty, !state.busy {
+            emptyMessage.dreamFont(16).foregroundStyle(Palette.muted)
+          }
+          if catalog.family.isOwner, !layout.isTablet {
+            addMenu(asCard: false)
+            invitationsLink
           }
         }
-        .frame(maxWidth: isWideTablet ? 1000 : 600, alignment: .leading)
-        .padding(20)
+        if state.busy && state.snapshot.banks.isEmpty {
+          ProgressView("Consultando iCloud…").frame(maxWidth: .infinity)
+        }
       }
-      .background(Palette.background.ignoresSafeArea())
-      .foregroundStyle(Palette.ink)
-      .navigationBarTitleDisplayMode(.inline)
-      .navigationTitle("Alcancías")
       .task { await refresh() }
       .refreshable {
-        if let manualRefresh { await manualRefresh() }
-        else { await refresh() }
+        if let manualRefresh { await manualRefresh() } else { await refresh() }
       }
       .sheet(isPresented: $creating) {
         NavigationStack {
@@ -614,7 +645,48 @@
           inviting = false
         }
       }
+    }
 
+    private func cells(for banks: [FamilyBank]) -> [Cell] {
+      banks.map(Cell.bank) + (catalog.family.isOwner ? [.add, .invitations] : [])
+    }
+
+    private var emptyMessage: Text {
+      switch filter {
+      case .shared: Text("Todavía no hay alcancías compartidas.")
+      case .members where legacyDestination == nil: Text("Todavía no hay alcancías de miembros.")
+      default:
+        legacyDestination == nil ? Text("Todavía no hay alcancías disponibles.") : Text(verbatim: "")
+      }
+    }
+
+    private func addMenu(asCard: Bool) -> some View {
+      AddPiggyBankMenu(
+        createTitle: "Crear alcancía compartida",
+        canCreate: !state.snapshot.members.isEmpty && canWrite(), asCard: asCard,
+        create: { creating = true }, invite: { inviting = true })
+    }
+
+    private var invitationsLink: some View {
+      InvitationStatusLink(tone: layout.isTablet ? .ink : .lilac) {
+        FamilyInvitationStatusView(
+          store: catalog.store, family: catalog.family, isActive: isActive)
+      }
+    }
+
+    private var invitationsCard: some View {
+      VStack(alignment: .leading, spacing: 6) {
+        Text("Invitaciones").dreamFont(23, .heavy, relativeTo: .title3)
+        Text("Consulta quién aceptó o invita a otra persona.")
+          .dreamFont(15.5, .medium, relativeTo: .subheadline).foregroundStyle(Palette.cardMuted)
+        Spacer(minLength: 0)
+        DreamCharacter(avatar: .asset("AnimalAdminMujer5"), size: 118)
+          .frame(maxWidth: .infinity, alignment: .trailing)
+          .padding(.bottom, -24)
+        invitationsLink
+      }
+      .frame(maxHeight: .infinity, alignment: .topLeading)
+      .dreamCard(Palette.lilac, padding: 18, radius: 28)
     }
 
     private func bankLink(_ bank: FamilyBank) -> some View {
@@ -623,10 +695,15 @@
           bankID: bank.id, catalog: catalog, state: state, isActive: isActive, canWrite: canWrite,
           refresh: refresh)
       } label: {
-        FamilyBankVisualCard(
-          bank: bank, photo: state.snapshot.memberPhotos?[bank.id] ?? state.snapshot.sharedPhotos?[bank.id],
-          isOwnerBank: state.snapshot.ownerBankID == bank.id)
+        let value = state.presentation(of: bank, isOwner: catalog.family.isOwner)
+        if layout.isTablet {
+          DreamBankCard(bank: value, showsGoal: true).frame(minHeight: 290)
+        } else {
+          DreamBankRow(bank: value)
+        }
       }
+      .buttonStyle(DreamPressStyle())
+      .accessibilityHint("Abre el detalle de la alcancía")
     }
 
     private func refresh() async {
@@ -635,8 +712,7 @@
   }
 
   struct FamilyBankHomeActions: View {
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.dreamLayout) private var layout
     let catalog: FamilyBankCatalog
     let state: FamilyBankCatalogState
     let canAccess: () -> Bool
@@ -645,51 +721,66 @@
     var legacyContribution: ((UUID, String, String, Date) async throws -> Void)? = nil
 
     var body: some View {
-      let canChooseBank = catalog.family.isOwner || state.snapshot.contributionGrant != nil
-      let wide = UIDevice.current.userInterfaceIdiom == .pad && horizontalSizeClass == .regular
-        && !dynamicTypeSize.isAccessibilitySize
-      let layout = wide ? AnyLayout(HStackLayout(spacing: 16)) : AnyLayout(VStackLayout(spacing: 20))
-      layout {
-        if canChooseBank {
-          let deposits = destinations(for: .deposit)
-          if catalog.family.isOwner || !deposits.isEmpty {
-            NavigationLink {
-              AddMoneyView(destinations: deposits)
-            } label: {
-              MovementActionLabel.deposit
+      Group {
+        if catalog.family.isOwner || state.snapshot.contributionGrant != nil {
+          DreamPair(spacing: layout.isTablet ? 16 : 12) {
+            let deposits = destinations(for: .deposit)
+            if catalog.family.isOwner || !deposits.isEmpty {
+              NavigationLink {
+                AddMoneyView(destinations: deposits)
+              } label: {
+                layout.isTablet ? MovementActionLabel.depositLarge : .deposit
+              }
+              .disabled(deposits.isEmpty || !canAccess())
             }
-            .navigationLinkIndicatorVisibility(.hidden)
-            .disabled(deposits.isEmpty || !canAccess())
-          }
-          let expenses = destinations(for: .expense)
-          if catalog.family.isOwner || !expenses.isEmpty {
-            NavigationLink {
-              RegisterExpenseView(destinations: expenses)
-            } label: {
-              MovementActionLabel.expense
+            let expenses = destinations(for: .expense)
+            if catalog.family.isOwner || !expenses.isEmpty {
+              NavigationLink {
+                RegisterExpenseView(destinations: expenses)
+              } label: {
+                layout.isTablet ? MovementActionLabel.expenseLarge : .expense
+              }
+              .disabled(expenses.isEmpty || !canAccess())
             }
-            .navigationLinkIndicatorVisibility(.hidden)
-            .disabled(expenses.isEmpty || !canAccess())
           }
-        } else if legacy.personalBankAvailable
-                    && !state.snapshot.banks.contains(where: { $0.personalOwner != nil }) {
-          NavigationLink {
-            RegisterExpenseView(member: .xavier)
-          } label: {
-            MovementActionLabel.expense
+        } else {
+          let personal = state.snapshot.banks.filter { $0.personalOwner != nil }
+          ForEach(personal) { bank in
+            NavigationLink {
+              RegisterExpenseView(
+                bankName: bank.displayName, bankID: bank.id,
+                bank: state.option(for: bank, isOwner: false)
+              ) { id, amount, concept, date in
+                try state.record(id: id, in: bank, units: amount, concept: concept, date: date,
+                                 expense: true, isActive: canAccess)
+                state.synchronizeSavedMovement(catalog, isActive: canAccess)
+              }
+            } label: {
+              MemberExpenseLabel()
+            }
           }
-          .navigationLinkIndicatorVisibility(.hidden)
+          if personal.isEmpty && legacy.personalBankAvailable {
+            NavigationLink {
+              RegisterExpenseView(member: .xavier)
+            } label: {
+              MemberExpenseLabel()
+            }
+          }
         }
       }
+      .buttonStyle(DreamPressStyle())
     }
 
     private func destinations(for kind: MovementWorkspace.Kind) -> [MovementBankDestination] {
       let banks = state.snapshot.banks
-      let ordered = catalog.family.isOwner ? banks
+      let ordered = catalog.family.isOwner ? state.administratorBanks
         : banks.filter { $0.personalOwner != nil } + banks.filter { $0.personalOwner == nil }
       var result = ordered.map { bank in
         MovementBankDestination(
-          id: bank.id, name: bank.displayName, weeklyAllowance: bank.weeklyAllowance
+          id: bank.id, name: bank.displayName, weeklyAllowance: bank.weeklyAllowance,
+          balance: bank.balance, currency: bank.currency,
+          avatar: state.avatar(for: bank, isOwner: catalog.family.isOwner),
+          tint: state.tint(for: bank)
         ) { id, units, concept, date in
           guard catalog.family.isOwner || state.snapshot.contributionGrant != nil
             || (kind == .expense && bank.personalOwner != nil)
@@ -703,20 +794,27 @@
         }
       }
       if legacy.personalBankAvailable {
+        let balance = legacy.balance(for: .xavier)
         if catalog.family.isOwner {
-          result.append(MovementBankDestination(id: "legacy-personal", name: "Alcancía vinculada") {
-            id, units, concept, date in
+          result.append(MovementBankDestination(
+            id: "legacy-personal", name: "Alcancía vinculada", balance: balance
+          ) { id, units, concept, date in
             try legacy.save(id, "Xavier", kind, units, concept, date)
           })
         } else {
           let index = ordered.firstIndex { $0.personalOwner == nil } ?? ordered.endIndex
           let name = index == 0 ? "Mi alcancía" : "Alcancía vinculada"
+          let avatar = BankAvatar.profile(defaultAsset: "Xavier")
           if kind == .expense {
-            result.insert(.init(id: "legacy-personal", name: name) { id, units, concept, date in
+            result.insert(.init(
+              id: "legacy-personal", name: name, balance: balance, avatar: avatar
+            ) { id, units, concept, date in
               try legacy.save(id, "Xavier", kind, units, concept, date)
             }, at: index)
           } else if let legacyContribution {
-            result.insert(.init(id: "legacy-personal", name: name, save: legacyContribution), at: index)
+            result.insert(.init(
+              id: "legacy-personal", name: name, balance: balance, avatar: avatar,
+              save: legacyContribution), at: index)
           }
         }
       }
@@ -724,14 +822,30 @@
     }
   }
 
-  struct FamilyBankHomeCards: View {
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    private var isWideTablet: Bool {
-      UIDevice.current.userInterfaceIdiom == .pad && horizontalSizeClass == .regular
-        && !dynamicTypeSize.isAccessibilitySize
+  extension FamilyBankCatalogState {
+    func option(for bank: FamilyBank, isOwner: Bool) -> MovementWorkspace.BankOption {
+      .init(
+        id: bank.id, name: bank.displayName, shared: bank.personalOwner == nil,
+        balance: bank.balance, currency: bank.currency,
+        avatar: avatar(for: bank, isOwner: isOwner), tint: tint(for: bank))
     }
+  }
+
+  struct FamilyBankHomeCards: View {
+    @Environment(\.dreamLayout) private var layout
+
+    private enum Cell: Identifiable {
+      case invitation
+      case bank(FamilyBank)
+
+      var id: String {
+        switch self {
+        case .invitation: "cell.invitation"
+        case .bank(let bank): bank.id
+        }
+      }
+    }
+
     let catalog: FamilyBankCatalog
     let state: FamilyBankCatalogState
     let isActive: () -> Bool
@@ -743,74 +857,29 @@
     }
 
     var body: some View {
-      Group {
+      VStack(spacing: 14) {
         if isActive() {
-        let banks = state.snapshot.banks
-        if state.busy && banks.isEmpty {
-          ProgressView("Consultando alcancías…")
-        }
-        let ordered = catalog.family.isOwner
-          ? state.administratorBanks.filter {
-            state.snapshot.ownerBankID == nil || $0.id == state.snapshot.ownerBankID || $0.balance != 0
+          if state.busy && state.snapshot.banks.isEmpty {
+            ProgressView("Consultando alcancías…").frame(maxWidth: .infinity)
           }
-          : banks.filter { $0.personalOwner != nil } + banks.filter { $0.personalOwner == nil }
-        let showInvitation = Self.shouldShowInvitation(
-          isOwner: catalog.family.isOwner, hasMembers: !state.snapshot.members.isEmpty,
-          hasOwnerBank: ordered.contains { $0.id == state.snapshot.ownerBankID })
-        if ordered.count == 1, let bank = ordered.first, !showInvitation {
-          bankLink(bank)
-        } else if !ordered.isEmpty {
-          ScrollViewReader { proxy in
-            ScrollView(.horizontal) {
-              HStack(spacing: 12) {
-                if showInvitation {
-                  Button { inviting = true } label: {
-                    VStack(spacing: 10) {
-                      Image(systemName: "plus.circle.fill").font(.largeTitle)
-                      Text("Invitar a otra persona").font(.headline)
-                        .multilineTextAlignment(.center)
-                    }
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, minHeight: 144)
-                    .background(Color.blue, in: RoundedRectangle(cornerRadius: 24))
-                  }
-                  .buttonStyle(.plain)
-                  .containerRelativeFrame(.horizontal) { width, _ in width * (isWideTablet ? 0.25 : 0.588) }
-                  .id("inviteMemberCard")
+          if catalog.family.isOwner {
+            let cells = ownerCells
+            DreamGrid(
+              items: cells, columns: columns(for: cells.count), spacing: layout.isTablet ? 16 : 12
+            ) { cell in
+              switch cell {
+              case .invitation:
+                Button { inviting = true } label: {
+                  DreamAddCard(title: "Invitar", detail: "Invitar a otra persona")
                 }
-                ForEach(ordered) { bank in
-                  bankLink(bank)
-                    .containerRelativeFrame(.horizontal) { width, _ in width * (isWideTablet ? 0.34 : 0.84) }
-                }
+                .buttonStyle(DreamPressStyle())
+              case .bank(let bank): bankLink(bank)
               }
-              .scrollTargetLayout()
             }
-            .scrollTargetBehavior(.viewAligned)
-            .accessibilityLabel("Alcancías de la familia")
-            .scrollIndicators(.hidden)
-            .onAppear {
-              if showInvitation { proxy.scrollTo("inviteMemberCard", anchor: .leading) }
-            }
-          }
-          Text("Desliza para ver más alcancías")
-            .font(.footnote).foregroundStyle(.secondary)
-        }
-        if !catalog.family.isOwner && state.snapshot.contributionGrant == nil {
-          ForEach(ordered.filter { $0.personalOwner != nil }) { bank in
-            NavigationLink {
-              RegisterExpenseView(bankName: bank.displayName, bankID: bank.id) { id, amount, concept, date in
-                try state.record(id: id, in: bank, units: amount, concept: concept, date: date,
-                                 expense: true, isActive: canWrite)
-                state.synchronizeSavedMovement(catalog, isActive: isActive)
-              }
-            } label: {
-              MovementActionLabel.expense
-            }
-            .buttonStyle(.plain)
-            .navigationLinkIndicatorVisibility(.hidden)
+          } else {
+            ForEach(state.snapshot.banks.filter { $0.personalOwner == nil }) { bankLink($0) }
           }
         }
-      }
       }
       .sheet(isPresented: $inviting) {
         FamilyInvitationEmailView(store: catalog.store, membership: catalog.family) {
@@ -819,102 +888,41 @@
       }
     }
 
+    private var ownerCells: [Cell] {
+      let snapshot = state.snapshot
+      let banks = state.administratorBanks.filter {
+        snapshot.ownerBankID == nil || $0.id == snapshot.ownerBankID || $0.balance != 0
+      }
+      let showInvitation = Self.shouldShowInvitation(
+        isOwner: true, hasMembers: !snapshot.members.isEmpty,
+        hasOwnerBank: banks.contains { $0.id == snapshot.ownerBankID })
+      return banks.map(Cell.bank) + (showInvitation ? [.invitation] : [])
+    }
+
+    private func columns(for count: Int) -> Int {
+      guard layout == .tabletLandscape else { return 2 }
+      if count <= 4 { return max(count, 1) }
+      return count % 4 == 1 || count % 4 == 2 ? 3 : 4
+    }
+
     private func bankLink(_ bank: FamilyBank) -> some View {
       NavigationLink {
-        FamilyBankDetail(bankID: bank.id, catalog: catalog, state: state, isActive: isActive, canWrite: canWrite) {
+        FamilyBankDetail(
+          bankID: bank.id, catalog: catalog, state: state, isActive: isActive, canWrite: canWrite
+        ) {
           await state.refresh(catalog, isActive: isActive)
         }
       } label: {
-        if !catalog.family.isOwner {
-          MemberBankBalanceCard(bank: bank, photo: state.snapshot.sharedPhotos?[bank.id])
+        let value = state.presentation(of: bank, isOwner: catalog.family.isOwner)
+        if catalog.family.isOwner {
+          DreamBankCard(bank: value)
         } else {
-          FamilyBankVisualCard(
-            bank: bank, photo: state.snapshot.memberPhotos?[bank.id] ?? state.snapshot.sharedPhotos?[bank.id],
-            isOwnerBank: state.snapshot.ownerBankID == bank.id)
+          SharedBankRow(name: value.name, balance: value.balance, avatar: value.avatar)
         }
       }
-      .buttonStyle(.plain)
+      .buttonStyle(DreamPressStyle())
+      .accessibilityHint("Abre el detalle de la alcancía")
     }
-  }
-
-  struct MemberBankBalanceCard: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    let bank: FamilyBank
-    let photo: Data?
-
-    private var shared: Bool { bank.personalOwner == nil }
-
-    var body: some View {
-      let stacked = dynamicTypeSize.isAccessibilitySize
-      let layout = stacked
-        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-        : AnyLayout(HStackLayout(spacing: 12))
-      layout {
-        VStack(alignment: .leading, spacing: 8) {
-          let title = Text(shared ? bank.displayName : "Dinero que tienes")
-            .font(.headline)
-            .minimumScaleFactor(0.75)
-          if stacked {
-            title
-          } else {
-            title.lineLimit(2, reservesSpace: true)
-          }
-          Text(MovementWorkspace.amount(bank.balance, currency: bank.currency))
-            .font(.largeTitle.bold())
-            .lineLimit(1)
-            .minimumScaleFactor(0.35)
-            .layoutPriority(1)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        Group {
-          if shared {
-            SharedPiggyBankAvatar(symbol: bank.symbol ?? "sun.max.fill", photo: photo, size: 62)
-          } else {
-            Image("Mascot").resizable().scaledToFit()
-          }
-        }
-        .frame(width: 72, height: 72)
-        .accessibilityHidden(true)
-      }
-      .padding(18)
-      .frame(maxWidth: .infinity, minHeight: 144, alignment: .leading)
-      .background(shared ? Color.white : Palette.mint, in: RoundedRectangle(cornerRadius: 24))
-      .overlay(alignment: .topTrailing) {
-        if shared { SharedPiggyBankBadge().padding(8) }
-      }
-    }
-  }
-
-  struct FamilyBankVisualCard: View {
-    @Environment(\.profilePhotoStorageKey) private var profilePhotoStorageKey
-    let bank: FamilyBank
-    let photo: Data?
-    let isOwnerBank: Bool
-
-    var body: some View {
-      if bank.personalOwner == nil {
-        SharedPiggyBankCard(
-          name: bank.displayName, balance: MovementWorkspace.amount(bank.balance, currency: bank.currency),
-          symbol: bank.symbol ?? "sun.max.fill", photo: photo)
-      } else {
-        PiggyBankCard(
-          name: bank.displayName, imageName: "Avatar",
-          balance: MovementWorkspace.amount(bank.balance, currency: bank.currency),
-          symbol: "star.fill", customAvatar: AnyView(portrait))
-      }
-    }
-    @ViewBuilder
-    private var portrait: some View {
-      if isOwnerBank, let profilePhotoStorageKey {
-        ProfileAvatar(storageKey: profilePhotoStorageKey, defaultAsset: "Avatar")
-      } else if let photo, let image = UIImage(data: photo) {
-        Image(uiImage: image).resizable().scaledToFill()
-      } else {
-        Image(systemName: "person.crop.circle.fill")
-          .resizable().scaledToFit().padding(10).foregroundStyle(Palette.ink)
-      }
-    }
-
   }
 
   private struct FamilyBankCreation: View {
@@ -936,12 +944,12 @@
         Task { await refresh() }
       }
       CreatePiggyBankView(sharedCreation: creation, onFinish: { dismiss() })
-        .toolbar { Button("Cerrar") { dismiss() } }
     }
   }
 
-  private struct FamilyBankDetail: View {
+  struct FamilyBankDetail: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.movementWorkspace) private var workspace
     @Environment(\.movementReceiptBanner) private var movementReceiptBanner
     @Environment(\.returnToRoleHome) private var returnToRoleHome
     @State private var editingPhoto = false
@@ -965,98 +973,27 @@
     }
 
     private func detail(for bank: FamilyBank) -> some View {
-      Form {
+      let isOwner = catalog.family.isOwner
+      let canEditPhoto = isOwner && bank.personalOwner == nil && canWrite() && !removing
+        && !state.showingCachedBanks
+      return BankDetailScreen(
+        bank: state.presentation(of: bank, isOwner: isOwner),
+        editPhoto: canEditPhoto ? { editingPhoto = true } : nil,
+        entries: (workspace?.historyEntries ?? []).filter { $0.bankID == bank.id },
+        readOnly: !isOwner
+      ) {
         if let movementReceiptBanner { movementReceiptBanner(bank.id) }
-        Section {
-          HStack {
-            VStack(alignment: .leading, spacing: 5) {
-              Text(bank.displayName).font(.title2.bold())
-              Text("Disponible").font(.subheadline).foregroundStyle(.secondary)
-              Text(MovementWorkspace.amount(bank.balance, currency: bank.currency))
-                .font(.title.bold()).foregroundStyle(.green)
-            }
-            Spacer()
-            if bank.personalOwner == nil {
-              sharedAvatar(for: bank)
-                .overlay(alignment: .topTrailing) { SharedPiggyBankBadge() }
-            }
-          }
-        }
-        PiggyBankGoalsSection(
-          bank: bank.id, editable: catalog.family.isOwner || bank.personalOwner != nil)
-        if catalog.family.isOwner {
-          Section("Mesada semanal") {
-            Button {
-              editingAllowance = true
-            } label: {
-              if let allowance = bank.weeklyAllowance {
-                let amount = MovementWorkspace.amount(allowance.amount, currency: bank.currency)
-                LabeledContent("Cambiar mesada", value: "\(amount) · \(AllowanceEditor.weekdayName(allowance.weekday))")
-              } else {
-                Label("Configurar mesada", systemImage: "calendar")
-              }
-            }
-            .disabled(!canWrite())
-          }
-        }
-        let canDeposit = catalog.family.isOwner || state.snapshot.contributionGrant != nil
-        if canDeposit || bank.personalOwner != nil {
-          Section("Acciones") {
-            if canDeposit {
-              NavigationLink {
-                AddMoneyView(
-                  bankName: bank.displayName, bankID: bank.id, weeklyAllowance: bank.weeklyAllowance
-                ) { id, units, concept, date in
-                  try await record(id, units: units, concept: concept, date: date, in: bank)
-                }
-              } label: {
-                MovementActionLabel.deposit
-              }
-              .buttonStyle(.plain)
-              .navigationLinkIndicatorVisibility(.hidden)
-              .listRowBackground(Color.clear)
-            }
-            NavigationLink {
-              RegisterExpenseView(bankName: bank.displayName, bankID: bank.id) { id, units, concept, date in
-                try await record(id, units: units, concept: concept, date: date, in: bank,
-                                 expense: true)
-              }
-            } label: {
-              MovementActionLabel.expense
-            }
-            .buttonStyle(.plain)
-            .navigationLinkIndicatorVisibility(.hidden)
-            .listRowBackground(Color.clear)
-          }
-        }
-        NavigationLink {
-          FamilyHistoryView(bankID: bank.id, readOnly: !catalog.family.isOwner)
-        } label: {
-          Label("Ver historial completo", systemImage: "clock.arrow.circlepath")
-        }
-        if catalog.family.isOwner && bank.personalOwner == nil {
-          SharedBankAccessEditor(
-            bankID: bank.id, catalog: catalog,
-            canEdit: { canWrite() && !removing && !state.showingCachedBanks },
-            onSaved: { dismiss() })
-          Section {
-            Button("Eliminar alcancía compartida", role: .destructive) {
-              confirmingRemoval = true
-            }
-            .disabled(removing || state.busy || !canWrite()
-                      || state.pending.contains { $0.bankID == bankID })
-            if state.pending.contains(where: { $0.bankID == bankID }) {
-              Text("Sincroniza los cambios pendientes antes de eliminarla.")
-                .foregroundStyle(.secondary)
-            }
-          }
-        }
+      } actions: {
+        actions(for: bank)
+      } extras: {
+        if isOwner { allowanceCard(for: bank) }
+      } goals: {
+        PiggyBankGoalsSection(bank: bank.id, editable: isOwner || bank.personalOwner != nil)
+      } history: {
+        FamilyHistoryView(bankID: bank.id, readOnly: !isOwner)
+      } footer: {
+        if isOwner && bank.personalOwner == nil { sharedBankManagement(for: bank) }
       }
-      .scrollContentBackground(.hidden)
-      .background(Palette.background.ignoresSafeArea())
-      .tint(Palette.ink)
-      .navigationTitle(bank.displayName)
-      .navigationBarTitleDisplayMode(.inline)
       .refreshable { await refresh() }
       .sheet(isPresented: $editingPhoto, onDismiss: {
         guard photoSaved else { return }
@@ -1098,18 +1035,83 @@
     }
 
     @ViewBuilder
-    private func sharedAvatar(for bank: FamilyBank) -> some View {
-      let avatar = SharedPiggyBankAvatar(
-        symbol: bank.symbol ?? "sun.max.fill", photo: state.snapshot.sharedPhotos?[bank.id], size: 68)
-      if catalog.family.isOwner {
-        Button { editingPhoto = true } label: {
-          avatar.overlay(alignment: .bottomTrailing) { AvatarCameraBadge() }
+    private func actions(for bank: FamilyBank) -> some View {
+      let canDeposit = catalog.family.isOwner || state.snapshot.contributionGrant != nil
+      let option = state.option(for: bank, isOwner: catalog.family.isOwner)
+      if canDeposit || bank.personalOwner != nil {
+        DreamPair {
+          if canDeposit {
+            NavigationLink {
+              AddMoneyView(
+                bankName: bank.displayName, bankID: bank.id, bank: option,
+                weeklyAllowance: bank.weeklyAllowance
+              ) { id, units, concept, date in
+                try await record(id, units: units, concept: concept, date: date, in: bank)
+              }
+            } label: {
+              MovementActionLabel.deposit
+            }
+          }
+          NavigationLink {
+            RegisterExpenseView(
+              bankName: bank.displayName, bankID: bank.id, bank: option
+            ) { id, units, concept, date in
+              try await record(id, units: units, concept: concept, date: date, in: bank,
+                               expense: true)
+            }
+          } label: {
+            MovementActionLabel.expense
+          }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Cambiar foto de la alcancía")
-        .disabled(!canWrite() || removing || state.showingCachedBanks)
-      } else {
-        avatar
+        .buttonStyle(DreamPressStyle())
+      }
+    }
+
+    private func allowanceCard(for bank: FamilyBank) -> some View {
+      HStack(spacing: 12) {
+        DreamTile(systemImage: "calendar", color: .sun, size: 46)
+        VStack(alignment: .leading, spacing: 1) {
+          Text("Mesada semanal").dreamFont(17.5, .bold, relativeTo: .headline)
+          Group {
+            if let allowance = bank.weeklyAllowance {
+              let amount = MovementWorkspace.amount(allowance.amount, currency: bank.currency)
+              Text(verbatim: "\(amount) · \(AllowanceEditor.weekdayName(allowance.weekday))")
+            } else {
+              Text("Sin configurar")
+            }
+          }
+          .dreamFont(14.5, relativeTo: .subheadline).foregroundStyle(Palette.cardMuted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        Button { editingAllowance = true } label: {
+          DreamButtonLabel(
+            bank.weeklyAllowance == nil ? "Configurar" : "Cambiar", tone: .white, height: 44,
+            size: 15.5)
+            .frame(width: 118)
+        }
+        .buttonStyle(DreamPressStyle())
+        .accessibilityLabel(bank.weeklyAllowance == nil ? "Configurar mesada" : "Cambiar mesada")
+        .disabled(!canWrite())
+      }
+      .dreamCard(Palette.butter, padding: 14)
+    }
+
+    @ViewBuilder
+    private func sharedBankManagement(for bank: FamilyBank) -> some View {
+      SharedBankAccessEditor(
+        bankID: bank.id, catalog: catalog,
+        canEdit: { canWrite() && !removing && !state.showingCachedBanks },
+        onSaved: { dismiss() })
+      let hasPending = state.pending.contains { $0.bankID == bankID }
+      Button { confirmingRemoval = true } label: {
+        DreamButtonLabel(
+          "Eliminar alcancía compartida", systemImage: "trash.fill", tone: .destructive)
+      }
+      .buttonStyle(DreamPressStyle())
+      .disabled(removing || state.busy || !canWrite() || hasPending)
+      if hasPending {
+        Text("Sincroniza los cambios pendientes antes de eliminarla.")
+          .dreamFont(14.5, relativeTo: .footnote).foregroundStyle(Palette.muted)
       }
     }
 
@@ -1206,11 +1208,12 @@
     @State private var status: String?
 
     var body: some View {
-      Section("Quién tiene acceso") {
+      VStack(alignment: .leading, spacing: 12) {
+        Text("Quién tiene acceso").dreamFont(20, .heavy, relativeTo: .title3)
+          .accessibilityAddTraits(.isHeader)
         if let access {
           if access.members.isEmpty {
-            Text("Todavía no hay miembros confirmados.")
-              .foregroundStyle(.secondary)
+            Text("Todavía no hay miembros confirmados.").foregroundStyle(Palette.muted)
           }
           ForEach(access.members) { member in
             Toggle(member.name, isOn: Binding(
@@ -1218,6 +1221,8 @@
               set: { enabled in
                 if enabled { selected.insert(member.id) } else { selected.remove(member.id) }
               }))
+              .tint(Palette.blue)
+              .dreamField()
               .disabled(busy || !canEdit())
           }
           if !access.members.isEmpty {
@@ -1225,7 +1230,6 @@
               Task { await save(previous: access.selected) }
             }
             .buttonStyle(PrimaryActionButtonStyle())
-            .listRowBackground(Color.clear)
             .disabled(busy || !canEdit() || (access.selected.isEmpty && selected.isEmpty))
           }
         }
@@ -1233,12 +1237,16 @@
           ProgressView("Consultando iCloud…")
         } else if access == nil {
           Button("Comprobar accesos") { Task { await load() } }
+            .buttonStyle(PrimaryActionButtonStyle(color: Palette.sky, labelColor: Palette.ink))
             .disabled(!canEdit())
         }
         if let status {
-          Text(verbatim: AppLanguage.text(status)).font(.footnote).foregroundStyle(.secondary)
+          Text(verbatim: AppLanguage.text(status)).dreamFont(14.5, relativeTo: .footnote)
+            .foregroundStyle(Palette.muted)
         }
       }
+      .dreamFont(16)
+      .dreamCard()
       .task(id: bankID) { await load() }
     }
 
@@ -1323,7 +1331,10 @@
         }
         if let error { Text(verbatim: AppLanguage.text(error)).foregroundStyle(.secondary) }
       }
+      .scrollContentBackground(.hidden)
+      .background(Palette.background.ignoresSafeArea())
       .navigationTitle("Mesada semanal")
+      .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button("Cancelar") { dismiss() }

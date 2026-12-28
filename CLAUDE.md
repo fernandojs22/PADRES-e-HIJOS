@@ -48,9 +48,11 @@ los vigentes en `AGENTS.md`:
   TestFlight es 1.8.6 (10).
 - Pendiente la validación entre dos cuentas de iCloud en CloudKit Production.
 - Pendientes el modo oscuro y la revisión visual de los dos idiomas.
-- Pendiente que el creador apruebe las maquetas infantiles de
-  `design/mockups/ipad/propuestas-infantiles/` y
-  `design/mockups/iphone/propuestas-infantiles/`. No implementarlas antes.
+- El diseño infantil aprobado está implementado en iPhone y iPad. Sus piezas
+  comunes están en `Alcancia/Design/`; reusarlas y no agregar fondos PNG.
+  Las pantallas pendientes usan `Design/DreamPage.swift` (una columna en
+  iPhone, dos en iPad horizontal). Solo mesada y conceptos conservan el diseño
+  anterior.
 
 ## Reglas del producto que no se deben romper
 
@@ -76,6 +78,7 @@ esquema de datos, leer `security/AGENTS.md`.
 | Ruta | Contenido |
 | --- | --- |
 | `Alcancia/` | Código Swift, recursos y catálogo de idiomas |
+| `Alcancia/Design/` | Piezas visuales comunes: paisajes, tarjetas y navegación |
 | `AlcanciaTests/`, `Pruebas/` | Pruebas automatizadas |
 | `security/` | Reglas de seguridad, validaciones y paquete `authorization` |
 | `design/` | Maquetas y activos |

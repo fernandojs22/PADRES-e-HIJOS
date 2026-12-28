@@ -23,6 +23,346 @@
         }
       }
     },
+    "4 números" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4 numbers"
+          }
+        }
+      }
+    },
+    "Activada" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        }
+      }
+    },
+    "Antes: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before: %@"
+          }
+        }
+      }
+    },
+    "Así van tus cambios en iCloud." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Here’s how your changes are doing in iCloud."
+          }
+        }
+      }
+    },
+    "Avisos de la familia" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Family alerts"
+          }
+        }
+      }
+    },
+    "Depósito" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deposit"
+          }
+        }
+      }
+    },
+    "Desactivada" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "El movimiento original no se borra." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The original transaction is not deleted."
+          }
+        }
+      }
+    },
+    "Eres el administrador." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You are the administrator."
+          }
+        }
+      }
+    },
+    "Eres miembro." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You are a member."
+          }
+        }
+      }
+    },
+    "Escribe tu PIN" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter your PIN"
+          }
+        }
+      }
+    },
+    "Gasto" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expense"
+          }
+        }
+      }
+    },
+    "Guardados en este iPad" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved on this iPad"
+          }
+        }
+      }
+    },
+    "Invitación de %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invitation from %@"
+          }
+        }
+      }
+    },
+    "Los avisos están permitidos en este iPad." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alerts are allowed on this iPad."
+          }
+        }
+      }
+    },
+    "Nombres, permisos y PIN" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Names, permissions, and PIN"
+          }
+        }
+      }
+    },
+    "Notificaciones" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications"
+          }
+        }
+      }
+    },
+    "Para no olvidar la mesada ni las metas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So you don’t forget allowances or goals."
+          }
+        }
+      }
+    },
+    "Pega el código que te enviaron." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste the code you were sent."
+          }
+        }
+      }
+    },
+    "Permiso en este iPad" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permission on this iPad"
+          }
+        }
+      }
+    },
+    "Permisos y protección" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permissions and protection"
+          }
+        }
+      }
+    },
+    "Pide ayuda si no sabes el código." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask for help if you don’t know the code."
+          }
+        }
+      }
+    },
+    "PIN para cerrar sesión" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign-out PIN"
+          }
+        }
+      }
+    },
+    "Prepara una invitación privada." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prepare a private invitation."
+          }
+        }
+      }
+    },
+    "Se guardará una corrección" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A correction will be saved"
+          }
+        }
+      }
+    },
+    "Será compartida." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It will be shared."
+          }
+        }
+      }
+    },
+    "Sus permisos y su PIN." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Their permissions and PIN."
+          }
+        }
+      }
+    },
+    "Toca a alguien para ver sus permisos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap someone to see their permissions."
+          }
+        }
+      }
+    },
+    "Toca Comprobar ahora para revisar iCloud." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap Check now to review iCloud."
+          }
+        }
+      }
+    },
+    "Tu equipo de ahorro" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your savings team"
+          }
+        }
+      }
+    },
+    "Tu familia en iCloud" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your family in iCloud"
+          }
+        }
+      }
+    },
+    "Tu familia está lista." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your family is ready."
+          }
+        }
+      }
+    },
+    "Verde entra, rojo sale. Si algo no está bien, pide ayuda a tu administrador." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Green comes in, red goes out. If something is wrong, ask your administrator for help."
+          }
+        }
+      }
+    },
+    "Volvamos a encontrar tus alcancías." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let’s find your piggy banks again."
+          }
+        }
+      }
+    },
     "¡A ahorrar en familia!" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -201,22 +541,22 @@
         }
       }
     },
-    "¡META\nCOMPLETADA!" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GOAL\nCOMPLETE!"
-          }
-        }
-      }
-    },
     "¡Sigue ahorrando!" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keep saving!"
+          }
+        }
+      }
+    },
+    "¡Te están esperando!" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They’re waiting for you!"
           }
         }
       }
@@ -281,6 +621,136 @@
         }
       }
     },
+    "1 alcancía" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 piggy bank"
+          }
+        }
+      }
+    },
+    "1 persona" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 person"
+          }
+        }
+      }
+    },
+    "Alcancía personal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personal piggy bank"
+          }
+        }
+      }
+    },
+    "A %@ le quedarán" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ will have left"
+          }
+        }
+      }
+    },
+    "Así quedará" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How it will look"
+          }
+        }
+      }
+    },
+    "Así van las alcancías de tu familia." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Here’s how your family’s piggy banks are doing."
+          }
+        }
+      }
+    },
+    "Autor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Author"
+          }
+        }
+      }
+    },
+    "Bicicleta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bicycle"
+          }
+        }
+      }
+    },
+    "Buscando…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching…"
+          }
+        }
+      }
+    },
+    "¡Cada aporte cuenta! Es dinero ficticio." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every deposit counts! It’s pretend money."
+          }
+        }
+      }
+    },
+    "Cada semana" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every week"
+          }
+        }
+      }
+    },
+    "Cambiar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change"
+          }
+        }
+      }
+    },
+    "Cambios guardados." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes saved."
+          }
+        }
+      }
+    },
     "¿Cerrar sesión?" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -303,6 +773,46 @@
         }
       }
     },
+    "Código" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code"
+          }
+        }
+      }
+    },
+    "Cofre de" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cofre de"
+          }
+        }
+      }
+    },
+    "Cofre de\nSueños" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cofre de\nSueños"
+          }
+        }
+      }
+    },
+    "¿Cómo funciona?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How does it work?"
+          }
+        }
+      }
+    },
     "¿Cómo funcionará?" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -310,6 +820,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "How will it work?"
+          }
+        }
+      }
+    },
+    "Completar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Complete"
           }
         }
       }
@@ -325,6 +845,26 @@
         }
       }
     },
+    "Configurar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up"
+          }
+        }
+      }
+    },
+    "Consulta quién aceptó o invita a otra persona." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See who accepted or invite someone else."
+          }
+        }
+      }
+    },
     "¿Cuándo quieres lograrlo?" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -336,6 +876,16 @@
         }
       }
     },
+    "Cuánto ahorrar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much to save"
+          }
+        }
+      }
+    },
     "¿Cuánto cuesta?" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -343,6 +893,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "How much does it cost?"
+          }
+        }
+      }
+    },
+    "¿Cuánto gastaste?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much did you spend?"
+          }
+        }
+      }
+    },
+    "Cuesta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It costs"
+          }
+        }
+      }
+    },
+    "Demostración" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demo"
+          }
+        }
+      }
+    },
+    "¿De qué alcancía?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From which piggy bank?"
           }
         }
       }
@@ -365,6 +955,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Discard rejected changes?"
+          }
+        }
+      }
+    },
+    "durante %lld semanas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "for %lld weeks"
+          }
+        }
+      }
+    },
+    "Elige qué avisos recibir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose which alerts you get"
+          }
+        }
+      }
+    },
+    "Elige tu avatar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose your avatar"
+          }
+        }
+      }
+    },
+    "Elige un dibujo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a picture"
           }
         }
       }
@@ -402,6 +1032,486 @@
         }
       }
     },
+    "En camino · sin fecha" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the way · no date"
+          }
+        }
+      }
+    },
+    "¿En qué alcancía?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which piggy bank?"
+          }
+        }
+      }
+    },
+    "¿En qué lo gastaste?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What did you spend it on?"
+          }
+        }
+      }
+    },
+    "Entra y sale" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Money in and out"
+          }
+        }
+      }
+    },
+    "Escribe el concepto" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type a description"
+          }
+        }
+      }
+    },
+    "Escribe tu meta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type your goal"
+          }
+        }
+      }
+    },
+    "Estado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status"
+          }
+        }
+      }
+    },
+    "Estado de tus cambios" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status of your changes"
+          }
+        }
+      }
+    },
+    "Estás en camino" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You’re on your way"
+          }
+        }
+      }
+    },
+    "Este plan es una idea. La meta no guarda ni aparta tu dinero." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This plan is an idea. The goal doesn’t hold or set aside your money."
+          }
+        }
+      }
+    },
+    "Familia" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Family"
+          }
+        }
+      }
+    },
+    "Familias" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Families"
+          }
+        }
+      }
+    },
+    "Gastaste %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You spent %@"
+          }
+        }
+      }
+    },
+    "Gastaste %@ · Te quedan %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You spent %@ · You have %@ left"
+          }
+        }
+      }
+    },
+    "Guarda un gasto ficticio." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save a pretend expense."
+          }
+        }
+      }
+    },
+    "¡Hola, %@!" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hi, %@!"
+          }
+        }
+      }
+    },
+    "¡Hola!" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hi!"
+          }
+        }
+      }
+    },
+    "Importe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amount"
+          }
+        }
+      }
+    },
+    "Invitar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invite"
+          }
+        }
+      }
+    },
+    "Juguete" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toy"
+          }
+        }
+      }
+    },
+    "Libro" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Book"
+          }
+        }
+      }
+    },
+    "Libros" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Books"
+          }
+        }
+      }
+    },
+    "Limpiar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        }
+      }
+    },
+    "%lld%%" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%%"
+          }
+        }
+      }
+    },
+    "%lld alcancías" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld piggy banks"
+          }
+        }
+      }
+    },
+    "%lld personas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld people"
+          }
+        }
+      }
+    },
+    "Llegas a %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You reach %@"
+          }
+        }
+      }
+    },
+    "Merienda" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snack"
+          }
+        }
+      }
+    },
+    "Mesada, regalo y otros" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allowance, gifts, and more"
+          }
+        }
+      }
+    },
+    "¡Meta\ncompletada!" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goal\ncomplete!"
+          }
+        }
+      }
+    },
+    "Metas en camino" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goals in progress"
+          }
+        }
+      }
+    },
+    "Miembros" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Members"
+          }
+        }
+      }
+    },
+    "Miembros, alcancías y permisos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Members, piggy banks, and permissions"
+          }
+        }
+      }
+    },
+    "Mi meta: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My goal: %@"
+          }
+        }
+      }
+    },
+    "Mostramos las primeras %lld semanas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Showing the first %lld weeks."
+          }
+        }
+      }
+    },
+    "Movimientos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transactions"
+          }
+        }
+      }
+    },
+    "Nombre" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        }
+      }
+    },
+    "Nombre de mi alcancía" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My piggy bank’s name"
+          }
+        }
+      }
+    },
+    "Otro" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other"
+          }
+        }
+      }
+    },
+    "Para el %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By %@"
+          }
+        }
+      }
+    },
+    "¿Para qué alcancía?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For which piggy bank?"
+          }
+        }
+      }
+    },
+    "Para una persona o para compartir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For one person or to share"
+          }
+        }
+      }
+    },
+    "Patines" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skates"
+          }
+        }
+      }
+    },
+    "Pelota" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ball"
+          }
+        }
+      }
+    },
+    "Personal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personal"
+          }
+        }
+      }
+    },
+    "Pinturas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paints"
+          }
+        }
+      }
+    },
+    "Preparando…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparing…"
+          }
+        }
+      }
+    },
+    "Protección" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protection"
+          }
+        }
+      }
+    },
     "¿Qué quieres lograr?" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -435,6 +1545,16 @@
         }
       }
     },
+    "Rol" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Role"
+          }
+        }
+      }
+    },
     "¿Salir de la demostración?" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -442,6 +1562,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Exit the demo?"
+          }
+        }
+      }
+    },
+    "Semana %lld · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Week %lld · %@"
+          }
+        }
+      }
+    },
+    "Sin configurar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not set up"
+          }
+        }
+      }
+    },
+    "Sueños" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sueños"
+          }
+        }
+      }
+    },
+    "Te falta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You still need"
+          }
+        }
+      }
+    },
+    "Te falta dinero" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You don’t have enough money"
           }
         }
       }
@@ -458,6 +1628,196 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "¿Te invitaron?"
+          }
+        }
+      }
+    },
+    "Telescopio" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telescope"
+          }
+        }
+      }
+    },
+    "%@ tendrá" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ will have"
+          }
+        }
+      }
+    },
+    "Tendrás" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You’ll have"
+          }
+        }
+      }
+    },
+    "Te quedarán" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You’ll have left"
+          }
+        }
+      }
+    },
+    "%@ tiene" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ has"
+          }
+        }
+      }
+    },
+    "Tienes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have"
+          }
+        }
+      }
+    },
+    "Toca una para ver su dinero y sus metas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap one to see its money and goals."
+          }
+        }
+      }
+    },
+    "Todavía no tiene metas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No goals yet."
+          }
+        }
+      }
+    },
+    "Tu familia" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your family"
+          }
+        }
+      }
+    },
+    "Tu plan por semanas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your week-by-week plan"
+          }
+        }
+      }
+    },
+    "Tu rol y tu acceso" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your role and access"
+          }
+        }
+      }
+    },
+    "Usar una foto" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use a photo"
+          }
+        }
+      }
+    },
+    "Vas a gastar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You’ll spend"
+          }
+        }
+      }
+    },
+    "Vas a poner" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You’ll add"
+          }
+        }
+      }
+    },
+    "Verde entra (+).\nRojo sale (−)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Green is money in (+).\nRed is money out (−)."
+          }
+        }
+      }
+    },
+    "Ver metas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See goals"
+          }
+        }
+      }
+    },
+    "Ver todos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See all"
+          }
+        }
+      }
+    },
+    "Videojuego" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video game"
+          }
+        }
+      }
+    },
+    "¡Ya te alcanza!" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have enough!"
           }
         }
       }
@@ -560,6 +1920,16 @@
         }
       }
     },
+    "Última comprobación: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last checked: %@"
+          }
+        }
+      }
+    },
     "🇩🇴 Pesos" : {
       "localizations" : {
         "en" : {
@@ -592,9 +1962,7 @@
         }
       }
     },
-    "🎉" : {
-
-    },
+    "🎉" : {},
     "Abre el detalle de esta alcancía" : {
       "extractionState" : "stale",
       "localizations" : {

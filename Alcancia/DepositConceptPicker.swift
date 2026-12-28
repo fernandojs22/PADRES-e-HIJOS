@@ -9,6 +9,12 @@ enum DepositConcepts {
     "Aporte familiar",
   ]
 
+  /// Admite los conceptos de la lista y uno escrito para este depósito.
+  static func isValid(_ concept: String) -> Bool {
+    let name = concept.trimmingCharacters(in: .whitespacesAndNewlines)
+    return (1...120).contains(name.count) && name.rangeOfCharacter(from: .newlines) == nil
+  }
+
   static func custom(from data: Data?) -> [String] {
     data.flatMap { try? JSONDecoder().decode([String].self, from: $0) } ?? defaults
   }
@@ -55,16 +61,39 @@ private struct StoredDepositConceptPicker: View {
 
 private struct DepositConceptOptions: View {
   @Binding var selection: String
+  @State private var writing = false
   let options: [String]
+
+  private static let otherID = "\u{0}otro"
 
   var body: some View {
     let concepts = [DepositConcepts.weekly] + options
-    Picker("Concepto", selection: $selection) {
-      if !concepts.contains(selection) {
-        Text(selection).tag(selection)
+    let custom = writing || !concepts.contains(selection)
+    VStack(spacing: 10) {
+      ConceptPickGrid(
+        options: concepts.map {
+          ConceptOption(
+            concept: $0, symbol: DreamArtwork.movementSymbol(concept: $0, credit: true))
+        } + [ConceptOption(
+          concept: Self.otherID, symbol: "💰", title: AppLanguage.text("Otro"))],
+        selection: custom ? Self.otherID : selection
+      ) { option in
+        if option.concept == Self.otherID {
+          if !custom { selection = "" }
+          writing = true
+        } else {
+          writing = false
+          selection = option.concept
+        }
       }
-      ForEach(concepts, id: \.self) { concept in
-        Text(concept).tag(concept)
+      if custom {
+        HStack {
+          TextField("Escribe el concepto", text: $selection)
+            .submitLabel(.done)
+            .accessibilityLabel("Concepto")
+          Image(systemName: "pencil").foregroundStyle(Palette.muted).accessibilityHidden(true)
+        }
+        .dreamField()
       }
     }
   }

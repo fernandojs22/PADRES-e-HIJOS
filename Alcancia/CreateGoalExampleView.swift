@@ -2,11 +2,14 @@ import SwiftUI
 
 struct CreateGoalExampleView: View {
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.dreamLayout) private var layout
   @Environment(\.savingsGoalWorkspace) private var workspace
   @State private var draftID = UUID()
   @State private var selectedBankID: String?
   @State private var goalName: String
   @State private var targetAmount: String
+  /// Vacío mientras la persona no elige: el nombre sugiere el dibujo.
+  @State private var chosenSymbol: String?
   @State private var hasTargetDate: Bool
   @State private var targetDate: Date
   @State private var dateWasEdited = false
@@ -37,6 +40,7 @@ struct CreateGoalExampleView: View {
     self.onExampleEdit = onExampleEdit
     _goalName = State(initialValue: editing?.name ?? "")
     _targetAmount = State(initialValue: editing.map { String($0.target / 100) } ?? "")
+    _chosenSymbol = State(initialValue: editing?.symbol)
     _hasTargetDate = State(initialValue: editing == nil || editing?.targetDate != nil)
     _targetDate = State(initialValue: editing?.targetDate ?? Calendar.current.startOfDay(for: .now))
   }
@@ -47,7 +51,21 @@ struct CreateGoalExampleView: View {
       let units = Int(targetAmount), (1...(SavingsGoalDraft.maximumTarget / 100)).contains(units)
     else { return nil }
     return SavingsGoalDraft(
-      name: name, target: units * 100, targetDate: hasTargetDate ? targetDate : nil)
+      name: name, target: units * 100, targetDate: hasTargetDate ? targetDate : nil,
+      symbol: storesSymbol ? chosenSymbol : nil)
+  }
+
+  private var storesSymbol: Bool {
+    guard let workspace, let destinationID else { return true }
+    return workspace.storesSymbol(destinationID)
+  }
+
+  private var visibleSymbol: String {
+    DreamArtwork.goalSymbol(name: goalName, chosen: storesSymbol ? chosenSymbol : nil)
+  }
+
+  private var currency: String? {
+    editing?.currency ?? destinationID.flatMap { workspace?.bank($0)?.currency }
   }
 
   private var startDate: Date {
@@ -64,19 +82,6 @@ struct CreateGoalExampleView: View {
     return editing?.bankID ?? bankID ?? piggyBankName ?? workspace?.personalBankID
   }
 
-  private var bankPicker: some View {
-    Section("Alcancía") {
-      Picker("Alcancía", selection: Binding(
-        get: { destinationID }, set: { selectedBankID = $0 }
-      )) {
-        Text("Elige una alcancía").tag(nil as String?)
-        ForEach(workspace?.availableBanks() ?? []) { bank in
-          Text(bank.name).tag(bank.id as String?)
-        }
-      }
-    }
-  }
-
   private var suggestedDate: Date? {
     guard let workspace, editing == nil || workspace.administrator,
       let destination = destinationID,
@@ -88,90 +93,31 @@ struct CreateGoalExampleView: View {
   }
 
   var body: some View {
-    Form {
-      Section {
-        Label {
-          VStack(alignment: .leading, spacing: 5) {
-            Text(editing == nil ? "¡Vamos por tu meta!" : "Ajusta lo que quieres lograr")
-              .font(.headline)
-            Text("Piensa en algo que quieras comprar o lograr.")
-              .font(.subheadline)
-              .foregroundStyle(.secondary)
+    DreamScreen(
+      title: Text(editing == nil ? "Crear meta" : "Editar meta"),
+      subtitle: Text(editing == nil ? "¡Vamos por tu meta!" : "Ajusta lo que quieres lograr"),
+      leading: editing == nil ? .back : .close
+    ) {
+      if layout == .tabletLandscape {
+        HStack(alignment: .top, spacing: 20) {
+          VStack(alignment: .leading, spacing: 22) {
+            fields
+            submitButtons
           }
-        } icon: {
-          Image(systemName: "star.fill")
-            .font(.title2)
-            .foregroundStyle(.orange)
-            .padding(12)
-            .background(Color.yellow.opacity(0.16), in: Circle())
-            .accessibilityHidden(true)
+          .dreamCard(padding: 24, radius: 28)
+          preview.frame(width: 320)
         }
-      }
-      if allowsBankSelection, workspace != nil {
-        bankPicker
-      } else if let bankName = editing?.bankName ?? piggyBankName {
-        Section("Alcancía") { LabeledContent("Alcancía", value: bankName) }
-      }
-      Section {
-        TextField("¿Qué quieres lograr?", text: $goalName)
-          .textInputAutocapitalization(.sentences)
-        LabeledContent("¿Cuánto cuesta?") {
-          TextField("Monto", text: $targetAmount)
-            .keyboardType(.numberPad)
-            .multilineTextAlignment(.trailing)
-            .onChange(of: targetAmount) { _, value in
-              targetAmount = String(value.filter { ("0"..."9").contains($0) }.prefix(9))
-            }
+      } else if layout.isTablet {
+        VStack(alignment: .leading, spacing: 22) {
+          fields
+          preview
+          submitButtons
         }
-        Toggle("Elegir fecha deseada", isOn: $hasTargetDate)
-        if hasTargetDate {
-          if editing != nil, let suggestedDate {
-            Button("Usar fecha sugerida") {
-              targetDate = suggestedDate
-              dateWasEdited = false
-            }
-          }
-          DatePicker(
-            "¿Cuándo quieres lograrlo?", selection: Binding(
-              get: { targetDate },
-              set: { targetDate = $0; dateWasEdited = true }),
-            in: startDate..., displayedComponents: .date)
-        }
-      } header: {
-        Text("Tu meta")
-      } footer: {
-        Text("Ingresa el monto en unidades enteras. La fecha es opcional.")
-        if suggestedDate != nil {
-          Text("La mesada semanal sugiere una fecha que puedes cambiar.")
-        }
-      }
-      Section {
-        Button {
-          Task { await submit() }
-        } label: {
-          let title = saving ? "Guardando…" : (editing == nil ? "Guardar meta" : "Guardar cambios")
-          Label(LocalizedStringKey(title), systemImage: "checkmark.circle.fill")
-            .font(.headline)
-            .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(PrimaryActionButtonStyle())
-        .listRowBackground(Color.clear)
-        .disabled(draft == nil || saving || showingSummary
-                  || (allowsBankSelection && workspace != nil && destinationID == nil))
-        Text(workspace == nil ? "Demostración: los cambios serán temporales."
-          : "Al completar tu meta, registraremos su importe como un gasto.")
-          .font(.footnote)
-          .foregroundStyle(.secondary)
-      }
-      if let editing, !editing.completed,
-        workspace?.administrator == true
-      {
-        Section {
-          Button("Eliminar meta", systemImage: "trash", role: .destructive) {
-            confirmDelete = true
-          }
-          .disabled(saving)
-        }
+        .dreamCard(padding: 26, radius: 28)
+      } else {
+        fields
+        preview
+        submitButtons
       }
     }
     .onChange(of: suggestedDate, initial: true) { _, date in
@@ -179,18 +125,6 @@ struct CreateGoalExampleView: View {
     }
     .onChange(of: targetAmount) { _, _ in
       if editing != nil, let suggestedDate, !dateWasEdited { targetDate = suggestedDate }
-    }
-    .scrollContentBackground(.hidden)
-    .background(Color(red: 0.99, green: 0.97, blue: 0.95))
-    .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
-    .navigationTitle(editing == nil ? "Crear meta" : "Editar meta")
-    .navigationBarTitleDisplayMode(.inline)
-    .toolbar {
-      if editing != nil {
-        ToolbarItem(placement: .cancellationAction) {
-          Button("Cancelar") { dismiss() }
-        }
-      }
     }
     .alert(
       workspace == nil ? "Tu meta de ejemplo" : (confirmed ? "Meta guardada" : "Solicitud enviada"),
@@ -233,6 +167,148 @@ struct CreateGoalExampleView: View {
     }
   }
 
+  @ViewBuilder
+  private var fields: some View {
+    bankField
+    VStack(alignment: .leading, spacing: 10) {
+      DreamFieldLabel(title: "¿Qué quieres lograr?")
+      TextField("Escribe tu meta", text: $goalName)
+        .textInputAutocapitalization(.sentences)
+        .submitLabel(.done)
+        .accessibilityLabel("¿Qué quieres lograr?")
+        .dreamField()
+    }
+    if storesSymbol {
+      VStack(alignment: .leading, spacing: 10) {
+        DreamFieldLabel(title: "Elige un dibujo")
+        symbolGrid
+      }
+    }
+    VStack(alignment: .leading, spacing: 10) {
+      DreamFieldLabel(title: "¿Cuánto cuesta?")
+      DreamAmountField(
+        digits: $targetAmount, currency: currency, maximumDigits: 9,
+        quickAmounts: [500, 1_000, 2_000])
+    }
+    VStack(alignment: .leading, spacing: 10) {
+      Toggle("Elegir fecha deseada", isOn: $hasTargetDate).tint(Palette.blue).dreamField()
+      if hasTargetDate {
+        DreamDateField(
+          date: Binding(get: { targetDate }, set: { targetDate = $0; dateWasEdited = true }),
+          range: startDate...
+        ) { Text("¿Cuándo quieres lograrlo?") }
+        if editing != nil, let suggestedDate {
+          Button("Usar fecha sugerida") {
+            targetDate = suggestedDate
+            dateWasEdited = false
+          }
+          .dreamFont(15.5, .bold, relativeTo: .subheadline)
+        }
+        if suggestedDate != nil {
+          Text("La mesada semanal sugiere una fecha que puedes cambiar.")
+            .dreamFont(14.5, relativeTo: .footnote).foregroundStyle(Palette.muted)
+        }
+      }
+    }
+  }
+
+  @ViewBuilder
+  private var bankField: some View {
+    if allowsBankSelection, let workspace {
+      VStack(alignment: .leading, spacing: 10) {
+        DreamFieldLabel(title: "¿Para qué alcancía?")
+        BankPickGrid(
+          destinations: workspace.availableBanks().map { bank in
+            MovementBankDestination(
+              id: bank.id, name: bank.name, balance: bank.balance, currency: bank.currency,
+              avatar: bank.avatar, tint: bank.tint) { _, _, _, _ in }
+          },
+          selection: Binding(get: { destinationID ?? "" }, set: { selectedBankID = $0 }))
+      }
+    } else if let bankName = editing?.bankName ?? piggyBankName {
+      let bank = destinationID.flatMap { workspace?.bank($0) }
+      HStack(spacing: 10) {
+        Text("Alcancía")
+        Spacer(minLength: 8)
+        if let bank {
+          DreamAvatar(avatar: bank.avatar, size: 42, background: bank.tint.circle, border: 3)
+        }
+        Text(verbatim: bankName).lineLimit(2)
+      }
+      .dreamField(height: 58)
+      .accessibilityElement(children: .combine)
+    }
+  }
+
+  private var symbolGrid: some View {
+    let options = DreamArtwork.goalOptions(for: goalName, chosen: chosenSymbol)
+      .map(GoalSymbolOption.init)
+    return DreamGrid(items: options, columns: 4, spacing: 9, stretchesLastRow: false) { option in
+      DreamPick(
+        selected: visibleSymbol == option.id, minHeight: 72,
+        action: { chosenSymbol = option.id }
+      ) {
+        DreamPicture(symbol: option.id, size: layout.isTablet ? 56 : 44)
+      }
+      .accessibilityLabel(Text(DreamArtwork.name(for: option.id)))
+    }
+  }
+
+  private var preview: some View {
+    let tall = layout == .tabletLandscape
+    let name = goalName.trimmingCharacters(in: .whitespacesAndNewlines)
+    let bubble = DreamBubble(padding: tall ? 18 : 12) {
+      VStack(alignment: .leading, spacing: 2) {
+        Text("Tu meta").dreamFont(14.5, .bold, relativeTo: .subheadline)
+          .foregroundStyle(Palette.muted)
+        Text(verbatim: name.isEmpty ? "…" : name)
+          .dreamFont(tall ? 26 : 21, .heavy, relativeTo: .title3)
+          .lineLimit(2).minimumScaleFactor(0.7)
+        Text(verbatim: MovementWorkspace.amount(
+          (Int(targetAmount) ?? 0) * 100, currency: currency))
+          .dreamFont(18, .bold, relativeTo: .headline).foregroundStyle(Palette.green)
+          .lineLimit(1).minimumScaleFactor(0.6)
+      }
+    }
+    return ZStack(alignment: tall ? .top : .leading) {
+      DreamLandscape(
+        horizon: 0.62, top: DreamLandscape.dreamTop, low: DreamLandscape.dreamLow,
+        showsSun: false, showsTrees: tall)
+      DreamPicture(symbol: visibleSymbol, size: tall ? 190 : 104)
+        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: tall ? .bottom : .trailing)
+        .padding(tall ? 70 : 20)
+      bubble.padding(tall ? 20 : 12)
+        .frame(maxWidth: tall ? .infinity : 230, alignment: tall ? .top : .leading)
+    }
+    .frame(minHeight: tall ? 480 : 132)
+    .fixedSize(horizontal: false, vertical: true)
+    .clipShape(RoundedRectangle(cornerRadius: tall ? 32 : 26, style: .continuous))
+    .accessibilityElement(children: .combine)
+  }
+
+  @ViewBuilder
+  private var submitButtons: some View {
+    Button { Task { await submit() } } label: {
+      DreamButtonLabel(
+        saving ? "Guardando…" : (editing == nil ? "Guardar meta" : "Guardar cambios"),
+        systemImage: "checkmark.circle.fill", tone: .blue, height: 62, size: 19)
+    }
+    .buttonStyle(DreamPressStyle())
+    .disabled(draft == nil || saving || showingSummary
+              || (allowsBankSelection && workspace != nil && destinationID == nil))
+    Text(workspace == nil ? "Demostración: los cambios serán temporales."
+      : "Al completar tu meta, registraremos su importe como un gasto.")
+      .dreamFont(14.5, relativeTo: .footnote)
+      .foregroundStyle(Palette.muted)
+    if let editing, !editing.completed, workspace?.administrator == true {
+      Button { confirmDelete = true } label: {
+        DreamButtonLabel("Eliminar meta", systemImage: "trash.fill", tone: .destructive)
+      }
+      .buttonStyle(DreamPressStyle())
+      .disabled(saving)
+    }
+  }
+
   private func submit() async {
     guard let draft, !saving, !showingSummary else { return }
     saving = true
@@ -259,6 +335,10 @@ struct CreateGoalExampleView: View {
       self.error = (error as? LocalizedError)?.errorDescription ?? "Vuelve a intentar."
     }
   }
+}
+
+private struct GoalSymbolOption: Identifiable {
+  let id: String
 }
 
 #Preview {

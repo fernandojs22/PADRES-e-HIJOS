@@ -35,7 +35,7 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		F19200000000000000000001 /* Recursos de referencia fuera del paquete */ = {
+		F19200000000000000000001 /* Exceptions for "Alcancia" folder in "Alcancia" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				"AssetsPropuestas/Iconos/cofre-azul-anterior-1024.png",
@@ -43,7 +43,7 @@
 				"AssetsPropuestas/Iconos/opcion-2-familia.png",
 				"AssetsPropuestas/Iconos/opcion-3-cofre.png",
 				"AssetsPropuestas/Mockups/administrador-registrar-gasto.png",
-				Resources/celebracion-meta.mp4,
+				"Resources/celebracion-meta.mp4",
 			);
 			target = A00000000000000000000002 /* Alcancia */;
 		};
@@ -53,7 +53,7 @@
 		A0000000000000000000000A /* Alcancia */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				F19200000000000000000001 /* Recursos de referencia fuera del paquete */,
+				F19200000000000000000001 /* Exceptions for "Alcancia" folder in "Alcancia" target */,
 			);
 			path = Alcancia;
 			sourceTree = "<group>";

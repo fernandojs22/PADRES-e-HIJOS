@@ -9,6 +9,7 @@ struct RegisterExpenseView: View {
   private let destinations: [MovementBankDestination]
   private let bankName: String?
   private let bankID: String?
+  private let bank: MovementWorkspace.BankOption?
   private let awaitsConfirmation: Bool
   private let submit: ((UUID, String, String, Date) async throws -> Void)?
   @State private var saving = false
@@ -27,13 +28,15 @@ struct RegisterExpenseView: View {
 
   init(
     member: ExamplePiggyBank? = nil, initialPiggyBank: String = "Xavier",
-    bankName: String? = nil, bankID: String? = nil, awaitsConfirmation: Bool = false,
+    bankName: String? = nil, bankID: String? = nil,
+    bank: MovementWorkspace.BankOption? = nil, awaitsConfirmation: Bool = false,
     destinations: [MovementBankDestination] = [],
     submit: ((UUID, String, String, Date) async throws -> Void)? = nil
   ) {
     self.member = member
     self.bankName = bankName
     self.bankID = bankID
+    self.bank = bank
     self.destinations = destinations
     self.awaitsConfirmation = awaitsConfirmation
     self.submit = submit
@@ -41,95 +44,64 @@ struct RegisterExpenseView: View {
       ids: destinations.map(\.id), fallback: initialPiggyBank))
   }
 
-  var body: some View {
-    Form {
-      Section {
-        Label {
-          VStack(alignment: .leading, spacing: 4) {
-            Text("¡Anota tu gasto!").font(.headline)
-            Text(isDemo
-              ? "Registra un ejemplo para ver los detalles de tu compra."
-              : "Guarda un gasto ficticio y consulta cuánto dinero te queda.")
-              .font(.subheadline)
-              .foregroundStyle(.secondary)
-          }
-        } icon: {
-          Image(systemName: "cart.fill")
-            .font(.title2)
-            .foregroundStyle(.orange)
-            .padding(12)
-            .background(.orange.opacity(0.14), in: Circle())
-            .accessibilityHidden(true)
-        }
-      }
+  private var selection: MovementFormSelection {
+    MovementFormSelection(
+      destinations: destinations, selectedID: selectedMember, bank: bank, workspace: workspace)
+  }
 
-      Section("Datos del gasto") {
-        if !destinations.isEmpty {
-          Picker("Alcancía", selection: $selectedMember) {
-            if destinations.count > 1 { Text("Elige una alcancía").tag("") }
-            ForEach(destinations) { destination in
-              Text(destination.name).tag(destination.id)
-            }
-          }
-          .pickerStyle(.menu)
-        } else if member != nil || bankName != nil {
-          LabeledContent("Tu alcancía", value: destinationName)
-        } else {
-          Picker("Alcancía", selection: $selectedMember) {
-            if workspace == nil {
-              Text("Xavier").tag("Xavier")
-              Text("Josefina").tag("Josefina")
-              Label("Vacaciones", systemImage: "person.2.fill").tag("Vacaciones")
-            } else {
-              Text("Alcancía del miembro").tag("Xavier")
-            }
-          }
-          .accessibilityValue(
-            selectedMember == "Vacaciones" ? "Vacaciones, compartida" : selectedMember)
-        }
-        TextField("Monto", text: $amount)
-          .font(.title2.weight(.semibold))
-          .padding(.vertical, 6)
-          .keyboardType(.numberPad)
-          .accessibilityHint("Escribe el importe en unidades enteras.")
-          .onChange(of: amount) { _, newValue in
-            amount = String(newValue.filter { ("0"..."9").contains($0) })
-          }
-        TextField("Concepto", text: $expenseDescription)
-          .font(.title2.weight(.semibold))
-          .padding(.vertical, 6)
-        DatePicker("Fecha", selection: $date, displayedComponents: .date)
-      }
+  /// Un perfil de miembro habla en primera persona; el administrador ve el nombre.
+  private var isOwnBank: Bool { member != nil || workspace?.administrator == false }
 
-      Section {
-        Button {
-          Task { await complete() }
-        } label: {
-          Label(saving ? "Guardando…" : "Completar gasto", systemImage: "checkmark.circle.fill")
-            .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(PrimaryActionButtonStyle(color: Palette.coral))
-        .listRowBackground(Color.clear)
-        .disabled(
-          saving || showingDetails
-            || !MovementDestinationSelection.isValid(selectedMember, ids: destinations.map(\.id))
-            || !amount.contains { $0 != "0" }
-            || expenseDescription.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        )
-        if let saveError {
-          Label(saveError, systemImage: "exclamationmark.circle")
-        } else if isDemo {
-          Text("Demostración: no se guardará ningún movimiento.")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-        }
-      }
+  private var quickConcepts: [ConceptOption] {
+    [("Merienda", "🧃"), ("Juguete", "🧸"), ("Libro", "📚"), ("Regalo", "🎁")].map {
+      ConceptOption(concept: AppLanguage.text($0.0), symbol: $0.1)
     }
-    .scrollContentBackground(.hidden)
-    .background(Color(red: 0.99, green: 0.97, blue: 0.95))
-    .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
-    .navigationTitle("Anotar un gasto")
-    .navigationBarTitleDisplayMode(.inline)
+  }
+
+  private var canSubmit: Bool {
+    !saving && !showingDetails
+      && MovementDestinationSelection.isValid(selectedMember, ids: destinations.map(\.id))
+      && amount.contains { $0 != "0" }
+      && !expenseDescription.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+  }
+
+  var body: some View {
+    MovementFormScreen(
+      title: "Anotar un gasto", subtitle: "Guarda un gasto ficticio.", selection: selection,
+      amount: amount, expense: true, isOwnBank: isOwnBank
+    ) {
+      MovementBankField(
+        label: "¿De qué alcancía?", destinations: destinations, bank: bank,
+        bankName: member?.name ?? bankName, isOwnBank: isOwnBank, selection: $selectedMember)
+      VStack(alignment: .leading, spacing: 10) {
+        DreamFieldLabel(title: isOwnBank ? "¿Cuánto gastaste?" : "Importe")
+        DreamAmountField(
+          digits: $amount, currency: selection.currency, quickAmounts: [25, 50, 100, 200])
+      }
+      VStack(alignment: .leading, spacing: 10) {
+        DreamFieldLabel(title: isOwnBank ? "¿En qué lo gastaste?" : "Concepto")
+        ConceptPickGrid(options: quickConcepts, selection: expenseDescription) {
+          expenseDescription = $0.concept
+        }
+        HStack {
+          TextField("Escribe el concepto", text: $expenseDescription)
+            .submitLabel(.done)
+            .accessibilityLabel("Concepto")
+          Image(systemName: "pencil").foregroundStyle(Palette.muted).accessibilityHidden(true)
+        }
+        .dreamField()
+      }
+      DreamDateField(date: $date) { Text("Fecha") }
+    } submit: {
+      Button { Task { await complete() } } label: {
+        DreamButtonLabel(
+          saving ? "Guardando…" : "Completar gasto", systemImage: "checkmark.circle.fill",
+          tone: .coral, height: 62, size: 19)
+      }
+      .buttonStyle(DreamPressStyle())
+      .disabled(!canSubmit)
+      MovementFormStatus(error: saveError, isDemo: isDemo)
+    }
     .alert(awaitsConfirmation ? "Gasto enviado" : (isDemo ? "Detalle del gasto" : "Gasto guardado"),
       isPresented: $showingDetails
     ) {
@@ -148,9 +120,7 @@ struct RegisterExpenseView: View {
   }
 
   private func complete() async {
-    guard !saving, !showingDetails,
-      MovementDestinationSelection.isValid(selectedMember, ids: destinations.map(\.id))
-    else { return }
+    guard canSubmit else { return }
     saving = true
     defer { saving = false }
     do {

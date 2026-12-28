@@ -3,6 +3,7 @@ import SwiftUI
 struct GoalDetailExampleView: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dreamLayout) private var layout
   @Environment(\.savingsGoalWorkspace) private var workspace
   @State private var example: SavingsGoal
   @State private var editingGoal: SavingsGoal?
@@ -14,6 +15,8 @@ struct GoalDetailExampleView: View {
   @State private var saving = false
   @State private var confirmed = true
   @State private var completedExpense = ""
+  @State private var celebratedGoal: SavingsGoal?
+  @State private var celebratedBalance: Int?
   @State private var error: String?
 
   let editable: Bool
@@ -29,18 +32,20 @@ struct GoalDetailExampleView: View {
   }
 
   var body: some View {
-    Group {
+    DreamScreen(
+      title: Text(verbatim: currentGoal?.name ?? AppLanguage.text("Mi meta")),
+      subtitle: currentGoal.map(status), leading: .back
+    ) {
       if let goal = currentGoal {
-        goalForm(goal)
+        if goal.completed { completedContent(goal) } else { pendingContent(goal) }
+        Text(workspace == nil ? "Datos de ejemplo."
+          : "Completar la meta registra un gasto en tu alcancía.")
+          .dreamFont(14.5, relativeTo: .footnote)
+          .foregroundStyle(Palette.muted)
       } else {
         ContentUnavailableView("Meta no disponible", systemImage: "star.slash")
       }
     }
-    .scrollContentBackground(.hidden)
-    .background(Color(red: 0.99, green: 0.97, blue: 0.95))
-    .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
-    .navigationTitle(currentGoal?.shared == true ? "Meta compartida" : "Mi meta")
-    .navigationBarTitleDisplayMode(.inline)
     .alert("¿Completaste tu meta?", isPresented: $showingConfirmation) {
       Button("Cancelar", role: .cancel) {}
       Button("¡Logré mi meta!") { Task { await complete() } }
@@ -87,7 +92,7 @@ struct GoalDetailExampleView: View {
       Text("Se quitará la meta. El gasto registrado al completarla seguirá en el historial.")
     }
     .fullScreenCover(isPresented: $showingCelebration, onDismiss: { dismiss() }) {
-      GoalCelebrationView()
+      GoalCelebrationView(goal: celebratedGoal, avatar: avatar, balance: celebratedBalance)
     }
     .sheet(item: $editingGoal, onDismiss: {
       if wasDeleted { dismiss() }
@@ -99,95 +104,122 @@ struct GoalDetailExampleView: View {
         }) { draft in
           example = SavingsGoal(
             id: goal.id, bankName: goal.bankName, name: draft.name, available: goal.available,
-            target: draft.target, targetDate: draft.targetDate)
+            target: draft.target, targetDate: draft.targetDate, symbol: draft.symbol)
         }
         .environment(\.savingsGoalWorkspace, workspace)
       }
     }
   }
 
-  private func goalForm(_ goal: SavingsGoal) -> some View {
-    Form {
-      Section {
-        Label {
-          VStack(alignment: .leading, spacing: 5) {
-            HStack {
-              Text(goal.name).font(.title2.bold())
-              if goal.shared { SharedPiggyBankBadge() }
-            }
-            Text(goal.completed ? "Meta completada" : "En camino").foregroundStyle(.secondary)
-          }
-        } icon: {
-          Image(systemName: goal.completed ? "checkmark.seal.fill" : "star.fill")
-            .foregroundStyle(goal.completed ? .green : .orange)
-            .padding(12)
-            .background(Color.yellow.opacity(0.16), in: Circle())
+  private var avatar: BankAvatar {
+    if let workspace { return workspace.avatar(for: example) }
+    return ExamplePiggyBank.allCases.first { $0.name == example.bankName }?.bankAvatar ?? .unknown
+  }
+
+  private func status(_ goal: SavingsGoal) -> Text {
+    if goal.completed { return Text("Meta completada") }
+    guard let date = goal.targetDate else { return Text("En camino · sin fecha") }
+    let text = date.formatted(
+      Date.FormatStyle(locale: AppLanguage.currentLocale).day().month(.wide).year())
+    return Text("Para el \(text)")
+  }
+
+  private func money(_ value: Int, of goal: SavingsGoal) -> String {
+    MovementWorkspace.amount(value, currency: goal.currency)
+  }
+
+  @ViewBuilder
+  private func pendingContent(_ goal: SavingsGoal) -> some View {
+    GoalTrail(
+      goal: goal, avatar: avatar, height: layout.isTablet ? 380 : 262, horizon: 0.46,
+      showsTrees: true
+    ) {
+      DreamBubble(padding: layout.isTablet ? 16 : 11) {
+        VStack(alignment: .leading, spacing: 0) {
+          Text(goal.canComplete ? "¡Ya te alcanza!" : "Estás en camino")
+            .dreamFont(14.5, .bold, relativeTo: .subheadline).foregroundStyle(Palette.muted)
+          Text(verbatim: "\(goal.percent)%")
+            .dreamFont(layout.isTablet ? 42 : 32, .heavy, relativeTo: .title)
+            .foregroundStyle(Palette.green)
         }
       }
-      Section("Tu progreso") {
-        LabeledContent(
-          "Objetivo", value: MovementWorkspace.amount(goal.target, currency: goal.currency))
-        LabeledContent(
-          "Disponible", value: MovementWorkspace.amount(goal.available, currency: goal.currency))
-        if !goal.completed {
-          LabeledContent(
-            "Te falta", value: MovementWorkspace.amount(goal.remaining, currency: goal.currency))
-        }
-        ProgressView(value: goal.progress)
-          .tint(.green)
-          .accessibilityLabel("Progreso de la meta")
-        LabeledContent("Fecha deseada") {
-          if let date = goal.targetDate {
-            Text(date, format: .dateTime.day().month(.wide).year())
-          } else {
-            Text("Sin fecha")
-          }
-        }
-        if !goal.completed {
-          NavigationLink {
-            WeeklySavingsExampleView(goal: goal)
-          } label: {
-            Label("Ver cuánto ahorrar", systemImage: "calendar")
-          }
+      .padding(14)
+    }
+    if goal.shared {
+      HStack(spacing: 8) {
+        Text(verbatim: goal.bankName).dreamFont(16, .bold)
+        DreamTag.shared
+      }
+    }
+    amounts(goal)
+    if editable {
+      Button { showingConfirmation = true } label: {
+        DreamButtonLabel(
+          "¡Logré mi meta!", systemImage: "checkmark.seal.fill",
+          tone: goal.canComplete ? .success : .blue, height: 62, size: 20)
+      }
+      .buttonStyle(DreamPressStyle())
+      .disabled(!goal.canComplete || saving)
+      if !goal.canComplete {
+        Text("Podrás completar esta meta cuando tengas suficiente dinero disponible.")
+          .dreamFont(14.5, relativeTo: .footnote)
+          .foregroundStyle(Palette.muted)
+      }
+    }
+    DreamPair {
+      NavigationLink { WeeklySavingsExampleView(goal: goal) } label: {
+        DreamButtonLabel("Ver cuánto ahorrar", systemImage: "calendar", tone: .blue, size: 16)
+      }
+      if editable {
+        Button { editingGoal = goal } label: {
+          DreamButtonLabel("Editar meta", systemImage: "pencil", tone: .soft, size: 16)
         }
       }
-      if editable && !goal.completed {
-        Section {
-          Button {
-            editingGoal = goal
-          } label: {
-            Label("Editar meta", systemImage: "pencil")
-              .font(.headline)
-              .frame(maxWidth: .infinity)
-          }
-          Button { showingConfirmation = true } label: {
-            Label("¡Logré mi meta!", systemImage: "checkmark.seal.fill")
-              .font(.headline)
-              .frame(maxWidth: .infinity)
-          }
-          .buttonStyle(PrimaryActionButtonStyle())
-          .listRowBackground(Color.clear)
-          .disabled(!goal.canComplete || saving)
-        } footer: {
-          if !goal.canComplete {
-            Text("Podrás completar esta meta cuando tengas suficiente dinero disponible.")
-          }
-        }
+    }
+    .buttonStyle(DreamPressStyle())
+  }
+
+  private func amounts(_ goal: SavingsGoal) -> some View {
+    DreamPair(spacing: layout.isTablet ? 16 : 9) {
+      amountCard("Tienes", money(goal.available, of: goal), color: Color(hex: 0xCFF6E1))
+      amountCard("Te falta", money(goal.remaining, of: goal), color: Color(hex: 0xFFE7E3))
+      amountCard("Cuesta", money(goal.target, of: goal), color: Color(hex: 0xFFF0C2))
+    }
+  }
+
+  private func amountCard(_ title: LocalizedStringKey, _ value: String, color: Color) -> some View {
+    VStack(spacing: 2) {
+      Text(title).dreamFont(14.5, .bold, relativeTo: .subheadline)
+        .foregroundStyle(Palette.cardMuted)
+      Text(verbatim: value).dreamFont(layout.isTablet ? 30 : 21, .heavy, relativeTo: .title3)
+        .lineLimit(1).minimumScaleFactor(0.5)
+    }
+    .frame(maxWidth: .infinity)
+    .dreamCard(color, padding: 12, radius: 20)
+    .accessibilityElement(children: .combine)
+  }
+
+  @ViewBuilder
+  private func completedContent(_ goal: SavingsGoal) -> some View {
+    VStack(spacing: 12) {
+      DreamPicture(symbol: goal.displaySymbol, size: layout.isTablet ? 160 : 120)
+        .accessibilityHidden(true)
+      HStack(spacing: 8) {
+        DreamTile(systemImage: "checkmark", color: .green, size: 36)
+        Text("Meta completada").dreamFont(21, .heavy, relativeTo: .title3)
       }
-      if goal.completed, workspace?.administrator == true {
-        Section {
-          Button("Eliminar meta", systemImage: "trash", role: .destructive) {
-            confirmingDeletion = true
-          }
-          .disabled(saving)
-        }
+      Text(verbatim: money(goal.target, of: goal)).dreamFont(30, .heavy, relativeTo: .title)
+        .foregroundStyle(Palette.green)
+      if goal.shared { DreamTag.shared }
+    }
+    .frame(maxWidth: .infinity)
+    .dreamCard(Palette.butter, padding: 24, radius: 28)
+    if workspace?.administrator == true {
+      Button { confirmingDeletion = true } label: {
+        DreamButtonLabel("Eliminar meta", systemImage: "trash.fill", tone: .destructive)
       }
-      Section {
-        Text(workspace == nil ? "Datos de ejemplo."
-          : "Completar la meta registra un gasto en tu alcancía.")
-          .font(.footnote)
-          .foregroundStyle(.secondary)
-      }
+      .buttonStyle(DreamPressStyle())
+      .disabled(saving)
     }
   }
 
@@ -195,6 +227,8 @@ struct GoalDetailExampleView: View {
     guard editable, !saving, let goal = currentGoal, goal.canComplete else { return }
     saving = true
     defer { saving = false }
+    celebratedGoal = goal
+    celebratedBalance = goal.available - goal.target
     do {
       if let workspace {
         confirmed = try await workspace.complete(goal.id)

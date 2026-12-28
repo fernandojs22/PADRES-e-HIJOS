@@ -15,11 +15,13 @@ VIEW_TEXT = re.compile(
 FORMAT = re.compile(r"%(?:\d+\$)?(?:@|(?:ll|l|z)?[diuf])")
 INTEGER_EXPRESSIONS = {
     "index + 1", "bankCatalogState.pending.count",
-    "FamilyBank.maximumNameLength", "plan.weeks",
+    "FamilyBank.maximumNameLength", "plan.weeks", "steps.count", "step.id",
+    "option.index + 1", "family.people", "family.banks",
 }
 STRING_EXPRESSIONS = {
     "memberName", "amount", "currency", "member.name", "available", "target",
-    "goal.name", "invitation.title",
+    "goal.name", "invitation.title", "bankName", "spent", "text", "date",
+    "money(step.total, goal)", "MovementWorkspace.amount(balance, currency: goal.currency)",
     "MovementWorkspace.amount(goal.available, currency: goal.currency)",
     "MovementWorkspace.amount(goal.remaining, currency: goal.currency)",
     "MovementWorkspace.amount(goal.target, currency: goal.currency)",
@@ -65,7 +67,7 @@ def main() -> None:
     ]
     candidates = {
         match.group(1)
-        for source in (ROOT / "Alcancia").glob("*.swift")
+        for source in (ROOT / "Alcancia").rglob("*.swift")
         for match in VIEW_TEXT.finditer(source.read_text(encoding="utf-8"))
     }
     missing = sorted(

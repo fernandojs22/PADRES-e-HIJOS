@@ -38,6 +38,9 @@
       return "\(role).avatar.\(account).\(family.familyID)"
     }
 
+    /// Recuerda qué avatar ilustrado se eligió, para marcarlo en Mi perfil.
+    static func animalKey(for photoKey: String) -> String { photoKey + ".animal" }
+
     static func load(at key: String) -> Self? {
       guard let data = try? Data(contentsOf: file(for: key)) else { return nil }
       return try? JSONDecoder().decode(Self.self, from: data)
@@ -71,6 +74,8 @@
       guard let data else { throw CocoaError(.fileWriteUnknown) }
       UserDefaults.standard.set(Date.now.timeIntervalSince1970, forKey: key + ".updatedAt")
       UserDefaults.standard.set(data, forKey: key)
+      UserDefaults.standard.set(
+        avatarPhoto == nil ? avatar : "", forKey: Self.animalKey(for: key))
     }
 
     private static func file(for key: String) -> URL {
@@ -82,17 +87,19 @@
     @Environment(\.dismiss) private var dismiss
     let key: String
     let isOwner: Bool
+    let gender: FamilyOnboardingProfile.Gender
     let onGreetingSaved: (String) -> Void
     @State private var greeting: String
     @State private var profile: FamilyOnboardingProfile
-    @State private var error: String?
+    @State private var status: String?
 
     init(
       key: String, nickname: String, isOwner: Bool, greeting: String,
-      onGreetingSaved: @escaping (String) -> Void
+      gender: FamilyOnboardingProfile.Gender, onGreetingSaved: @escaping (String) -> Void
     ) {
       self.key = key
       self.isOwner = isOwner
+      self.gender = gender
       self.onGreetingSaved = onGreetingSaved
       _greeting = State(initialValue: greeting)
       _profile = State(initialValue: FamilyOnboardingProfile.load(at: key) ?? .init(
@@ -100,34 +107,46 @@
     }
 
     var body: some View {
-      if isOwner {
-        TextField("Nombre para el saludo", text: $greeting)
-          .textContentType(.givenName)
-          .textInputAutocapitalization(.words)
-          .onChange(of: greeting) { _, value in greeting = String(value.prefix(40)) }
-      }
-      Picker("Género", selection: $profile.gender) {
-        ForEach([FamilyOnboardingProfile.Gender.masculine, .feminine], id: \.self) {
-          Text($0.title(isOwner: isOwner)).tag($0)
+      VStack(spacing: 10) {
+        if isOwner {
+          HStack {
+            Text("Nombre para el saludo").dreamFont(14.5, .semibold, relativeTo: .subheadline)
+              .foregroundStyle(Palette.muted)
+              .accessibilityHidden(true)
+            TextField("Nombre", text: $greeting)
+              .multilineTextAlignment(.trailing)
+              .textContentType(.givenName)
+              .textInputAutocapitalization(.words)
+              .submitLabel(.done)
+              .accessibilityLabel("Nombre para el saludo")
+              .onChange(of: greeting) { _, value in greeting = String(value.prefix(40)) }
+          }
+          .dreamField()
+        }
+        VStack(spacing: 8) { BirthYearField(date: $profile.birthDate) }
+          .tint(Palette.ink)
+          .dreamField()
+        Button(action: save) {
+          DreamButtonLabel("Aplicar cambios", systemImage: "checkmark.circle.fill")
+        }
+        .buttonStyle(DreamPressStyle())
+        if let status {
+          Text(verbatim: AppLanguage.text(status)).dreamFont(14.5, relativeTo: .footnote)
+            .foregroundStyle(Palette.muted)
         }
       }
-      .pickerStyle(.segmented)
-      BirthYearField(date: $profile.birthDate)
-      Button("Aplicar cambios", systemImage: "checkmark.circle.fill", action: save)
-        .buttonStyle(PrimaryActionButtonStyle())
-        .listRowBackground(Color.clear)
-      if let error { Text(verbatim: AppLanguage.text(error)).foregroundStyle(.secondary) }
     }
 
     private func save() {
       do {
         if profile.birthDate == nil { profile.birthDate = BirthYearField.currentYearDate }
+        profile.gender = gender
         try profile.save(at: key)
-        error = nil
+        status = "Cambios guardados."
         if isOwner { onGreetingSaved(greeting.trimmingCharacters(in: .whitespacesAndNewlines)) }
         dismiss()
       } catch {
-        self.error = "No se pudieron guardar los datos de tu perfil."
+        status = "No se pudieron guardar los datos de tu perfil."
       }
     }
   }

@@ -33,80 +33,75 @@ struct EditMovementExampleView: View {
   }
 
   var body: some View {
-    Form {
-      Section {
-        Label {
-          VStack(alignment: .leading, spacing: 4) {
-            Text("Corrige el movimiento").font(.headline)
-            Text(save == nil ? "Actualiza los datos para ver un ejemplo de corrección."
-              : "Cambia el concepto, la fecha o el importe del movimiento.")
-              .font(.subheadline)
-              .foregroundStyle(.secondary)
+    DreamPage(
+      title: Text("Editar movimiento"), subtitle: Text("Corrige el movimiento"), leading: .close,
+      banner: DreamBanner(
+        title: Text("Corrige el movimiento"),
+        detail: Text(save == nil ? "Actualiza los datos para ver un ejemplo de corrección."
+          : "Cambia el concepto, la fecha o el importe del movimiento."),
+        art: .pig, tabletOnly: true)
+    ) {
+      VStack(alignment: .leading, spacing: 8) {
+        DreamFieldLabel(title: "Monto")
+        TextField("Monto", text: $amount)
+          .keyboardType(save == nil ? .numberPad : .decimalPad)
+          .dreamFont(38, .heavy, relativeTo: .largeTitle)
+          .padding(.horizontal, 18)
+          .padding(.vertical, 10)
+          .overlay {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+              .strokeBorder(Palette.blue, lineWidth: 2.5)
           }
-        } icon: {
-          Image(systemName: "pencil.circle.fill")
-            .font(.title2)
-            .foregroundStyle(.blue)
-            .padding(12)
-            .background(.blue.opacity(0.12), in: Circle())
-            .accessibilityHidden(true)
-        }
+          .onChange(of: amount) { _, newValue in
+            amount = String(newValue.filter {
+              ("0"..."9").contains($0) || (save != nil && ($0 == "." || $0 == ","))
+            })
+          }
+        DreamCaption(verbatim: AppLanguage.format("Antes: %@", originalAmount))
       }
-
-      Section("Datos corregidos") {
-        LabeledContent("Monto") {
-          TextField("Monto", text: $amount)
-            .multilineTextAlignment(.trailing)
-            .keyboardType(save == nil ? .numberPad : .decimalPad)
-            .onChange(of: amount) { _, newValue in
-              amount = String(newValue.filter {
-                ("0"..."9").contains($0) || (save != nil && ($0 == "." || $0 == ","))
-              })
-            }
-        }
+      .dreamCard()
+      VStack(alignment: .leading, spacing: 10) {
         if credit {
+          DreamFieldLabel(title: "Concepto")
           DepositConceptPicker(selection: $description)
+            // La tarjeta ocupa media pantalla: la cuadrícula usa las columnas del iPhone.
+            .environment(\.dreamLayout, .phone)
         } else {
-          LabeledContent("Descripción") {
-            TextField("Descripción", text: $description)
-              .multilineTextAlignment(.trailing)
-          }
-        }
-        if !hasOriginalDate { Toggle("Asignar una fecha", isOn: $dateEnabled) }
-        if dateEnabled {
-          DatePicker("Fecha", selection: Binding(
-            get: { movementDate },
-            set: { movementDate = $0; dateChanged = true }), displayedComponents: .date)
+          DreamFieldLabel(title: "Descripción")
+          TextField("Descripción", text: $description).dreamField()
         }
       }
-
-      Section {
-        Button {
-          Task { await complete() }
-        } label: {
-          Label("Guardar cambios", systemImage: "checkmark.circle.fill")
-            .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(PrimaryActionButtonStyle())
-        .listRowBackground(Color.clear)
-        .disabled(
-          saving || !amount.contains { $0 != "0" }
-            || description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        )
-        if let issue {
-          Text(verbatim: AppLanguage.text(issue)).foregroundStyle(.red)
-        } else if save == nil {
-          Text("Demostración: no se guardarán cambios ni se modificará el saldo.")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-        }
+      .dreamCard()
+    } secondary: {
+      if !hasOriginalDate {
+        Toggle("Asignar una fecha", isOn: $dateEnabled).tint(Palette.blue).dreamField()
+      }
+      if dateEnabled {
+        DatePicker("Fecha", selection: Binding(
+          get: { movementDate },
+          set: { movementDate = $0; dateChanged = true }), displayedComponents: .date)
+          .dreamField()
+      }
+      DreamStatusCard(
+        title: Text("Se guardará una corrección"),
+        detail: Text("El movimiento original no se borra."), systemImage: "info", color: .sun)
+      Button {
+        Task { await complete() }
+      } label: {
+        DreamButtonLabel("Guardar cambios", systemImage: "checkmark.circle.fill", tone: .blue)
+      }
+      .buttonStyle(DreamPressStyle())
+      .disabled(
+        saving || !amount.contains { $0 != "0" }
+          || description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      )
+      if let issue {
+        Text(verbatim: AppLanguage.text(issue)).dreamFont(15, .bold).foregroundStyle(Palette.red)
+      } else if save == nil {
+        DreamCaption("Demostración: no se guardarán cambios ni se modificará el saldo.")
       }
     }
-    .scrollContentBackground(.hidden)
-    .background(Color(red: 0.99, green: 0.97, blue: 0.95))
-    .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
     .navigationTitle("Editar movimiento")
-    .navigationBarTitleDisplayMode(.inline)
     .alert("Ejemplo de corrección", isPresented: $showingExample) {
       Button("Entendido") { onFinish() }
     } message: {

@@ -58,62 +58,77 @@
 
     var body: some View {
       NavigationStack {
-        Form {
-          Section {
+        DreamPage(
+          title: Text("Invitar a una persona"), subtitle: Text("Prepara una invitación privada."),
+          leading: .close, backEnabled: !store.isBusy,
+          banner: DreamBanner(
+            title: Text("¡Ahorremos en familia!"),
+            detail: Text("Invita a alguien a tener su propia alcancía."), art: .picture("💌"),
+            tabletOnly: true)
+        ) {
+          VStack(alignment: .leading, spacing: 8) {
+            DreamFieldLabel(title: "Destinatario")
             TextField("Correo de iCloud", text: $email)
               .textContentType(.emailAddress)
               .keyboardType(.emailAddress)
               .textInputAutocapitalization(.never)
               .autocorrectionDisabled()
               .disabled(store.isBusy || invitationURL != nil)
-          } header: {
-            Text("Destinatario")
-          } footer: {
-            Text("Usa el correo de la cuenta de Apple de la persona que quieres invitar.")
+              .dreamField()
+            DreamCaption("Usa el correo de la cuenta de Apple de la persona que quieres invitar.")
           }
-          Section {
-            if let invitationURL {
+          .dreamCard()
+          if let invitationURL {
+            VStack(spacing: 12) {
               if let code = FamilyInvitationAddress.code(from: invitationURL) {
-                LabeledContent("Código", value: code).textSelection(.enabled)
+                Text("Código").dreamFont(14.5, .bold).foregroundStyle(Palette.muted)
+                Text(verbatim: code).dreamFont(28, .heavy, relativeTo: .title)
+                  .textSelection(.enabled)
+                  .multilineTextAlignment(.center)
               }
               Button {
                 sharingFailed = false
                 showingShareSheet = true
               } label: {
-                Label("Compartir enlace", systemImage: "square.and.arrow.up")
+                DreamButtonLabel(
+                  "Compartir enlace", systemImage: "square.and.arrow.up", tone: .blue)
               }
-              .buttonStyle(PrimaryActionButtonStyle())
-              .listRowBackground(Color.clear)
-            } else {
-              Button("Preparar invitación") {
-                attemptedPreparation = true
-                Task {
-                  invitationURL = await store.invite(
-                    email: address, to: membership, includeExpenseTrial: false)
-                }
-              }
-              .buttonStyle(PrimaryActionButtonStyle())
-              .listRowBackground(Color.clear)
-              .disabled(!canPrepare || store.isBusy)
+              .buttonStyle(DreamPressStyle())
             }
+            .frame(maxWidth: .infinity)
+            .dreamCard()
+          } else {
+            Button {
+              attemptedPreparation = true
+              Task {
+                invitationURL = await store.invite(
+                  email: address, to: membership, includeExpenseTrial: false)
+              }
+            } label: {
+              DreamButtonLabel("Preparar invitación", systemImage: "envelope.fill")
+            }
+            .buttonStyle(DreamPressStyle())
+            .disabled(!canPrepare || store.isBusy)
           }
+        } secondary: {
+          VStack(alignment: .leading, spacing: 4) {
+            DreamFieldLabel(title: "¿Cómo funciona?")
+            step(1, "Prepara una invitación para compartir.")
+            DreamDivider()
+            step(2, "La persona la abre y acepta en su iPhone.")
+            DreamDivider()
+            step(3, "Después podrá consultar su alcancía.")
+          }
+          .dreamCard(padding: 14)
           if attemptedPreparation {
-            Section("Estado de iCloud") {
-              if store.isBusy {
-                ProgressView("Esperando a iCloud")
-              } else if sharingFailed {
-                Text("No se pudo compartir el enlace. Puedes intentarlo de nuevo.")
-              } else {
-                Text(verbatim: AppLanguage.text(store.status))
-              }
-            }
-          }
-        }
-        .navigationTitle("Invitar a una persona")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-          ToolbarItem(placement: .cancellationAction) {
-            Button("Cerrar") { dismiss() }.disabled(store.isBusy)
+            DreamStatusCard(
+              title: Text("Estado de iCloud"),
+              detail: store.isBusy
+                ? Text("Esperando a iCloud")
+                : (sharingFailed
+                  ? Text("No se pudo compartir el enlace. Puedes intentarlo de nuevo.")
+                  : Text(verbatim: AppLanguage.text(store.status))),
+              working: store.isBusy)
           }
         }
       }
@@ -126,6 +141,14 @@
             if completed && !failed { onShared() }
           }
         }
+      }
+    }
+
+    private func step(_ number: Int, _ text: LocalizedStringKey) -> some View {
+      DreamRow(title: Text(text)) {
+        Text(number, format: .number).dreamFont(18, .heavy)
+          .frame(width: 40, height: 40)
+          .background(Palette.sky, in: Circle())
       }
     }
   }

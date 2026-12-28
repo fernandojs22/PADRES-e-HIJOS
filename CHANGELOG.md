@@ -2,6 +2,27 @@
 
 ## Sin publicar
 
+- **1.8.6 (11):** se declaran las orientaciones de iPad requeridas para
+  multitarea y validación de App Store Connect.
+
+- **1.8.6 (11), en desarrollo:** el diseño infantil llega a recuperar acceso,
+  invitaciones, crear alcancía, movimiento y edición, familia y miembros,
+  notificaciones, sincronización y PIN. En el iPad estas pantallas usan
+  paisajes grandes, letra un poco mayor y dos columnas en horizontal, para no
+  dejar tanto espacio vacío. Son cambios visuales, sin imágenes nuevas.
+  Pendiente validar en dispositivos el PIN de salida, unirse a una familia y
+  VoiceOver.
+
+- **1.8.6 (11), en desarrollo:** nuevo diseño infantil en iPhone y iPad para
+  ambos roles, según las maquetas aprobadas: paisajes, tarjetas de color,
+  camino hacia la meta, plan por semanas y resumen al completar una meta. Se
+  puede elegir un dibujo para cada meta y usar importes y conceptos rápidos.
+  Los paisajes se dibujan con código y no agregan imágenes al paquete.
+  Pendiente validar el dibujo de la meta entre dos cuentas en CloudKit
+  Production y revisar VoiceOver y texto grande en dispositivos.
+
+- Se completan 12 textos que faltaban en el catálogo en inglés.
+
 - **1.8.6 (11), en desarrollo:** inicia la adaptación a iPad con bienvenida
   de dos zonas, navegación lateral en ancho amplio y listas de alcancías y
   metas adaptables. Pendiente validar todos los recorridos en iPad.

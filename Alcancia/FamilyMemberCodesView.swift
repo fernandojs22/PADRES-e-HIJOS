@@ -13,19 +13,29 @@
     @State private var loadFailed = false
 
     var body: some View {
-      Form {
-        Section {
+      DreamPage(
+        title: Text("Miembros y alcancías"), subtitle: Text("Tu familia"),
+        banner: DreamBanner(
+          title: Text("Tu equipo de ahorro"), detail: Text("Toca a alguien para ver sus permisos."),
+          art: .characters([.asset("AnimalMiembroChico1"), .asset("AnimalMiembroChica3")]))
+      ) {
+        VStack(alignment: .leading, spacing: 4) {
+          DreamFieldLabel(title: "Miembros")
           if isLoading {
-            ProgressView("Buscando miembros…")
+            ProgressView("Buscando miembros…").frame(maxWidth: .infinity, minHeight: 48)
           } else if loadFailed {
-            Button("Volver a buscar miembros") {
+            Button {
               Task { await load() }
+            } label: {
+              DreamButtonLabel(
+                "Volver a buscar miembros", systemImage: "arrow.clockwise", tone: .soft)
             }
+            .buttonStyle(DreamPressStyle())
           } else if members.isEmpty {
-            Text("Todavía no hay miembros confirmados.")
+            Text("Todavía no hay miembros confirmados.").dreamFont(15.5)
           } else {
             ForEach(members) { member in
-              NavigationLink(member.name) {
+              NavigationLink {
                 let key = FamilyBankCatalog.memberKey(member.id, familyID: family.familyID)
                 FamilyMemberCodeView(
                   store: store, family: family, member: member, catalog: catalog,
@@ -36,35 +46,70 @@
                       FamilyBankNameEditor(
                         bank: bank, catalog: catalog, state: state, canEdit: canEdit, isActive: isActive)
                     } label: {
-                      LabeledContent("Nombre de la alcancía", value: bank.displayName)
+                      HStack(spacing: 8) {
+                        Text("Nombre de la alcancía").foregroundStyle(Palette.muted)
+                        Spacer(minLength: 8)
+                        Text(verbatim: bank.displayName).lineLimit(1)
+                        Image(systemName: "pencil").accessibilityHidden(true)
+                      }
+                      .foregroundStyle(Palette.ink)
+                      .dreamField()
                     }
+                    .buttonStyle(DreamPressStyle())
                   } else {
-                    Text("La alcancía aparecerá cuando iCloud confirme el acceso.")
-                      .foregroundStyle(.secondary)
+                    DreamCaption("La alcancía aparecerá cuando iCloud confirme el acceso.")
                   }
                 }
+              } label: {
+                DreamRow(title: Text(verbatim: member.name)) {
+                  DreamAvatar(avatar: avatar(of: member), size: 50)
+                } trailing: {
+                  DreamChevron()
+                }
               }
+              .buttonStyle(DreamPressStyle())
             }
           }
-        } footer: {
-          Text("El PIN de cada miembro protege el cierre de su sesión.")
         }
+        .dreamCard(padding: 14)
+        DreamCaption("El PIN de cada miembro protege el cierre de su sesión.")
+      } secondary: {
         let otherBanks = state.snapshot.banks.filter {
           $0.personalOwner == nil || $0.id == state.snapshot.ownerBankID
         }
         if !otherBanks.isEmpty {
-          Section("Mis alcancías y compartidas") {
+          VStack(alignment: .leading, spacing: 4) {
+            DreamFieldLabel(title: "Mis alcancías y compartidas")
             ForEach(otherBanks) { bank in
-              NavigationLink(bank.displayName) {
+              NavigationLink {
                 FamilyBankNameEditor(
                   bank: bank, catalog: catalog, state: state, canEdit: canEdit, isActive: isActive)
+              } label: {
+                DreamRow(
+                  title: Text(verbatim: bank.displayName),
+                  detail: Text(bank.personalOwner == nil ? "Compartida" : "Personal")
+                ) {
+                  DreamAvatar(avatar: state.avatar(for: bank, isOwner: true), size: 50)
+                } trailing: {
+                  DreamChevron()
+                }
               }
+              .buttonStyle(DreamPressStyle())
             }
           }
+          .dreamCard(padding: 14)
         }
       }
       .navigationTitle("Miembros y alcancías")
       .task { await load() }
+    }
+
+    private func avatar(of member: FamilySharingStore.ConfirmedMember) -> BankAvatar {
+      let key = FamilyBankCatalog.memberKey(member.id, familyID: family.familyID)
+      guard let bank = state.snapshot.banks.first(where: { $0.personalOwner == key }) else {
+        return .unknown
+      }
+      return state.avatar(for: bank, isOwner: true)
     }
 
     private func load() async {
@@ -100,52 +145,74 @@
     @State private var cotitular: Bool?
 
     var body: some View {
-      Form {
-        Section { bankName() }
+      DreamPage(
+        title: Text(verbatim: member.name), subtitle: Text("Permisos y protección"),
+        banner: DreamBanner(
+          title: Text(verbatim: member.name), detail: Text("Sus permisos y su PIN."),
+          art: .characters([.asset("AnimalMiembroChico1")]), tabletOnly: true)
+      ) {
+        VStack(alignment: .leading, spacing: 8) { bankName() }.dreamCard()
         if let cotitular {
-          Section {
-            Toggle("Cotitular", isOn: Binding(get: { cotitular }, set: { value in
+          VStack(alignment: .leading, spacing: 4) {
+            DreamToggleRow(title: Text("Cotitular"), isOn: Binding(get: { cotitular }, set: { value in
               Task { await updateCotitular(value) }
-            }))
-          } footer: {
-            Text("Puede poner dinero en su alcancía y registrar depósitos y gastos en las compartidas a las que tiene acceso.")
+            })) { DreamTile(systemImage: "star.fill", color: .sun) }
+            DreamCaption("Puede poner dinero en su alcancía y registrar depósitos y gastos en las compartidas a las que tiene acceso.")
           }
-        }
-        Section {
-          if let enabled {
-            LabeledContent("Protección", value: enabled ? "Activada" : "Desactivada")
-            SecureField("PIN de 4 dígitos", text: $pin)
-              .keyboardType(.numberPad)
-            SecureField("Repite el PIN", text: $confirmation)
-              .keyboardType(.numberPad)
-            if !confirmation.isEmpty && confirmation != pin {
-              Text("Los códigos deben coincidir.")
-                .foregroundStyle(.secondary)
-            }
-            Button(enabled ? "Cambiar PIN" : "Activar PIN") {
-              Task { await save(pin) }
-            }
-            .buttonStyle(PrimaryActionButtonStyle())
-            .listRowBackground(Color.clear)
-            .disabled(!MemberExitPIN.isValid(pin) || pin != confirmation)
-            removeMemberButton
-            if enabled {
-              Button("Desactivar PIN", role: .destructive) { showingDisable = true }
-            }
-          } else if !isWorking {
-            Button("Volver a comprobar") {
-              Task { await load() }
-            }
-            removeMemberButton
-          }
-        } footer: {
-          Text("Cuando el miembro intente cerrar sesión, tendrá que ingresar este código.")
+          .dreamCard(padding: 14)
         }
         if isWorking {
-          ProgressView("Comprobando con iCloud…")
+          DreamStatusCard(title: Text("Comprobando con iCloud…"), working: true)
         }
         if let status {
-          Section { Text(verbatim: AppLanguage.text(status)) }
+          DreamStatusCard(
+            title: Text(verbatim: AppLanguage.text(status)), systemImage: "info", color: .sun)
+        }
+      } secondary: {
+        if let enabled {
+          VStack(spacing: 10) {
+            DreamRow(title: Text("PIN para cerrar sesión")) {
+              DreamTile(systemImage: "lock.fill", color: .lilac)
+            } trailing: {
+              DreamTag(
+                title: enabled ? "Activada" : "Desactivada",
+                systemImage: enabled ? "checkmark.circle.fill" : nil, background: Palette.mint,
+                color: Color(hex: 0x0A5C35))
+            }
+            SecureField("PIN de 4 dígitos", text: $pin)
+              .keyboardType(.numberPad)
+              .dreamField()
+            SecureField("Repite el PIN", text: $confirmation)
+              .keyboardType(.numberPad)
+              .dreamField()
+            if !confirmation.isEmpty && confirmation != pin {
+              DreamCaption("Los códigos deben coincidir.")
+            }
+            Button {
+              Task { await save(pin) }
+            } label: {
+              DreamButtonLabel(enabled ? "Cambiar PIN" : "Activar PIN")
+            }
+            .buttonStyle(DreamPressStyle())
+            .disabled(!MemberExitPIN.isValid(pin) || pin != confirmation)
+            if enabled {
+              Button("Desactivar PIN", role: .destructive) { showingDisable = true }
+                .dreamFont(16, .bold)
+                .foregroundStyle(Palette.red)
+                .frame(minHeight: 44)
+            }
+            DreamCaption("Cuando el miembro intente cerrar sesión, tendrá que ingresar este código.")
+          }
+          .dreamCard(padding: 14)
+          removeMemberButton
+        } else if !isWorking {
+          Button {
+            Task { await load() }
+          } label: {
+            DreamButtonLabel("Volver a comprobar", systemImage: "arrow.clockwise", tone: .soft)
+          }
+          .buttonStyle(DreamPressStyle())
+          removeMemberButton
         }
       }
       .disabled(isWorking)
@@ -167,7 +234,10 @@
     }
 
     private var removeMemberButton: some View {
-      Button("Retirar a \(member.name)", role: .destructive) { showingRemoval = true }
+      Button(role: .destructive) { showingRemoval = true } label: {
+        DreamButtonLabel("Retirar a \(member.name)", systemImage: "trash", tone: .destructive)
+      }
+      .buttonStyle(DreamPressStyle())
         .disabled(!canEdit() || state.pending.contains {
           $0.bankID == FamilyBankCatalog.memberKey(member.id, familyID: family.familyID)
         })

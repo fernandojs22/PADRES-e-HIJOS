@@ -12,8 +12,8 @@ final class AlcanciaTests: XCTestCase {
     XCTAssertNotNil(Bundle.main.url(forResource: "celebracion-meta", withExtension: "m4a"))
     XCTAssertNil(Bundle.main.url(forResource: "celebracion-meta", withExtension: "mp4"))
     XCTAssertEqual(
-      AppLanguage.text("¡META\nCOMPLETADA!", locale: Locale(identifier: "en_US")),
-      "GOAL\nCOMPLETE!")
+      AppLanguage.text("¡Meta\ncompletada!", locale: Locale(identifier: "en_US")),
+      "Goal\ncomplete!")
     let renderer = ImageRenderer(content: GoalCelebrationView())
     renderer.proposedSize = ProposedViewSize(width: 390, height: 844)
     let image = try XCTUnwrap(renderer.uiImage)

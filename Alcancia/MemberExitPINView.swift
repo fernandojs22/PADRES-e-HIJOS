@@ -15,36 +15,45 @@
 
     var body: some View {
       NavigationStack {
-        Form {
+        DreamEntryPage(
+          title: Text("Cerrar sesión"), subtitle: Text("Pide ayuda si no sabes el código."),
+          leading: .close, backEnabled: !isChecking
+        ) { height in
+          DreamCharacter(avatar: .asset("AnimalMiembroChico1"), size: min(height * 0.7, 300))
+            .padding(.bottom, -height * 0.05)
+        } content: {
           if isChecking {
-            ProgressView("Comprobando con iCloud…")
+            DreamStatusCard(title: Text("Comprobando con iCloud…"), working: true)
           } else if isProtected {
-            Section {
-              SecureField("PIN de 4 dígitos", text: $pin)
-                .keyboardType(.numberPad)
-              Button("Cerrar sesión", role: .destructive) {
-                Task { await check(pin) }
+            VStack(spacing: 16) {
+              VStack(spacing: 4) {
+                Text("Escribe tu PIN").dreamFont(22, .heavy, relativeTo: .title2)
+                Text("4 números").dreamFont(14.5, .medium).foregroundStyle(Palette.muted)
               }
+              DreamPINField(pin: $pin)
+              Button(role: .destructive) {
+                Task { await check(pin) }
+              } label: {
+                DreamButtonLabel("Cerrar sesión", tone: .coral)
+              }
+              .buttonStyle(DreamPressStyle())
               .disabled(!MemberExitPIN.isValid(pin))
-            } footer: {
-              Text("Pide ayuda al administrador de tu familia si no sabes el código.")
             }
+            .frame(maxWidth: .infinity)
+            .dreamCard(padding: 18)
           } else {
-            Button("Volver a comprobar") {
+            Button {
               Task { await check(nil) }
+            } label: {
+              DreamButtonLabel("Volver a comprobar", systemImage: "arrow.clockwise", tone: .soft)
             }
+            .buttonStyle(DreamPressStyle())
           }
           if let status {
-            Text(verbatim: AppLanguage.text(status))
+            DreamStatusCard(
+              title: Text(verbatim: AppLanguage.text(status)), systemImage: "info", color: .sun)
           }
-        }
-        .navigationTitle("Cerrar sesión")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-          ToolbarItem(placement: .cancellationAction) {
-            Button("Cancelar") { dismiss() }
-              .disabled(isChecking)
-          }
+          DreamCaption("Pide ayuda al administrador de tu familia si no sabes el código.")
         }
       }
       .interactiveDismissDisabled(isChecking)

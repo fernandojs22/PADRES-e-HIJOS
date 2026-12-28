@@ -1,20 +1,21 @@
 import SwiftUI
 
 struct SavingsGoalsView: View {
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-  @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+  @Environment(\.dreamLayout) private var layout
   @Environment(\.savingsGoalWorkspace) private var workspace
   var administrator = false
   var refresh: (() async -> Void)? = nil
   @State private var selectedBank: String?
-  private let ink = Color(red: 0.13, green: 0.10, blue: 0.31)
-
-  private var isWideTablet: Bool {
-    UIDevice.current.userInterfaceIdiom == .pad && horizontalSizeClass == .regular
-      && !dynamicTypeSize.isAccessibilitySize
-  }
 
   private var banks: [MovementWorkspace.BankOption] { workspace?.availableBanks() ?? [] }
+
+  /// Alcancías del filtro. La demostración usa nombres de ejemplo.
+  private var filterBanks: [MovementWorkspace.BankOption] {
+    guard workspace == nil else { return banks }
+    return ExamplePiggyBank.allCases.map {
+      .init(id: $0.name, name: $0.name, shared: $0 == .vacaciones)
+    }
+  }
 
   private var destination: MovementWorkspace.BankOption? {
     if administrator {
@@ -33,6 +34,18 @@ struct SavingsGoalsView: View {
     }
   }
 
+  private var pending: [SavingsGoal] { goals.filter { !$0.completed } }
+  private var completed: [SavingsGoal] { goals.filter(\.completed) }
+
+  /// El miembro ve primero su meta propia, dibujada como un camino.
+  private var featured: SavingsGoal? {
+    administrator ? nil : pending.first { !$0.shared } ?? pending.first
+  }
+
+  private var cannotCreate: Bool {
+    workspace != nil && (administrator ? banks.isEmpty : destination == nil)
+  }
+
   var body: some View {
     if let refresh {
       content.refreshable { await refresh() }
@@ -42,180 +55,186 @@ struct SavingsGoalsView: View {
   }
 
   private var content: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: 20) {
-        Text(administrator ? "Metas de ahorro" : "Mis metas")
-          .font(.largeTitle.bold())
-          .accessibilityAddTraits(.isHeader)
-        Text("Cada paso te acerca a lo que quieres lograr.")
-          .foregroundStyle(.secondary)
-
-        if administrator {
-          let stacked = dynamicTypeSize.isAccessibilitySize
-          let layout = stacked
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout())
-          layout {
-            Text("Alcancía").font(.headline)
-              .accessibilityHidden(true)
-            if !stacked { Spacer() }
-            Picker("Alcancía", selection: $selectedBank) {
-              Text("Todas").tag(nil as String?)
-              if workspace == nil {
-                Text("Fernando").tag("Fernando")
-                Text("Xavier").tag("Xavier")
-                Text("Josefina").tag("Josefina")
-                Label("Vacaciones", systemImage: "person.2.fill").tag("Vacaciones")
-              } else {
-                ForEach(banks) { bank in
-                  if bank.shared { Label(bank.name, systemImage: "person.2.fill").tag(bank.id) }
-                  else { Text(bank.name).tag(bank.id) }
-                }
-              }
-            }
-            .accessibilityValue(
-              destination.map { $0.shared ? $0.name + ", compartida" : $0.name }
-                ?? (selectedBank == "Vacaciones" ? "Vacaciones, compartida" : selectedBank ?? "Todas"))
-            .fixedSize(horizontal: !stacked, vertical: false)
-          }
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .padding(16)
-          .background(.white, in: RoundedRectangle(cornerRadius: 18))
-        }
-
-        NavigationLink {
-          let exampleName = administrator ? selectedBank : nil
-          CreateGoalExampleView(
-            piggyBankName: workspace == nil ? exampleName : destination?.name,
-            bankID: destination?.id, allowsBankSelection: administrator && selectedBank == nil)
-        } label: {
-          Label(administrator ? "Crear una meta" : "Crear mi meta", systemImage: "plus.circle.fill")
-            .font(.headline)
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity)
-            .padding(18)
-            .background(ink, in: RoundedRectangle(cornerRadius: 18))
-        }
-        .disabled(workspace != nil && (administrator ? banks.isEmpty : destination == nil))
-        if workspace != nil && (administrator ? banks.isEmpty : destination == nil) {
-          Text(administrator ? "Las alcancías aparecerán cuando termine de comprobarse el acceso."
-            : "La alcancía personal aparecerá cuando termine de comprobarse el acceso.")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-        }
-
-        goalSection("En camino", goals: goals.filter { !$0.completed })
-        goalSection("Completadas", goals: goals.filter(\.completed))
-
-        Text(workspace == nil ? "Metas de ejemplo."
-          : "Al completar una meta, verás su gasto en el historial.")
-          .font(.footnote)
-          .foregroundStyle(.secondary)
+    DreamScreen(
+      title: Text(administrator ? "Metas de ahorro" : "Mis metas"),
+      subtitle: Text("Cada paso te acerca a lo que quieres lograr.")
+    ) {
+      if layout.isTablet { createLink.frame(width: 240) }
+    } content: {
+      if administrator { filters }
+      if !layout.isTablet { createLink }
+      if cannotCreate {
+        Text(administrator ? "Las alcancías aparecerán cuando termine de comprobarse el acceso."
+          : "La alcancía personal aparecerá cuando termine de comprobarse el acceso.")
+          .dreamFont(14.5, relativeTo: .footnote)
+          .foregroundStyle(Palette.muted)
       }
-      .frame(maxWidth: isWideTablet ? 1000 : 600, alignment: .leading)
-      .padding(20)
+      if let featured { featuredCard(featured) }
+      let others = pending.filter { $0.id != featured?.id }
+      if pending.isEmpty { emptyMessage("Todavía no hay metas en camino.") }
+      if layout.isTablet {
+        DreamGrid(
+          items: others, columns: layout == .tabletLandscape ? 3 : 2, spacing: 18,
+          stretchesLastRow: false
+        ) { goalCard($0) }
+      } else {
+        ForEach(others) { goalCard($0) }
+      }
+      DreamSectionTitle("Completadas")
+      if completed.isEmpty { emptyMessage("Todavía no hay metas completadas.") }
+      DreamGrid(
+        items: completed, columns: layout.isTablet ? 2 : 1, spacing: layout.isTablet ? 18 : 12,
+        stretchesLastRow: false
+      ) { completedRow($0) }
+      Text(workspace == nil ? "Metas de ejemplo."
+        : "Al completar una meta, verás su gasto en el historial.")
+        .dreamFont(14.5, relativeTo: .footnote)
+        .foregroundStyle(Palette.muted)
     }
-    .background(Color(red: 0.99, green: 0.97, blue: 0.95).ignoresSafeArea())
-    .foregroundStyle(ink)
     .onChange(of: banks.map(\.id), initial: true) { _, identifiers in
       if workspace != nil, let selectedBank, !identifiers.contains(selectedBank) {
         self.selectedBank = nil
       }
     }
-    .navigationTitle("Metas")
-    .navigationBarTitleDisplayMode(.inline)
   }
 
-  @ViewBuilder
-  private func goalSection(_ title: String, goals: [SavingsGoal]) -> some View {
-    Text(verbatim: AppLanguage.text(title))
-      .font(.title2.bold())
-      .accessibilityAddTraits(.isHeader)
-    if goals.isEmpty {
-      let empty = title == "En camino"
-        ? "Todavía no hay metas en camino." : "Todavía no hay metas completadas."
-      Text(verbatim: AppLanguage.text(empty))
-        .foregroundStyle(.secondary)
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white, in: RoundedRectangle(cornerRadius: 20))
-    }
-    LazyVGrid(
-      columns: Array(repeating: GridItem(.flexible(), alignment: .top), count: isWideTablet ? 2 : 1),
-      spacing: 16
-    ) {
-      ForEach(goals) { goal in
-        VStack(alignment: .leading, spacing: 12) {
-          SavingsGoalSummary(goal: goal)
-          if (administrator && selectedBank == nil) || (!administrator && goal.shared) {
-            Label(goal.bankName, systemImage: goal.shared ? "person.2.fill" : "tag")
-              .font(.subheadline)
-              .foregroundStyle(.secondary)
+  private var filters: some View {
+    ScrollView(.horizontal, showsIndicators: false) {
+      HStack(spacing: 8) {
+        DreamChip(title: Text("Todas"), selected: selectedBank == nil) { selectedBank = nil }
+        ForEach(filterBanks) { bank in
+          DreamChip(title: Text(verbatim: bank.name), selected: selectedBank == bank.id) {
+            selectedBank = bank.id
           }
-          NavigationLink {
-            GoalDetailExampleView(goal: goal, editable: administrator || !goal.shared)
-          } label: {
-            Label(administrator || goal.shared ? "Ver la meta" : "Ver mi meta", systemImage: "info.circle")
-              .font(.headline)
-          }
-          if !goal.completed {
-            NavigationLink {
-              WeeklySavingsExampleView(goal: goal)
-            } label: {
-              Label("Ver cuánto ahorrar", systemImage: "calendar")
-                .font(.headline)
-            }
-          }
+          .accessibilityValue(bank.shared ? Text("Compartida") : Text(verbatim: ""))
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white, in: RoundedRectangle(cornerRadius: 20))
       }
+      .padding(.horizontal, 18)
     }
+    .padding(.horizontal, -18)
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel("Alcancía")
   }
-}
 
-struct SavingsGoalSummary: View {
-  let goal: SavingsGoal
-
-  var body: some View {
-    HStack(spacing: 14) {
-      Group {
-        if goal.name == "Patines" && !goal.completed {
-          Image("Skate")
-            .resizable()
-            .scaledToFit()
-        } else {
-          Image(systemName: goal.completed ? "checkmark.seal.fill" : "star.fill")
-            .font(.title)
-            .foregroundStyle(goal.completed ? .green : .orange)
-        }
-      }
-      .frame(width: 68, height: 68)
-      .background(Color.yellow.opacity(0.15), in: RoundedRectangle(cornerRadius: 16))
-      .accessibilityHidden(true)
-      VStack(alignment: .leading, spacing: 5) {
-        HStack {
-          Text(goal.name).font(.headline)
-          if goal.shared { SharedPiggyBankBadge() }
-        }
-        if goal.completed {
-          let amount = MovementWorkspace.amount(goal.target, currency: goal.currency)
-          Text("Meta completada · \(amount)")
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-        } else {
-          let available = MovementWorkspace.amount(goal.available, currency: goal.currency)
-          let target = MovementWorkspace.amount(goal.target, currency: goal.currency)
-          Text("\(available) de \(target)")
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-          ProgressView(value: goal.progress)
-            .tint(Color(red: 0.04, green: 0.55, blue: 0.30))
-            .accessibilityLabel("Progreso de \(goal.name)")
-        }
-      }
+  private var createLink: some View {
+    NavigationLink {
+      let exampleName = administrator ? selectedBank : nil
+      CreateGoalExampleView(
+        piggyBankName: workspace == nil ? exampleName : destination?.name,
+        bankID: destination?.id, allowsBankSelection: administrator && selectedBank == nil)
+    } label: {
+      DreamButtonLabel(
+        administrator ? "Crear una meta" : "Crear mi meta", systemImage: "plus.circle.fill")
     }
+    .buttonStyle(DreamPressStyle())
+    .disabled(cannotCreate)
+  }
+
+  private func emptyMessage(_ text: LocalizedStringKey) -> some View {
+    Text(text).dreamFont(15.5).foregroundStyle(Palette.muted)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .dreamCard()
+  }
+
+  private func avatar(for goal: SavingsGoal) -> BankAvatar {
+    if let workspace { return workspace.avatar(for: goal) }
+    return ExamplePiggyBank.allCases.first { $0.name == goal.bankName }?.bankAvatar ?? .unknown
+  }
+
+  private func editable(_ goal: SavingsGoal) -> Bool { administrator || !goal.shared }
+
+  private func featuredCard(_ goal: SavingsGoal) -> some View {
+    VStack(spacing: 12) {
+      HStack(alignment: .firstTextBaseline) {
+        Text(verbatim: goal.name).dreamFont(layout.isTablet ? 26 : 22, .heavy, relativeTo: .title2)
+          .lineLimit(2)
+          .accessibilityAddTraits(.isHeader)
+        Spacer(minLength: 8)
+        if goal.canComplete {
+          DreamTag.affordable
+        } else {
+          Text(verbatim: "\(goal.percent)%").dreamFont(20, .bold, relativeTo: .headline)
+            .foregroundStyle(Palette.green)
+        }
+      }
+      .padding(.horizontal, 4)
+      GoalTrail(goal: goal, avatar: avatar(for: goal), height: layout.isTablet ? 320 : 196)
+      GoalLinks(
+        goal: goal, editable: editable(goal), primaryTone: goal.canComplete ? .success : .blue,
+        secondaryTone: .soft, height: 52)
+    }
+    .dreamCard(padding: layout.isTablet ? 18 : 12, radius: layout.isTablet ? 30 : 24)
+  }
+
+  private func goalCard(_ goal: SavingsGoal) -> some View {
+    let tablet = layout.isTablet
+    let content = tablet
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
+      : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
+    return VStack(spacing: 12) {
+      content {
+        DreamPicture(symbol: goal.displaySymbol, size: tablet ? 104 : 76)
+          .frame(maxWidth: tablet ? .infinity : 104, minHeight: tablet ? 160 : 104)
+          .background(
+            DreamArtwork.goalBackground(goal.displaySymbol),
+            in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+          .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 6) {
+          HStack(spacing: 7) {
+            DreamAvatar(avatar: avatar(for: goal), size: 30, border: 2)
+            Text(verbatim: goal.bankName).dreamFont(14.5, .bold, relativeTo: .subheadline)
+              .foregroundStyle(Palette.muted).lineLimit(1)
+          }
+          Text(verbatim: goal.name).dreamFont(19, .heavy, relativeTo: .title3).lineLimit(2)
+          if goal.canComplete { DreamTag.affordable }
+          HStack(spacing: 0) {
+            GoalAmountText(goal: goal)
+            Text(verbatim: " · \(goal.percent)%")
+          }
+          .dreamFont(14.5, .medium, relativeTo: .subheadline)
+          .foregroundStyle(Palette.muted)
+          .lineLimit(1).minimumScaleFactor(0.7)
+          DreamProgressBar(value: goal.progress, height: 12)
+            .accessibilityLabel(Text("Progreso de \(goal.name)"))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+      }
+      if tablet { Spacer(minLength: 0) }
+      GoalLinks(
+        goal: goal, editable: editable(goal), primaryTone: goal.canComplete ? .success : .soft,
+        secondaryTone: .lilac)
+    }
+    .frame(maxHeight: tablet ? .infinity : nil, alignment: .top)
+    .dreamCard(padding: tablet ? 16 : 14, radius: tablet ? 28 : 24)
+  }
+
+  private func completedRow(_ goal: SavingsGoal) -> some View {
+    NavigationLink {
+      GoalDetailExampleView(goal: goal, editable: editable(goal))
+    } label: {
+      HStack(spacing: 12) {
+        DreamPictureTile(symbol: goal.displaySymbol, size: 52)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(verbatim: goal.name).dreamFont(17, .bold, relativeTo: .headline).lineLimit(2)
+          HStack(spacing: 0) {
+            Text("Meta completada · \(MovementWorkspace.amount(goal.target, currency: goal.currency))")
+          }
+          .dreamFont(14.5, .medium, relativeTo: .subheadline)
+          .foregroundStyle(Palette.muted)
+          if administrator || goal.shared {
+            Text(verbatim: goal.bankName).dreamFont(13, .medium, relativeTo: .caption)
+              .foregroundStyle(Palette.muted)
+          }
+        }
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        DreamTile(systemImage: "checkmark", color: .green, size: 38)
+      }
+      .foregroundStyle(Palette.ink)
+      .dreamCard(padding: 13)
+      .accessibilityElement(children: .combine)
+    }
+    .buttonStyle(DreamPressStyle())
   }
 }
 

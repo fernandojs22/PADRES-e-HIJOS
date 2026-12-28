@@ -1,35 +1,6 @@
 import SwiftUI
 import UIKit
 
-struct SharedPiggyBankBadge: View {
-  var body: some View {
-    Image(systemName: "person.2.fill")
-      .font(.caption.weight(.semibold))
-      .foregroundStyle(Color(red: 0.13, green: 0.10, blue: 0.31))
-      .padding(7)
-      .background(Color.blue.opacity(0.12), in: Circle())
-      .accessibilityLabel("Alcancía compartida")
-  }
-}
-
-struct SharedPiggyBankExampleLink: View {
-  @Environment(\.movementWorkspace) private var workspace
-  let administrator: Bool
-
-  var body: some View {
-    NavigationLink {
-      SharedPiggyBankExampleView(administrator: administrator)
-        .environment(\.movementWorkspace, workspace)
-    } label: {
-      SharedPiggyBankCard(
-        name: "Vacaciones",
-        balance: workspace.map { MovementWorkspace.amount($0.balance(for: .vacaciones)) } ?? "$ 900")
-    }
-    .buttonStyle(.plain)
-    .accessibilityHint("Abre el detalle de esta alcancía")
-  }
-}
-
 struct SharedPiggyBankAvatar: View {
   let symbol: String
   let photo: Data?
@@ -52,114 +23,48 @@ struct SharedPiggyBankAvatar: View {
   }
 }
 
-struct SharedPiggyBankCard: View {
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-  let name: String
-  let balance: String
-  var symbol = "sun.max.fill"
-  var photo: Data? = nil
-
-  var body: some View {
-    let stacked = dynamicTypeSize.isAccessibilitySize
-    let layout = stacked
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-      : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
-    layout {
-      SharedPiggyBankAvatar(symbol: symbol, photo: photo, size: 90)
-      VStack(alignment: .leading, spacing: 5) {
-        Text(name)
-          .font(.title2.bold())
-          .lineLimit(stacked ? nil : 1)
-          .minimumScaleFactor(0.75)
-        Text("Disponible").font(.subheadline).foregroundStyle(.secondary)
-        Text(balance)
-          .font(.title.bold()).foregroundStyle(.green)
-          .lineLimit(1).minimumScaleFactor(0.55)
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(18)
-    .background(.white, in: RoundedRectangle(cornerRadius: 22))
-    .overlay(alignment: .topTrailing) {
-      SharedPiggyBankBadge()
-        .padding(8)
-        .scaleEffect(0.75, anchor: .topTrailing)
-    }
-  }
-}
-
 struct SharedPiggyBankExampleView: View {
   @Environment(\.movementWorkspace) private var workspace
   let administrator: Bool
 
   var body: some View {
-    Form {
-      Section {
-        HStack {
-          VStack(alignment: .leading, spacing: 5) {
-            Text("Vacaciones").font(.title2.bold())
-            Text("Disponible").font(.subheadline).foregroundStyle(.secondary)
-            Text(workspace.map { MovementWorkspace.amount($0.balance(for: .vacaciones)) } ?? "$ 900")
-              .font(.title.bold()).foregroundStyle(.green)
-          }
-          Spacer()
-          SharedPiggyBankBadge()
-        }
-      }
-      PiggyBankGoalsSection(bank: "Vacaciones", editable: administrator, example: .familyTrip)
+    let bank = ExamplePiggyBank.vacaciones
+    BankDetailScreen(
+      bank: BankPresentation(
+        id: bank.name, name: bank.name,
+        balance: workspace.map { MovementWorkspace.amount($0.balance(for: bank)) } ?? bank.balance,
+        shared: true, avatar: bank.bankAvatar, tint: .sun),
+      entries: workspace?.entries(for: bank) ?? [], readOnly: !administrator
+    ) {
+      Text(workspace == nil ? "Ejemplo: los datos no se guardan ni se comparten todavía."
+        : "Los movimientos ficticios se guardan en este dispositivo.")
+        .dreamFont(14.5, relativeTo: .footnote).foregroundStyle(Palette.muted)
+    } actions: {
       if administrator {
-        Section("Integrantes con acceso") {
-          Label("Xavier", systemImage: "person.circle")
-          Label("Josefina", systemImage: "person.circle")
-        }
-        Section(workspace == nil ? "Acciones de ejemplo" : "Acciones") {
+        DreamPair {
           NavigationLink {
-            AddMoneyView(initialPiggyBank: "Vacaciones").environment(\.movementWorkspace, workspace)
+            AddMoneyView(initialPiggyBank: bank.name).environment(\.movementWorkspace, workspace)
           } label: {
             MovementActionLabel.deposit
           }
-          .buttonStyle(.plain)
-          .listRowBackground(Color.clear)
           NavigationLink {
-            RegisterExpenseView(initialPiggyBank: "Vacaciones")
+            RegisterExpenseView(initialPiggyBank: bank.name)
               .environment(\.movementWorkspace, workspace)
           } label: {
             MovementActionLabel.expense
           }
-          .buttonStyle(.plain)
-          .listRowBackground(Color.clear)
         }
+        .buttonStyle(DreamPressStyle())
       }
-      Section(workspace == nil ? "Movimientos de ejemplo" : "Movimientos") {
-        if let workspace {
-          let entries = workspace.entries(for: .vacaciones)
-          if entries.isEmpty { Text("Todavía no hay movimientos.") }
-          ForEach(Array(entries.prefix(2))) { entry in
-            LabeledContent(entry.concept, value: entry.amount)
-          }
-        } else {
-          LabeledContent("Aporte familiar", value: "+ $ 1,000")
-          LabeledContent("Gasto registrado", value: "− $ 100")
-        }
-        NavigationLink {
-          FamilyHistoryView(member: .vacaciones, sharedOnly: !administrator)
-            .environment(\.movementWorkspace, workspace)
-        } label: {
-          Label("Ver movimientos de Vacaciones", systemImage: "clock.arrow.circlepath")
-        }
-      }
-      Section {
-        Text(workspace == nil ? "Ejemplo: los datos no se guardan ni se comparten todavía."
-          : "Los movimientos ficticios se guardan en este dispositivo.")
-          .font(.footnote)
-          .foregroundStyle(.secondary)
-      }
+    } extras: {
+      EmptyView()
+    } goals: {
+      PiggyBankGoalsSection(bank: bank.name, editable: administrator, example: .familyTrip)
+    } history: {
+      FamilyHistoryView(member: .vacaciones, sharedOnly: !administrator)
+        .environment(\.movementWorkspace, workspace)
+    } footer: {
+      EmptyView()
     }
-    .scrollContentBackground(.hidden)
-    .background(Color(red: 0.99, green: 0.97, blue: 0.95))
-    .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
-    .navigationTitle("Detalle de alcancía")
-    .navigationBarTitleDisplayMode(.inline)
   }
 }

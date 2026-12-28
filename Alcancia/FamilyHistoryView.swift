@@ -1,8 +1,8 @@
-import Foundation
 import SwiftUI
-import UIKit
 
 struct FamilyHistoryView: View {
+  @Environment(\.dreamLayout) private var layout
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(\.movementWorkspace) private var workspace
   @State private var memberFilter: String
   @State private var typeFilter: HistoryTypeFilter = .all
@@ -68,125 +68,291 @@ struct FamilyHistoryView: View {
     return .earlier
   }
 
+  /// El miembro abre su historial sin edición y ve un título en primera persona.
+  private var isPersonal: Bool { workspace?.administrator == false }
+  private var showsBankFilter: Bool { !sharedOnly && bankID == nil }
+
+  private var bankOptions: [MovementWorkspace.BankOption] {
+    if let workspace { return workspace.historyBanks }
+    return [ExamplePiggyBank.xavier, .josefina, .vacaciones].map {
+      .init(id: $0.name, name: $0.name, shared: $0 == .vacaciones, avatar: $0.bankAvatar)
+    }
+  }
+
+  private var periods: [HistoryPeriodFilter] {
+    workspace == nil ? [.all, .today, .yesterday] : [.all, .today, .yesterday, .earlier]
+  }
+
   var body: some View {
-    Form {
-      Section {
-        Label {
-          VStack(alignment: .leading, spacing: 4) {
-            Text("Movimientos de la familia").font(.headline)
-            Text("Consulta los movimientos de las alcancías de tu familia.")
-              .font(.subheadline)
-              .foregroundStyle(.secondary)
+    DreamScreen(
+      title: Text(isPersonal ? "Mis movimientos" : "Movimientos de la familia"), leading: .back
+    ) {
+      if layout == .tabletLandscape {
+        HStack(alignment: .top, spacing: 20) {
+          filterPanel.frame(width: 270)
+          VStack(alignment: .leading, spacing: 16) {
+            hero
+            results
           }
-        } icon: {
-          Image(systemName: "clock.arrow.circlepath")
-            .font(.title2)
-            .foregroundStyle(.blue)
-            .padding(12)
-            .background(.blue.opacity(0.12), in: Circle())
-            .accessibilityHidden(true)
-        }
-      }
-
-      Section("Filtros") {
-        if !sharedOnly && bankID == nil {
-          Picker("Alcancía", selection: $memberFilter) {
-            Text("Todos").tag("")
-            if let workspace {
-              ForEach(workspace.historyBanks) { bank in
-                if bank.shared { Label(bank.name, systemImage: "person.2.fill").tag(bank.id) }
-                else { Text(bank.name).tag(bank.id) }
-              }
-            } else {
-              Text("Xavier").tag("Xavier")
-              Text("Josefina").tag("Josefina")
-              Label("Vacaciones", systemImage: "person.2.fill").tag("Vacaciones")
-            }
-          }
-        }
-        Picker("Movimiento", selection: $typeFilter) {
-          Text("Todos").tag(HistoryTypeFilter.all)
-          Text("Depósitos").tag(HistoryTypeFilter.credit)
-          Text("Gastos").tag(HistoryTypeFilter.expense)
-        }
-        Picker("Período", selection: $periodFilter) {
-          Text("Todos").tag(HistoryPeriodFilter.all)
-          Text("Hoy").tag(HistoryPeriodFilter.today)
-          Text("Ayer").tag(HistoryPeriodFilter.yesterday)
-          if workspace != nil {
-            Text("Anteriores").tag(HistoryPeriodFilter.earlier)
-          }
-        }
-        Button("Limpiar filtros") {
-          memberFilter = bankID ?? ""
-          typeFilter = .all
-          periodFilter = .all
-        }
-      }
-
-      if filteredExamples.isEmpty {
-        Section {
-          Label("No hay movimientos para estos filtros.", systemImage: "magnifyingglass")
-          Text("Elige otra combinación o limpia los filtros.")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
         }
       } else {
-        ForEach([HistoryPeriodFilter.today, .yesterday, .earlier], id: \.self) { day in
-          let entries = filteredExamples.filter { $0.day == day }
-          if !entries.isEmpty {
-            Section(workspace == nil ? "\(day.rawValue) · ejemplos" : day.rawValue) {
-              ForEach(entries) { entry in
-                if entry.stored == nil && (sharedOnly || readOnly) {
-                  FamilyHistoryRow(
-                    member: entry.member, bankName: entry.bankName, title: entry.title, amount: entry.amount,
-                    credit: entry.credit, stored: entry.stored
-                  )
-                } else {
-                  NavigationLink {
-                    Group {
-                      if let stored = entry.stored {
-                        MovementDetailView(entry: stored, readOnly: readOnly || sharedOnly)
-                      } else {
-                        MovementDetailView(
-                          member: entry.member, title: entry.title, amount: entry.amount,
-                          date: entry.day.rawValue, author: author(for: entry), credit: entry.credit)
-                      }
-                    }
-                    .environment(\.movementWorkspace, workspace)
-                  } label: {
-                    FamilyHistoryRow(
-                      member: entry.member, bankName: entry.bankName, title: entry.title, amount: entry.amount,
-                      credit: entry.credit, stored: entry.stored
-                    )
-                  }
-                  .accessibilityHint("Abre el detalle del movimiento")
-                }
-              }
-            }
-          }
-        }
+        hero
+        filterCard
+        results
       }
       if workspace == nil {
-        Section {
-          Text("Estos movimientos son ejemplos y no representan un historial guardado.")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
+        Text("Estos movimientos son ejemplos y no representan un historial guardado.")
+          .dreamFont(14.5, relativeTo: .footnote).foregroundStyle(Palette.muted)
+      }
+    }
+  }
+
+  private var hero: some View {
+    let tablet = layout.isTablet
+    let avatar: BankAvatar = .profile(defaultAsset: isPersonal ? "Xavier" : "Avatar")
+    return ZStack(alignment: .leading) {
+      DreamLandscape(horizon: 0.72, showsSun: false, showsTrees: false)
+      HStack(alignment: .bottom, spacing: tablet ? 8 : -4) {
+        DreamMascot(width: tablet ? 170 : 116)
+        DreamCharacter(avatar: avatar, size: tablet ? 138 : 92).offset(y: 6)
+      }
+      .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+      .padding(.trailing, tablet ? 24 : 6)
+      VStack(alignment: .leading, spacing: 4) {
+        Text("Entra y sale").dreamFont(tablet ? 25 : 20, .heavy, relativeTo: .title3)
+        Text("Verde entra (+).\nRojo sale (−).")
+          .dreamFont(tablet ? 17 : 14.5, .semibold, relativeTo: .subheadline)
+      }
+      .padding(.leading, tablet ? 26 : 16)
+      .padding(.vertical, 12)
+      .frame(maxWidth: tablet ? .infinity : 190, alignment: .leading)
+    }
+    .frame(minHeight: tablet ? 150 : 108)
+    .fixedSize(horizontal: false, vertical: true)
+    .clipShape(RoundedRectangle(cornerRadius: tablet ? 28 : 24, style: .continuous))
+    .accessibilityElement(children: .combine)
+  }
+
+  private func clearFilters() {
+    memberFilter = bankID ?? ""
+    typeFilter = .all
+    periodFilter = .all
+  }
+
+  // MARK: - Filtros
+
+  private var bankPicker: some View {
+    Picker("Alcancía", selection: $memberFilter) {
+      Text("Todas").tag("")
+      ForEach(bankOptions) { bank in
+        if bank.shared {
+          Label(bank.name, systemImage: "person.2.fill").tag(bank.id)
+        } else {
+          Text(verbatim: bank.name).tag(bank.id)
         }
       }
     }
-    .scrollContentBackground(.hidden)
-    .background(Color(red: 0.99, green: 0.97, blue: 0.95))
-    .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
-    .navigationTitle("Movimientos de la familia")
-    .navigationBarTitleDisplayMode(.inline)
+  }
+
+  private var periodPicker: some View {
+    Picker("Período", selection: $periodFilter) {
+      ForEach(periods, id: \.self) { Text($0.title).tag($0) }
+    }
+  }
+
+  private var filterCard: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      DreamSectionTitle("Filtros") {
+        Button("Limpiar", action: clearFilters).accessibilityLabel("Limpiar filtros")
+      }
+      DreamPair(spacing: 8) {
+        if showsBankFilter {
+          filterMenu(
+            "Alcancía",
+            value: bankOptions.first { $0.id == memberFilter }.map { Text(verbatim: $0.name) }
+              ?? Text("Todas")
+          ) { bankPicker }
+        }
+        filterMenu("Movimiento", value: Text(typeFilter.title)) {
+          Picker("Movimiento", selection: $typeFilter) {
+            ForEach(HistoryTypeFilter.allCases, id: \.self) { Text($0.title).tag($0) }
+          }
+        }
+        filterMenu("Período", value: Text(periodFilter.title)) { periodPicker }
+      }
+    }
+    .dreamCard(padding: 14)
+  }
+
+  private func filterMenu<Options: View>(
+    _ title: LocalizedStringKey, value: Text, @ViewBuilder options: () -> Options
+  ) -> some View {
+    Menu(content: options) {
+      VStack(alignment: .leading, spacing: 1) {
+        Text(title).dreamFont(13, .semibold, relativeTo: .caption).foregroundStyle(Palette.muted)
+        HStack(spacing: 6) {
+          value.dreamFont(15, .bold, relativeTo: .subheadline).lineLimit(1)
+            .minimumScaleFactor(0.75)
+          Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.bold))
+            .accessibilityHidden(true)
+        }
+        .foregroundStyle(Palette.ink)
+      }
+      .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+      .padding(.horizontal, 11)
+      .background(Palette.field, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+      .overlay {
+        RoundedRectangle(cornerRadius: 16, style: .continuous)
+          .strokeBorder(Palette.line, lineWidth: 2)
+      }
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Text(title))
+    .accessibilityValue(value)
+    .accessibilityAddTraits(.isButton)
+  }
+
+  private var filterPanel: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      Text("Filtros").dreamFont(21, .heavy, relativeTo: .title3).accessibilityAddTraits(.isHeader)
+      if showsBankFilter {
+        DreamFieldLabel(title: "Alcancía").padding(.top, 6)
+        filterRow(Text("Todas"), selected: memberFilter.isEmpty) {
+          Circle().fill(Palette.blue).frame(width: 14, height: 14)
+        } action: { memberFilter = "" }
+        ForEach(bankOptions) { bank in
+          filterRow(Text(verbatim: bank.name), selected: memberFilter == bank.id) {
+            DreamAvatar(
+              avatar: bank.avatar, size: 32, background: bank.tint.circle, border: 2)
+          } action: { memberFilter = bank.id }
+        }
+      }
+      DreamFieldLabel(title: "Movimiento").padding(.top, 10)
+      ForEach(HistoryTypeFilter.allCases, id: \.self) { option in
+        filterRow(Text(option.title), selected: typeFilter == option) {
+          Circle().fill(option.color).frame(width: 14, height: 14)
+        } action: { typeFilter = option }
+      }
+      DreamFieldLabel(title: "Período").padding(.top, 10)
+      filterMenu("Período", value: Text(periodFilter.title)) { periodPicker }
+      Button(action: clearFilters) {
+        DreamButtonLabel("Limpiar filtros", tone: .lilac, height: 50, size: 16)
+      }
+      .buttonStyle(DreamPressStyle())
+      .padding(.top, 10)
+    }
+    .dreamCard(padding: 18, radius: 28)
+  }
+
+  private func filterRow<Icon: View>(
+    _ title: Text, selected: Bool, @ViewBuilder icon: () -> Icon, action: @escaping () -> Void
+  ) -> some View {
+    Button(action: action) {
+      HStack(spacing: 11) {
+        icon().frame(width: 32).accessibilityHidden(true)
+        title.dreamFont(16, .bold).lineLimit(1)
+        Spacer(minLength: 4)
+        if selected {
+          Image(systemName: "checkmark").font(.footnote.weight(.heavy))
+            .foregroundStyle(Palette.blue).accessibilityHidden(true)
+        }
+      }
+      .padding(.horizontal, 8)
+      .frame(minHeight: 46)
+      .background(
+        selected ? Palette.sky : .clear,
+        in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(DreamPressStyle())
+    .accessibilityAddTraits(selected ? .isSelected : [])
+  }
+
+  // MARK: - Movimientos
+
+  @ViewBuilder
+  private var results: some View {
+    let matches = filteredExamples
+    if matches.isEmpty {
+      VStack(alignment: .leading, spacing: 6) {
+        Label("No hay movimientos para estos filtros.", systemImage: "magnifyingglass")
+          .dreamFont(16.5, .bold)
+        Text("Elige otra combinación o limpia los filtros.")
+          .dreamFont(14.5, relativeTo: .footnote).foregroundStyle(Palette.muted)
+      }
+      .dreamCard()
+    }
+    ForEach([HistoryPeriodFilter.today, .yesterday, .earlier], id: \.self) { day in
+      let entries = matches.filter { $0.day == day }
+      if !entries.isEmpty {
+        DreamSectionTitle(day.title)
+        LazyVStack(spacing: 0) {
+          ForEach(entries) { entry in
+            row(entry)
+            if entry.id != entries.last?.id { DreamDivider() }
+          }
+        }
+        .padding(.horizontal, 15)
+        .padding(.vertical, 4)
+        .dreamCard(padding: 0)
+      }
+    }
+  }
+
+  @ViewBuilder
+  private func row(_ entry: HistoryExample) -> some View {
+    if let stored = entry.stored {
+      NavigationLink {
+        MovementDetailView(entry: stored, readOnly: readOnly || sharedOnly)
+          .environment(\.movementWorkspace, workspace)
+      } label: {
+        MovementRow(entry: stored, showsBank: bankID == nil, showsDate: entry.day == .earlier)
+      }
+      .buttonStyle(DreamPressStyle())
+      .accessibilityHint("Abre el detalle del movimiento")
+    } else {
+      let label = MovementRow(
+        symbol: DreamArtwork.movementSymbol(concept: entry.title, credit: entry.credit),
+        title: AppLanguage.text(entry.title), detail: entry.bankName, amount: entry.amount,
+        credit: entry.credit, showsChevron: !sharedOnly && !readOnly)
+      if sharedOnly || readOnly {
+        label
+      } else {
+        NavigationLink {
+          MovementDetailView(
+            member: entry.member, title: entry.title, amount: entry.amount,
+            date: entry.day.rawValue, author: author(for: entry), credit: entry.credit)
+            .environment(\.movementWorkspace, workspace)
+        } label: {
+          label
+        }
+        .buttonStyle(DreamPressStyle())
+        .accessibilityHint("Abre el detalle del movimiento")
+      }
+    }
   }
 }
 
-private enum HistoryTypeFilter {
+private enum HistoryTypeFilter: CaseIterable {
   case all
   case credit
   case expense
+
+  var title: LocalizedStringKey {
+    switch self {
+    case .all: "Todos"
+    case .credit: "Depósitos"
+    case .expense: "Gastos"
+    }
+  }
+
+  var color: Color {
+    switch self {
+    case .all: Palette.blue
+    case .credit: Palette.success
+    case .expense: Palette.coral
+    }
+  }
 }
 
 private enum HistoryPeriodFilter: String {
@@ -194,6 +360,8 @@ private enum HistoryPeriodFilter: String {
   case today = "Hoy"
   case yesterday = "Ayer"
   case earlier = "Anteriores"
+
+  var title: LocalizedStringKey { LocalizedStringKey(rawValue) }
 }
 
 private struct HistoryExample: Identifiable {
@@ -207,74 +375,6 @@ private struct HistoryExample: Identifiable {
 
   var bankID: String { stored?.bankID ?? member.name }
   var bankName: String { stored?.bankName ?? member.name }
-}
-
-private struct FamilyHistoryRow: View {
-  let member: ExamplePiggyBank
-  let bankName: String
-  let title: String
-  let amount: String
-  let credit: Bool
-  let stored: MovementWorkspace.Entry?
-  private static var shortDate: DateFormatter {
-    let formatter = DateFormatter()
-    formatter.locale = AppLanguage.currentLocale
-    formatter.dateFormat = "dd-MMM-yy"
-    return formatter
-  }
-  @Environment(\.profilePhotoStorageKey) private var profilePhotoStorageKey
-
-  @ViewBuilder
-  private var avatar: some View {
-    if let asset = stored?.localProfileAsset, let profilePhotoStorageKey {
-      ProfileAvatar(storageKey: profilePhotoStorageKey, defaultAsset: asset)
-    } else if let data = stored?.portrait, let photo = UIImage(data: data) {
-      Image(uiImage: photo).resizable().scaledToFill()
-    } else if stored != nil {
-      Image(systemName: "person.crop.circle.fill").resizable().scaledToFit()
-    } else {
-      Image(member.avatar).resizable().scaledToFit()
-    }
-  }
-
-  var body: some View {
-    HStack(spacing: 12) {
-      if member == .vacaciones {
-        SharedPiggyBankAvatar(
-          symbol: stored?.bankSymbol ?? "sun.max.fill", photo: stored?.portrait, size: 44)
-      } else {
-        avatar
-          .frame(width: 44, height: 44)
-          .background(Color.purple.opacity(0.13), in: Circle())
-          .clipShape(Circle())
-          .accessibilityHidden(true)
-      }
-      VStack(alignment: .leading, spacing: 4) {
-        Text(title).font(.headline)
-        HStack(spacing: 4) {
-          Text(bankName).font(.subheadline).foregroundStyle(.secondary)
-          if member == .vacaciones { SharedPiggyBankBadge() }
-        }
-      }
-      Spacer(minLength: 8)
-      VStack(alignment: .trailing, spacing: 4) {
-        HStack(spacing: 4) {
-          if stored?.isPending == true { PendingMovementIcon() }
-          Text(amount)
-            .font(.headline)
-            .foregroundStyle(credit ? Color(red: 0.04, green: 0.55, blue: 0.30) : .primary)
-            .multilineTextAlignment(.trailing)
-        }
-        if let date = stored?.date {
-          Text(Self.shortDate.string(from: date).replacingOccurrences(of: ".", with: ""))
-            .font(.caption)
-            .foregroundStyle(.secondary)
-        }
-      }
-    }
-    .padding(.vertical, 6)
-    .accessibilityElement(children: .combine)
-  }
 }
 
 struct FamilyHistoryView_Previews: PreviewProvider {

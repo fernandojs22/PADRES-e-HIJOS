@@ -4,79 +4,44 @@ import SwiftUI
 /// Celebración nativa con el audio separado del video proporcionado.
 struct GoalCelebrationView: View {
   @Environment(\.dismiss) private var dismiss
+  var goal: SavingsGoal?
+  var avatar = BankAvatar.asset("Xavier")
+  var balance: Int?
   @State private var startedAt = Date.now
   @State private var player: AVPlayer?
 
   var body: some View {
-    TimelineView(.periodic(from: .now, by: 1.0 / 24.0)) { timeline in
-      let elapsed = max(0, timeline.date.timeIntervalSince(startedAt))
-      GeometryReader { geometry in
-        ZStack {
-          Color(red: 1, green: 0.97, blue: 0.89).ignoresSafeArea()
-          CelebrationConfetti(elapsed: elapsed)
-            .ignoresSafeArea()
-            .accessibilityHidden(true)
-          VStack {
-            CelebrationBunting().frame(height: 68)
-            Spacer()
-          }
+    GeometryReader { geometry in
+      let wide = geometry.size.width > 600
+      ZStack {
+        // Solo el confeti se dibuja en cada cuadro; el paisaje queda fijo.
+        DreamLandscape(
+          horizon: 0.6, top: Color(hex: 0x9ED2FF), low: Color(hex: 0xFFF2CF), showsFlowers: wide)
           .ignoresSafeArea()
-          .accessibilityHidden(true)
-
-          VStack(spacing: 12) {
-            Spacer(minLength: 20)
-            Text("¡META\nCOMPLETADA!")
-              .font(.system(size: min(geometry.size.width * 0.105, 43), weight: .heavy, design: .rounded))
-              .multilineTextAlignment(.center)
-              .foregroundStyle(Color(red: 1, green: 0.79, blue: 0.19))
-              .shadow(color: .brown.opacity(0.9), radius: 1, y: 3)
-              .frame(maxWidth: .infinity)
-              .padding(.vertical, 13)
-              .background(
-                LinearGradient(colors: [.orange, .purple], startPoint: .leading, endPoint: .trailing),
-                in: RoundedRectangle(cornerRadius: 20))
-              .padding(.horizontal, 25)
-
-            Text("¡Sigue ahorrando!")
-              .font(.system(size: min(geometry.size.width * 0.06, 25), weight: .heavy, design: .rounded))
-              .foregroundStyle(Color(red: 0.48, green: 0.25, blue: 0.09))
-
-            ZStack {
-              Circle()
-                .fill(Color.yellow.opacity(0.22))
-                .blur(radius: 20)
-                .scaleEffect(0.9 + 0.08 * sin(elapsed * 2))
-              Image("WelcomeChestTransparent")
-                .resizable()
-                .scaledToFit()
-                .accessibilityHidden(true)
-              Image(systemName: "star.circle.fill")
-                .resizable()
-                .scaledToFit()
-                .foregroundStyle(.yellow, .orange)
-                .frame(width: min(geometry.size.width * 0.18, 76))
-                .shadow(color: .yellow.opacity(0.8), radius: 12)
-                .offset(y: -min(geometry.size.width * 0.13, 55) + 10 * sin(elapsed * 2))
-                .rotation3DEffect(.degrees(elapsed * 90), axis: (x: 0, y: 1, z: 0))
-                .accessibilityHidden(true)
-            }
-            .frame(width: min(geometry.size.width * 0.82, 400),
-                   height: min(geometry.size.width * 0.82, 400))
-
-            HStack {
-              Text("🎉")
-              Spacer()
-              Text("🎉").scaleEffect(x: -1, y: 1)
-            }
-            .font(.system(size: min(geometry.size.width * 0.17, 70)))
-            .padding(.horizontal, 20)
-            .accessibilityHidden(true)
-            Spacer(minLength: 20)
-          }
+        artwork(in: geometry.size, wide: wide)
+        TimelineView(.periodic(from: .now, by: 1.0 / 24.0)) { timeline in
+          CelebrationConfetti(elapsed: max(0, timeline.date.timeIntervalSince(startedAt)))
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        VStack(spacing: 0) {
+          OutlinedTitle(
+            lines: AppLanguage.text("¡Meta\ncompletada!").split(separator: "\n").map {
+              .init(text: String($0), color: Color(hex: 0xFFD54A))
+            },
+            outline: Color(hex: 0x6D3FC4), size: wide ? 78 : min(geometry.size.width * 0.15, 62))
+            .padding(.horizontal, 16)
+            .padding(.top, geometry.size.height * (wide ? 0.05 : 0.03))
+          Spacer(minLength: 0)
+          summary.frame(maxWidth: wide ? 500 : .infinity)
+            .padding(.horizontal, 18)
+            .padding(.bottom, wide ? 30 : 12)
         }
       }
     }
-    .accessibilityElement(children: .ignore)
+    .foregroundStyle(Palette.ink)
+    .accessibilityElement(children: .contain)
     .accessibilityLabel("Celebración de meta completada")
     .accessibilityAction(.escape) { dismiss() }
     .task {
@@ -96,39 +61,71 @@ struct GoalCelebrationView: View {
     }
     .onDisappear { player?.pause() }
   }
-}
 
-private struct CelebrationBunting: View {
-  private let colors: [Color] = [.teal, .orange, .pink, .blue, .yellow]
-
-  var body: some View {
-    Canvas { context, size in
-      guard size.width > 0 else { return }
-      var cord = Path()
-      cord.move(to: .init(x: 0, y: 10))
-      cord.addQuadCurve(to: .init(x: size.width / 2, y: 10),
-                        control: .init(x: size.width / 4, y: 55))
-      cord.addQuadCurve(to: .init(x: size.width, y: 10),
-                        control: .init(x: size.width * 0.75, y: 55))
-      context.stroke(cord, with: .color(.brown.opacity(0.45)), lineWidth: 2)
-      for index in 0..<12 {
-        let x = (CGFloat(index) + 0.5) * size.width / 12
-        let arc = sin((x / size.width * 2 * .pi))
-        let y = 10 + abs(arc) * 22
-        var flag = Path()
-        flag.move(to: .init(x: x - 10, y: y))
-        flag.addLine(to: .init(x: x + 10, y: y))
-        flag.addLine(to: .init(x: x, y: y + 23))
-        flag.closeSubpath()
-        context.fill(flag, with: .color(colors[index % colors.count]))
+  private func artwork(in size: CGSize, wide: Bool) -> some View {
+    let chest = wide ? min(size.height * 0.42, 380) : min(size.width * 0.72, size.height * 0.36)
+    let character = wide ? 230 : min(size.width * 0.42, 178)
+    let mascot = wide ? 330 : min(size.width * 0.56, 236)
+    return ZStack {
+      DreamChest(width: chest)
+        .background {
+          Circle()
+            .fill(RadialGradient(
+              colors: [Color(hex: 0xFFE98A).opacity(0.95), Color(hex: 0xFFE98A).opacity(0)],
+              center: .center, startRadius: chest * 0.2, endRadius: chest * 0.8))
+            .frame(width: chest * 1.6, height: chest * 1.6)
+        }
+        .position(x: size.width / 2, y: size.height * (wide ? 0.58 : 0.44))
+      DreamCharacter(avatar: avatar, size: character)
+        .position(x: size.width * (wide ? 0.2 : 0.24), y: size.height * (wide ? 0.66 : 0.665))
+      if wide {
+        DreamBush().frame(width: 250)
+          .position(x: size.width * 0.18, y: size.height * 0.79)
       }
+      DreamMascot(width: mascot)
+        .position(x: size.width * (wide ? 0.8 : 0.74), y: size.height * (wide ? 0.68 : 0.665))
+    }
+    .accessibilityHidden(true)
+  }
+
+  private var summary: some View {
+    VStack(spacing: 12) {
+      if let goal {
+        VStack(spacing: 4) {
+          Text(verbatim: goal.name).dreamFont(21, .heavy, relativeTo: .title3)
+            .lineLimit(2).multilineTextAlignment(.center)
+          Group {
+            let spent = MovementWorkspace.amount(goal.target, currency: goal.currency)
+            if let balance {
+              Text("Gastaste \(spent) · Te quedan \(MovementWorkspace.amount(balance, currency: goal.currency))")
+            } else {
+              Text("Gastaste \(spent)")
+            }
+          }
+          .dreamFont(16, .bold, relativeTo: .subheadline).foregroundStyle(Palette.muted)
+          .multilineTextAlignment(.center)
+        }
+        .accessibilityElement(children: .combine)
+      }
+      Button { dismiss() } label: {
+        DreamButtonLabel("¡Sigue ahorrando!", tone: .blue)
+      }
+      .buttonStyle(DreamPressStyle())
+    }
+    .padding(20)
+    .background {
+      RoundedRectangle(cornerRadius: 26, style: .continuous).fill(.white)
+        .shadow(color: Palette.ink.opacity(0.14), radius: 12, y: 8)
     }
   }
 }
 
 private struct CelebrationConfetti: View {
   let elapsed: TimeInterval
-  private let colors: [Color] = [.yellow, .orange, .pink, .teal, .blue, .purple]
+  private let colors: [Color] = [
+    Color(hex: 0xFFC629), Color(hex: 0xFF8FA3), Color(hex: 0x4BD48D), Color(hex: 0x4FA0FF),
+    Color(hex: 0xA78BFA),
+  ]
 
   var body: some View {
     Canvas { context, size in
@@ -138,8 +135,8 @@ private struct CelebrationConfetti: View {
         let vertical = (seed * (size.height + 40) + elapsed * (30 + 35 * seed))
           .truncatingRemainder(dividingBy: size.height + 40) - 20
         let sway = 12 * sin(elapsed * 1.5 + Double(index))
-        let rect = CGRect(x: horizontal + sway, y: vertical, width: 6 + seed * 5, height: 9)
-        context.fill(Path(roundedRect: rect, cornerRadius: 2), with: .color(colors[index % colors.count]))
+        let rect = CGRect(x: horizontal + sway, y: vertical, width: 7 + seed * 5, height: 11)
+        context.fill(Path(roundedRect: rect, cornerRadius: 2.5), with: .color(colors[index % colors.count]))
       }
     }
   }

@@ -10,18 +10,85 @@
     @State private var discardError: String?
     let refresh: () async -> Void
 
+    private var checking: Bool { sync.checkingManually || sync.resetting }
+
+    private var isCurrent: Bool {
+      if case .current = sync.phase { return true }
+      return false
+    }
+
+    private var checkedAt: Text {
+      if case .current(let date) = sync.phase {
+        return Text("Última comprobación: \(date, style: .time)")
+      }
+      return Text("Toca Comprobar ahora para revisar iCloud.")
+    }
+
     var body: some View {
-      Form {
-        Section("Estado de la alcancía personal") {
-          if sync.checkingManually || sync.resetting {
-            ProgressView("Comprobando con iCloud…")
-          } else {
-            LabeledContent("Estado", value: AppLanguage.text(sync.phase.title))
+      DreamPage(
+        title: Text("Sincronización"), subtitle: Text("Así van tus cambios en iCloud."),
+        banner: DreamBanner(
+          title: Text(verbatim: AppLanguage.text(sync.phase.title)), detail: checkedAt,
+          art: .picture(isCurrent ? "✅" : "☁️"))
+      ) {
+        VStack(spacing: 10) {
+          DreamRow(
+            title: Text("Estado de la alcancía personal"),
+            detail: checking
+              ? Text("Comprobando con iCloud…")
+              : Text(verbatim: AppLanguage.text(sync.phase.title))
+          ) {
+            if checking {
+              ProgressView().frame(width: 42, height: 42)
+            } else {
+              DreamTile(
+                systemImage: isCurrent ? "checkmark" : "icloud.fill",
+                color: isCurrent ? .green : .teal)
+            }
           }
-          if case .current(let date) = sync.phase {
-            LabeledContent("Última comprobación") { Text(date, style: .time) }
+          Button {
+            Task { await refresh() }
+          } label: {
+            DreamButtonLabel("Comprobar ahora", systemImage: "arrow.clockwise", tone: .blue)
           }
-          #if DEBUG
+          .buttonStyle(DreamPressStyle())
+          .disabled(checking)
+        }
+        .dreamCard(padding: 12)
+        DreamCaption("La alcancía personal se vincula automáticamente al confirmar la membresía.")
+      } secondary: {
+        if !catalogState.pending.isEmpty || catalogState.issue != nil {
+          VStack(spacing: 10) {
+            DreamRow(
+              title: Text("Cambios pendientes"),
+              detail: catalogState.pending.isEmpty
+                ? nil : Text(isPadDevice ? "Guardados en este iPad" : "Guardados en este iPhone")
+            ) {
+              DreamTile(systemImage: "clock", color: .sun)
+            } trailing: {
+              if !catalogState.pending.isEmpty {
+                Text(catalogState.pending.count, format: .number).dreamFont(26, .heavy)
+              }
+            }
+            if let issue = catalogState.issue { DreamCaption(verbatim: AppLanguage.text(issue)) }
+            if catalogState.hasDiscardableChanges {
+              Button(role: .destructive) {
+                discardingRejected = true
+              } label: {
+                DreamButtonLabel("Descartar cambios rechazados", tone: .destructive)
+              }
+              .buttonStyle(DreamPressStyle())
+              .disabled(catalogState.busy)
+            }
+            if let discardError { DreamCaption(verbatim: discardError) }
+          }
+          .dreamCard(padding: 12)
+        }
+        #if DEBUG
+          VStack(alignment: .leading, spacing: 6) {
+            DreamFieldLabel(title: "Foto de perfil")
+            Text(verbatim: AppLanguage.text(
+              family.isOwner ? (catalogState.snapshot.portraitStatus ?? "Aún no se han comprobado las fotos.") : portraitStatus))
             if case .current = sync.phase, let count = sync.synchronizedGoalCount {
               LabeledContent(family.isOwner ? "Metas publicadas" : "Metas recibidas") {
                 Text(count, format: .number)
@@ -39,36 +106,10 @@
             if let spending = sync.memberLocalSpending, spending > 0 {
               LabeledContent("Gastos solo en este iPhone", value: MovementWorkspace.amount(spending))
             }
-          #endif
-          Button("Comprobar ahora") { Task { await refresh() } }
-            .disabled(sync.checkingManually || sync.resetting)
-        }
-
-        #if DEBUG
-          Section("Foto de perfil") {
-            Text(verbatim: AppLanguage.text(
-              family.isOwner ? (catalogState.snapshot.portraitStatus ?? "Aún no se han comprobado las fotos.") : portraitStatus))
           }
+          .dreamFont(14, relativeTo: .footnote)
+          .dreamCard(padding: 14)
         #endif
-        if !catalogState.pending.isEmpty || catalogState.issue != nil {
-          Section("Cambios pendientes") {
-            if !catalogState.pending.isEmpty {
-              LabeledContent("Guardados en este iPhone", value: "\(catalogState.pending.count)")
-            }
-            if let issue = catalogState.issue { Text(verbatim: AppLanguage.text(issue)).foregroundStyle(.secondary) }
-            if catalogState.hasDiscardableChanges {
-              Button("Descartar cambios rechazados", role: .destructive) {
-                discardingRejected = true
-              }
-              .disabled(catalogState.busy)
-            }
-            if let discardError { Text(discardError).foregroundStyle(.secondary) }
-          }
-        }
-        Section {
-          Text("La alcancía personal se vincula automáticamente al confirmar la membresía.")
-            .foregroundStyle(.secondary)
-        }
       }
       .navigationTitle("Sincronización")
       .confirmationDialog("¿Descartar los cambios rechazados?", isPresented: $discardingRejected) {

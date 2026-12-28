@@ -43,108 +43,49 @@ struct CreatePiggyBankView: View {
     return AppLanguage.format("Integrantes: %@", names.compactMap { $0 }.joined(separator: ", "))
   }
 
+  private static let symbols: [(String, String, String, DreamTileColor)] = [
+    ("star.fill", "Estrella", "star.fill", .sun), ("heart.fill", "Corazón", "heart.fill", .coral),
+    ("gift.fill", "Regalo", "gift.fill", .lilac), ("sun.max.fill", "Sol", "sun.max.fill", .teal),
+  ]
+
+  private var canComplete: Bool {
+    !(saving || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      || openingAmount.isEmpty || (sharedCreation != nil && selectedMembers.isEmpty)
+      || (shared && !xavierSelected && !josefinaSelected))
+  }
+
   var body: some View {
-    Form {
-      Section {
-        Label {
-          VStack(alignment: .leading, spacing: 4) {
-            Text("¡Crea tu alcancía!").font(.headline)
-            Text("Elige un nombre y un símbolo para identificar tu alcancía.")
-              .font(.subheadline)
-              .foregroundStyle(.secondary)
-          }
-        } icon: {
-          Image(systemName: "sparkles")
-            .font(.title2)
-            .foregroundStyle(.blue)
-            .padding(12)
-            .background(.blue.opacity(0.12), in: Circle())
-            .accessibilityHidden(true)
-        }
-      }
-
-      Section("Tipo de alcancía") {
+    DreamPage(
+      title: Text("Crear alcancía"),
+      subtitle: sharedCreation == nil ? nil : Text("Será compartida."),
+      leading: .close,
+      banner: DreamBanner(
+        title: Text("¡Crea tu alcancía!"),
+        detail: Text("Elige un nombre y un símbolo para identificar tu alcancía."), art: .pig)
+    ) {
+      nameCard.disabled(attemptedSave)
+      moneyCard.disabled(attemptedSave)
+    } secondary: {
+      accessCard.disabled(attemptedSave)
+      Button {
         if let sharedCreation {
-          Label("Compartida", systemImage: "person.2.fill")
-          ForEach(sharedCreation.members) { member in
-            Toggle(member.name, isOn: Binding(
-              get: { selectedMembers.contains(member.id) },
-              set: { selected in
-                if selected {
-                  selectedMembers.insert(member.id)
-                } else {
-                  selectedMembers.remove(member.id)
-                }
-              }))
-          }
-          sharedAccessDescription
+          Task { await save(using: sharedCreation) }
         } else {
-          exampleOwnership
+          showingDetails = true
         }
+      } label: {
+        DreamButtonLabel(
+          attemptedSave && !saving ? "Reintentar" : "Completar",
+          systemImage: "checkmark.circle.fill", tone: .blue)
       }
-      .disabled(attemptedSave)
-
-      Section {
-        TextField("Nombre de la alcancía", text: $name)
-          .textInputAutocapitalization(.words)
-        Picker("Símbolo", selection: $symbol) {
-          Label("Estrella", systemImage: "star.fill").tag("star.fill")
-          Label("Corazón", systemImage: "heart.fill").tag("heart.fill")
-          Label("Regalo", systemImage: "gift.fill").tag("gift.fill")
-          Label("Sol", systemImage: "sun.max.fill").tag("sun.max.fill")
-        }
-        Picker("Moneda", selection: $currency) {
-          Text("🇩🇴 Pesos").tag("Peso dominicano")
-          Text("🇺🇸 Dólares").tag("Dólar estadounidense")
-        }
-        LabeledContent("Saldo inicial") {
-          TextField("Saldo inicial", text: $openingAmount)
-            .multilineTextAlignment(.trailing)
-            .keyboardType(.numberPad)
-            .onChange(of: openingAmount) { _, newValue in
-              openingAmount = String(newValue.filter { ("0"..."9").contains($0) })
-            }
-        }
-      } header: {
-        Text("Tu alcancía")
-      } footer: {
-        Text("Ingresa el saldo inicial en unidades enteras de la moneda elegida.")
-      }
-
-      .disabled(attemptedSave)
-
-      Section {
-        Button {
-          if let sharedCreation {
-            Task { await save(using: sharedCreation) }
-          } else {
-            showingDetails = true
-          }
-        } label: {
-          Label(attemptedSave && !saving ? "Reintentar" : "Completar",
-                systemImage: "checkmark.circle.fill")
-            .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(PrimaryActionButtonStyle())
-        .listRowBackground(Color.clear)
-        .disabled(
-          saving || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            || openingAmount.isEmpty || (sharedCreation != nil && selectedMembers.isEmpty)
-            || (shared && !xavierSelected && !josefinaSelected)
-        )
-        if let issue { Text(verbatim: AppLanguage.text(issue)).font(.footnote).foregroundStyle(.secondary) }
-        if sharedCreation == nil {
-          Text("Demostración: todavía no se guardará la alcancía.")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-        }
+      .buttonStyle(DreamPressStyle())
+      .disabled(!canComplete)
+      if let issue { DreamCaption(verbatim: AppLanguage.text(issue)) }
+      if sharedCreation == nil {
+        DreamCaption("Demostración: todavía no se guardará la alcancía.")
       }
     }
-    .scrollContentBackground(.hidden)
-    .background(Color(red: 0.99, green: 0.97, blue: 0.95))
-    .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
     .navigationTitle("Crear alcancía")
-    .navigationBarTitleDisplayMode(.inline)
     .alert("Tu alcancía de ejemplo", isPresented: $showingDetails) {
       Button("Entendido") { onFinish() }
     } message: {
@@ -154,6 +95,85 @@ struct CreatePiggyBankView: View {
         AppLanguage.text(shared ? "Compartida" : "Propia"), ownershipSummary,
         AppLanguage.text(symbolName), AppLanguage.text(currency), openingAmount))
     }
+  }
+
+  private var nameCard: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      DreamFieldLabel(title: "Nombre de la alcancía")
+      TextField("Nombre de la alcancía", text: $name)
+        .textInputAutocapitalization(.words)
+        .dreamField()
+      DreamFieldLabel(title: "Símbolo").padding(.top, 6)
+      HStack(spacing: 8) {
+        ForEach(Self.symbols, id: \.0) { item in
+          DreamPick(selected: symbol == item.0, action: { symbol = item.0 }) {
+            VStack(spacing: 6) {
+              DreamTile(systemImage: item.2, color: item.3, size: 46)
+              Text(LocalizedStringKey(item.1)).dreamFont(13, .bold, relativeTo: .caption)
+                .lineLimit(1).minimumScaleFactor(0.6)
+            }
+          }
+          .accessibilityLabel(Text(LocalizedStringKey(item.1)))
+        }
+      }
+      .fixedSize(horizontal: false, vertical: true)
+    }
+    .dreamCard()
+  }
+
+  private var moneyCard: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      DreamFieldLabel(title: "Moneda")
+      HStack(spacing: 8) {
+        DreamChip(title: Text("🇩🇴 Pesos"), selected: currency == "Peso dominicano") {
+          currency = "Peso dominicano"
+        }
+        DreamChip(title: Text("🇺🇸 Dólares"), selected: currency == "Dólar estadounidense") {
+          currency = "Dólar estadounidense"
+        }
+      }
+      DreamFieldLabel(title: "Saldo inicial").padding(.top, 6)
+      TextField("Saldo inicial", text: $openingAmount)
+        .keyboardType(.numberPad)
+        .dreamFont(34, .heavy, relativeTo: .largeTitle)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 8)
+        .background(Palette.field, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay {
+          RoundedRectangle(cornerRadius: 22, style: .continuous)
+            .strokeBorder(Palette.line, lineWidth: 2)
+        }
+        .onChange(of: openingAmount) { _, newValue in
+          openingAmount = String(newValue.filter { ("0"..."9").contains($0) })
+        }
+      DreamCaption("Ingresa el saldo inicial en unidades enteras de la moneda elegida.")
+    }
+    .dreamCard()
+  }
+
+  private var accessCard: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      DreamFieldLabel(title: "Tipo de alcancía")
+      if let sharedCreation {
+        DreamTag.shared
+        ForEach(sharedCreation.members) { member in
+          DreamToggleRow(title: Text(verbatim: member.name), isOn: Binding(
+            get: { selectedMembers.contains(member.id) },
+            set: { selected in
+              if selected {
+                selectedMembers.insert(member.id)
+              } else {
+                selectedMembers.remove(member.id)
+              }
+            })
+          ) { DreamTile(systemImage: "person.fill", color: .blue) }
+        }
+        sharedAccessDescription
+      } else {
+        exampleOwnership
+      }
+    }
+    .dreamCard()
   }
 
   @ViewBuilder

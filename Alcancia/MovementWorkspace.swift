@@ -55,6 +55,10 @@ struct MovementWorkspace {
     let id: String
     let name: String
     let shared: Bool
+    var balance: Int? = nil
+    var currency: String? = nil
+    var avatar = BankAvatar.unknown
+    var tint = BankTint.mint
   }
 
   @MainActor
@@ -70,10 +74,14 @@ struct MovementWorkspace {
     }
     if personalBankAvailable && !options.contains(where: { $0.id == ExamplePiggyBank.xavier.name }) {
       options.append(BankOption(id: ExamplePiggyBank.xavier.name, name: "Alcancía vinculada",
-                                shared: false))
+                                shared: false, balance: balance(for: .xavier),
+                                avatar: administrator ? .unknown : .profile(defaultAsset: "Xavier")))
     }
     return options.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
   }
+
+  @MainActor
+  func bank(_ id: String) -> BankOption? { historyBanks.first { $0.id == id } }
 
   var entries: [Entry] { snapshot.entries }
 
@@ -108,5 +116,9 @@ struct MovementBankDestination: Identifiable {
   let id: String
   let name: String
   var weeklyAllowance: FamilyBank.WeeklyAllowance? = nil
+  var balance: Int? = nil
+  var currency: String? = nil
+  var avatar = BankAvatar.unknown
+  var tint = BankTint.mint
   let save: (UUID, String, String, Date) async throws -> Void
 }

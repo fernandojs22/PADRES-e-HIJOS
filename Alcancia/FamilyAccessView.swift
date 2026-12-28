@@ -423,15 +423,13 @@
   private func familyAccessLabel(for family: FamilySharingStore.Membership) -> some View {
     let reference = String(family.familyID.uuidString.prefix(8))
     let name = family.familyName ?? family.ownerDisplayName?.trimmingCharacters(in: .whitespacesAndNewlines)
-    return Label {
-      VStack(alignment: .leading, spacing: 3) {
-        Text(family.isOwner ? "Mi familia · Administrador" : "Familia invitada · Miembro")
-        Text(name.flatMap { $0.isEmpty ? nil : $0 }.map { "\($0) · \(reference)" } ?? reference)
-          .font(.caption)
-          .foregroundStyle(.secondary)
-      }
-    } icon: {
-      Image(systemName: family.isOwner ? "person.badge.key" : "person.2")
+    return DreamRow(
+      title: Text(family.isOwner ? "Mi familia · Administrador" : "Familia invitada · Miembro"),
+      detail: Text(verbatim: name.flatMap { $0.isEmpty ? nil : $0 }.map { "\($0) · \(reference)" } ?? reference)
+    ) {
+      DreamTile(
+        systemImage: family.isOwner ? "person.fill" : "person.2.fill",
+        color: family.isOwner ? .blue : .lilac)
     }
   }
 
@@ -469,71 +467,102 @@
     }
 
     var body: some View {
-      Form {
-        Section {
+      DreamEntryPage(
+        title: Text(verbatim: AppLanguage.text(mode.title)),
+        subtitle: mode == .recovery ? Text("Volvamos a encontrar tus alcancías.") : nil
+      ) { height in
+        DreamChest(width: min(height * 0.62, 340))
+      } content: {
+        VStack(alignment: .leading, spacing: 4) {
           switch mode {
           case .administrator:
             if store.ownFamilyIsArchived {
-              Text("Tu familia anterior está archivada. Puedes crear otra con esta cuenta.")
-            } else if eligibleFamilies.isEmpty {
-              Text(
-                "Crea una familia en iCloud. Podrás invitar a alguien desde tu iPhone.")
-            }
-            if eligibleFamilies.isEmpty {
-              NavigationLink(createFamilyTitle) {
-                FamilyOnboardingView(isOwner: true, finish: createFamily)
+              DreamRow(title: Text("Tu familia anterior está archivada. Puedes crear otra con esta cuenta.")) {
+                DreamTile(systemImage: "archivebox.fill", color: .sun)
               }
-              .task {
-                if store.accountLedgerKey == nil { await store.refresh() }
+            } else if eligibleFamilies.isEmpty {
+              DreamRow(title: Text("Crea una familia en iCloud. Podrás invitar a alguien desde tu iPhone.")) {
+                DreamTile(systemImage: "person.2.fill", color: .lilac)
+              }
+            } else {
+              DreamRow(title: Text("Tu familia está lista.")) {
+                DreamTile(systemImage: "person.2.fill", color: .lilac)
               }
             }
           case .recovery:
-            Text(
-              "Usa la misma cuenta de iCloud con la que creaste tu familia o aceptaste la invitación."
-            )
-          }
-          Button("Comprobar mi acceso") {
-            Task {
-              await store.refresh()
-              if mode == .recovery && store.memberships.isEmpty {
-                try? await Task.sleep(for: .seconds(1))
-                guard !Task.isCancelled else { return }
-                await store.refresh()
-              }
-              guard !store.isBusy else { return }
-              checkedAccess = true
-              if eligibleFamilies.count == 1, let family = eligibleFamilies.first {
-                onFamilySelected(family)
-              }
+            DreamRow(title: Text("Usa la misma cuenta de iCloud con la que creaste tu familia o aceptaste la invitación.")) {
+              DreamTile(systemImage: "person.fill", color: .blue)
             }
           }
         }
-        .disabled(store.isBusy)
+        .dreamCard(padding: 12)
 
-        Section("Estado de iCloud") {
-          if store.isBusy {
-            ProgressView("Esperando a iCloud")
-          } else if mode == .recovery && !checkedAccess {
-            Text("Comprueba tu cuenta de iCloud para ver las familias disponibles.")
-          } else {
-            Text(verbatim: AppLanguage.text(store.status))
+        if mode == .administrator && eligibleFamilies.isEmpty {
+          NavigationLink {
+            FamilyOnboardingView(isOwner: true, finish: createFamily)
+          } label: {
+            DreamButtonLabel(LocalizedStringKey(createFamilyTitle), systemImage: "plus.circle.fill")
+          }
+          .buttonStyle(DreamPressStyle())
+          .disabled(store.isBusy)
+          .task {
+            if store.accountLedgerKey == nil { await store.refresh() }
           }
         }
 
+        Button {
+          Task {
+            await store.refresh()
+            if mode == .recovery && store.memberships.isEmpty {
+              try? await Task.sleep(for: .seconds(1))
+              guard !Task.isCancelled else { return }
+              await store.refresh()
+            }
+            guard !store.isBusy else { return }
+            checkedAccess = true
+            if eligibleFamilies.count == 1, let family = eligibleFamilies.first {
+              onFamilySelected(family)
+            }
+          }
+        } label: {
+          DreamButtonLabel(
+            "Comprobar mi acceso", systemImage: "icloud.fill",
+            tone: mode == .recovery ? .ink : .soft)
+        }
+        .buttonStyle(DreamPressStyle())
+        .disabled(store.isBusy)
+
+        DreamStatusCard(
+          title: Text("Estado de iCloud"),
+          detail: store.isBusy
+            ? Text("Esperando a iCloud")
+            : (mode == .recovery && !checkedAccess
+              ? Text("Comprueba tu cuenta de iCloud para ver las familias disponibles.")
+              : Text(verbatim: AppLanguage.text(store.status))),
+          working: store.isBusy)
+
         if !store.isBusy && !eligibleFamilies.isEmpty && (mode != .recovery || checkedAccess) {
-          Section(mode == .recovery ? "Elige tu familia" : "Familias") {
+          VStack(alignment: .leading, spacing: 4) {
+            DreamFieldLabel(title: mode == .recovery ? "Elige tu familia" : "Familias")
             ForEach(eligibleFamilies) { membership in
               Button {
                 onFamilySelected(membership)
               } label: {
-                familyAccessLabel(for: membership)
+                HStack {
+                  familyAccessLabel(for: membership)
+                  Spacer(minLength: 8)
+                  DreamChevron()
+                }
+                .frame(minHeight: 48)
+                .contentShape(Rectangle())
               }
+              .buttonStyle(DreamPressStyle())
             }
           }
+          .dreamCard(padding: 14)
         }
       }
       .navigationTitle(mode.title)
-      .navigationBarTitleDisplayMode(.inline)
     }
 
     private func createFamily(_ name: String?, _ profile: FamilyOnboardingProfile) async throws {
@@ -580,53 +609,83 @@
     }
 
     var body: some View {
-      Form {
-        Section("Mi acceso") {
+      DreamPage(
+        title: Text(membership.isOwner ? "Mi familia" : "Familia invitada"),
+        subtitle: Text("Tu familia en iCloud"), backEnabled: !closing,
+        banner: isConfirmed
+          ? DreamBanner(
+            title: Text(verbatim: membership.familyName ?? AppLanguage.text("Tu familia")),
+            detail: Text(membership.isOwner ? "Eres el administrador." : "Eres miembro."),
+            art: .characters([.asset("AnimalMiembroChico1"), .asset("AnimalAdminHombre1")]))
+          : nil
+      ) {
+        VStack(alignment: .leading, spacing: 4) {
+          DreamFieldLabel(title: "Mi acceso")
           if isConfirmed {
-            LabeledContent("Rol", value: membership.isOwner ? "Administrador" : "Miembro")
-            LabeledContent("Familia", value: membership.familyName ?? "Familia")
+            DreamRow(
+              title: Text(membership.isOwner ? "Administrador" : "Miembro"), detail: Text("Rol")
+            ) { DreamTile(systemImage: "person.fill", color: .blue) }
             if !membership.isOwner {
-              Label("Solo lectura", systemImage: "eye")
+              DreamDivider()
+              DreamRow(title: Text("Solo lectura")) {
+                DreamTile(systemImage: "eye", color: .teal)
+              }
             }
           } else {
-            Text(store.isBusy ? "Comprobando acceso…" : "Acceso sin confirmar.")
+            Text(store.isBusy ? "Comprobando acceso…" : "Acceso sin confirmar.").dreamFont(15.5)
           }
         }
+        .dreamCard(padding: 12)
         memberManagement
-        Section("Estado de iCloud") {
-          if store.isBusy {
-            ProgressView("Esperando a iCloud")
-          } else {
-            Text(verbatim: AppLanguage.text(store.status))
+      } secondary: {
+        VStack(spacing: 10) {
+          DreamRow(
+            title: Text("Estado de iCloud"),
+            detail: store.isBusy
+              ? Text("Esperando a iCloud") : Text(verbatim: AppLanguage.text(store.status))
+          ) {
+            if store.isBusy {
+              ProgressView().frame(width: 42, height: 42)
+            } else {
+              DreamTile(systemImage: "icloud.fill", color: .teal)
+            }
           }
-          Button("Volver a comprobar") {
+          Button {
             Task { await store.refresh() }
+          } label: {
+            DreamButtonLabel("Volver a comprobar", systemImage: "arrow.clockwise", tone: .soft)
           }
+          .buttonStyle(DreamPressStyle())
           .disabled(store.isBusy)
         }
+        .dreamCard(padding: 12)
         if membership.isOwner && (isConfirmed || (isClosing && !store.isBusy)) {
-          Section {
-            if isClosing {
-              Button("Completar cierre", role: .destructive) {
-                Task { await closeFamily() }
-              }
-            } else {
-              Button("Cerrar familia", role: .destructive) {
-                confirmingClose = true
-              }
+          if isClosing {
+            Button(role: .destructive) {
+              Task { await closeFamily() }
+            } label: {
+              DreamButtonLabel("Completar cierre", systemImage: "trash", tone: .destructive)
             }
+            .buttonStyle(DreamPressStyle())
+          } else {
+            Button(role: .destructive) {
+              confirmingClose = true
+            } label: {
+              DreamButtonLabel("Cerrar familia", systemImage: "trash", tone: .destructive)
+            }
+            .buttonStyle(DreamPressStyle())
           }
         }
         #if DEBUG
           if membership.isOwner {
-            Section {
-              Button("Ver demostración") { showingDemo = true }
+            Button { showingDemo = true } label: {
+              DreamButtonLabel("Ver demostración", tone: .white)
             }
+            .buttonStyle(DreamPressStyle())
           }
         #endif
       }
       .navigationTitle(membership.isOwner ? "Mi familia" : "Familia invitada")
-      .navigationBarTitleDisplayMode(.inline)
       .navigationBarBackButtonHidden(closing)
       .overlay { if closing { FamilyActionProgress("Cerrando tu familia…") } }
       #if DEBUG
@@ -663,13 +722,19 @@
     @ViewBuilder
     private var memberManagement: some View {
       if isConfirmed && membership.isOwner && !isClosing {
-        Section {
           NavigationLink {
             manageMembers()
           } label: {
-            Label("Miembros y alcancías", systemImage: "person.2")
+            DreamRow(
+              title: Text("Miembros y alcancías"), detail: Text("Nombres, permisos y PIN")
+            ) {
+              DreamTile(systemImage: "person.2.fill", color: .lilac)
+            } trailing: {
+              DreamChevron()
+            }
+            .dreamCard(padding: 12)
           }
-        }
+          .buttonStyle(DreamPressStyle())
       }
     }
   }
@@ -681,29 +746,39 @@
     @State private var message: String?
 
     var body: some View {
-      Form {
-        Section {
+      DreamEntryPage(
+        title: Text("Tengo una invitación"), subtitle: Text("Pega el código que te enviaron.")
+      ) { height in
+        HStack(alignment: .bottom, spacing: 8) {
+          DreamCharacter(avatar: .asset("AnimalMiembroChico1"), size: min(height * 0.7, 300))
+          DreamPicture(symbol: "💌", size: min(height * 0.34, 130))
+        }
+        .padding(.bottom, -height * 0.05)
+      } content: {
+        VStack(alignment: .leading, spacing: 12) {
+          DreamFieldLabel(title: "Código o enlace de iCloud")
           TextField("Código o enlace de iCloud", text: $input, axis: .vertical)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .disabled(searching)
+            .dreamField(height: 70)
           Button {
             Task { await findInvitation() }
           } label: {
-            Label(searching ? "Buscando…" : "Buscar invitación", systemImage: "envelope.open")
+            DreamButtonLabel(
+              searching ? "Buscando…" : "Buscar invitación", systemImage: "envelope.open.fill")
           }
-          .buttonStyle(PrimaryActionButtonStyle())
-          .listRowBackground(Color.clear)
+          .buttonStyle(DreamPressStyle())
           .disabled(searching || store.isBusy || input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-          if let message { Text(verbatim: AppLanguage.text(message)).foregroundStyle(.secondary) }
-        } footer: {
-          Text("Pega el código o el enlace que te enviaron. También puedes abrir el enlace desde Mensajes.")
+          if let message {
+            Text(verbatim: AppLanguage.text(message)).dreamFont(15, .bold)
+              .foregroundStyle(Palette.muted)
+          }
         }
+        .dreamCard()
+        DreamCaption("Pega el código o el enlace que te enviaron. También puedes abrir el enlace desde Mensajes.")
       }
-      .scrollContentBackground(.hidden)
-      .background(Palette.background.ignoresSafeArea())
       .navigationTitle("Tengo una invitación")
-      .navigationBarTitleDisplayMode(.inline)
     }
 
     private func findInvitation() async {
@@ -730,18 +805,30 @@
 
     var body: some View {
       NavigationStack {
-        Form {
-          Section {
+        DreamEntryPage(
+          title: Text("Invitación privada"), subtitle: Text("¡Te están esperando!"),
+          leading: .none
+        ) { height in
+          HStack(alignment: .bottom, spacing: 0) {
+            DreamChest(width: min(height * 0.42, 220))
+            DreamCharacter(avatar: .asset("AnimalMiembroChico1"), size: min(height * 0.66, 280))
+          }
+          .padding(.bottom, -height * 0.05)
+        } content: {
+          VStack(spacing: 12) {
             if let title = invitation.metadata.share[CKShare.SystemFieldKey.title] as? String,
               title != "Cofre de Sueños", !title.isEmpty
             {
-              Text(title).font(.headline)
+              Text(title).dreamFont(22, .heavy, relativeTo: .title2)
             }
             if let owner = invitation.metadata.ownerIdentity.nameComponents?.formatted(), !owner.isEmpty {
-              LabeledContent("Invitación de", value: owner)
+              Text("Invitación de \(owner)").dreamFont(15.5, .bold)
+                .foregroundStyle(Palette.muted)
             }
             Text("Únete a esta familia para usar los accesos que te habilitaron.")
-            Button("Unirme a la familia") {
+              .dreamFont(16.5, .bold)
+              .multilineTextAlignment(.center)
+            Button {
               Task {
                 await store.accept(invitation)
                 if let family = store.confirmedMembership(for: invitation) {
@@ -749,22 +836,25 @@
                   onFamilySelected(family)
                 }
               }
+            } label: {
+              DreamButtonLabel(
+                "Unirme a la familia", systemImage: "checkmark.circle.fill", tone: .blue)
             }
+            .buttonStyle(DreamPressStyle())
             .disabled(store.isBusy)
-            if store.isBusy {
-              ProgressView("Esperando a iCloud")
-            } else {
-              Text(verbatim: AppLanguage.text(store.status))
-            }
           }
-        }
-        .navigationTitle("Invitación privada")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-          ToolbarItem(placement: .cancellationAction) {
-            Button("Cerrar") { store.invitation = nil }
-              .disabled(store.isBusy)
+          .frame(maxWidth: .infinity)
+          .dreamCard(padding: 18)
+          DreamStatusCard(
+            title: Text("Estado de iCloud"),
+            detail: store.isBusy
+              ? Text("Esperando a iCloud") : Text(verbatim: AppLanguage.text(store.status)),
+            working: store.isBusy)
+          Button { store.invitation = nil } label: {
+            DreamButtonLabel("Cerrar", tone: .white)
           }
+          .buttonStyle(DreamPressStyle())
+          .disabled(store.isBusy)
         }
       }
       .interactiveDismissDisabled(store.isBusy)

@@ -96,7 +96,8 @@
         },
         balance: { id in
           bankCatalogState.snapshot.banks.first { $0.id == id }?.balance
-        })
+        },
+        storesSymbol: { id in bankCatalogState.snapshot.banks.contains { $0.id == id } })
     }
 
     private func goalBanks() -> [MovementWorkspace.BankOption] {
@@ -106,22 +107,15 @@
         banks.append(.init(
           id: LocalPiggyBank.personal.rawValue,
           name: role == .administrator ? "Alcancía vinculada" : "Mi alcancía",
-          shared: false))
+          shared: false, balance: workspace.balance(for: .xavier),
+          avatar: role == .administrator ? .unknown : .profile(defaultAsset: "Xavier")))
       }
       return banks
     }
 
     private func catalogGoals() -> [SavingsGoal] {
       guard canDisplay() else { return [] }
-      return bankCatalogState.snapshot.banks.flatMap { bank in
-        (bank.goals ?? []).map { goal in
-          SavingsGoal(
-            id: goal.id, bankName: bank.displayName, name: goal.name, available: bank.balance,
-            target: goal.target, targetDate: goal.targetDate, completed: goal.completed,
-            catalogBankID: bank.id, catalogShared: bank.personalOwner == nil,
-            currency: bank.currency)
-        }
-      }
+      return bankCatalogState.snapshot.banks.flatMap(\.savingsGoals)
     }
 
     private func createGoal(
@@ -221,6 +215,12 @@
             catalog: bankCatalog, state: bankCatalogState,
             canAccess: canQueueCatalogChanges,
             legacy: workspace, legacyContribution: submitLegacyContribution))
+        },
+        bankDetail: { id in
+          AnyView(FamilyBankDetail(
+            bankID: id, catalog: bankCatalog, state: bankCatalogState, isActive: canDisplay,
+            canWrite: canQueueCatalogChanges
+          ) { await bankCatalogState.refresh(bankCatalog, isActive: canDisplay) })
         },
         administratorName: greetingName.isEmpty ? (family.ownerNickname ?? family.ownerGivenName) : greetingName,
         refresh: { await synchronize(manual: true) })
@@ -377,8 +377,7 @@
           .labelStyle(.iconOnly)
           .padding(8)
       }
-      .padding(12)
-      .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
+      .dreamCard(padding: 12, radius: 20)
     }
 
     private var bankCatalog: FamilyBankCatalog {
@@ -436,6 +435,10 @@
     private func profileView() -> AnyView {
       AnyView(ProfileExampleView(
         role: role,
+        displayName: family.isOwner
+          ? (greetingName.isEmpty ? (family.ownerNickname ?? family.ownerGivenName) : greetingName)
+          : bankCatalogState.snapshot.banks.first { $0.personalOwner != nil }?.displayName,
+        familySummary: familySummary,
         familyManagement: {
           AnyView(FamilyProfileView(store: store, membership: family, onExit: onExit) {
             AnyView(FamilyMemberCodesView(
@@ -443,7 +446,8 @@
               canEdit: canQueueCatalogChanges, isActive: canDisplay))
           })
         },
-        sessionSettings: sessionSettings,
+        settingsLinks: settingsLinks,
+        sessionActions: sessionActions,
         profileDetails: profileDetails,
         onExit: onExit)
         .task(id: scenePhase) {
@@ -452,79 +456,113 @@
         })
     }
 
-    private func profileDetails() -> AnyView {
+    private var familySummary: ProfileExampleView.FamilySummary? {
+      guard family.isOwner else { return nil }
+      let banks = bankCatalogState.administratorBanks
+      let members = banks.filter {
+        $0.personalOwner != nil && $0.id != bankCatalogState.snapshot.ownerBankID
+      }
+      return .init(
+        people: bankCatalogState.snapshot.members.count + 1, banks: banks.count,
+        avatars: [.profile(defaultAsset: "Avatar")]
+          + members.map { bankCatalogState.avatar(for: $0, isOwner: true) })
+    }
+
+    private func profileDetails(_ gender: FamilyOnboardingProfile.Gender) -> AnyView {
       AnyView(Group {
         if let accountKey {
-          Section("Datos de mi perfil") {
-            if !family.isOwner {
-              NavigationLink {
-                FamilyBankNamesView(
-                  catalog: bankCatalog, state: bankCatalogState,
-                  canEdit: canQueueCatalogChanges, isActive: canDisplay)
-              } label: {
-                Label("Cambiar nombre de mi alcancía", systemImage: "tag")
+          if !family.isOwner {
+            NavigationLink {
+              FamilyBankNamesView(
+                catalog: bankCatalog, state: bankCatalogState,
+                canEdit: canQueueCatalogChanges, isActive: canDisplay)
+            } label: {
+              HStack {
+                Text("Nombre de mi alcancía").dreamFont(14.5, .semibold, relativeTo: .subheadline)
+                  .foregroundStyle(Palette.muted)
+                Spacer(minLength: 8)
+                if let bank = bankCatalogState.snapshot.banks.first(where: { $0.personalOwner != nil }) {
+                  Text(verbatim: bank.displayName).foregroundStyle(Palette.ink).lineLimit(1)
+                }
+                DreamChevron()
               }
+              .dreamField()
             }
-            FamilyProfileFields(
-              key: FamilyOnboardingProfile.photoKey(account: accountKey, family: family),
-              nickname: family.isOwner ? (family.ownerNickname ?? family.ownerGivenName ?? "") : "",
-              isOwner: family.isOwner, greeting: greetingName
-            ) { name in
-              greetingName = name
-              UserDefaults.standard.set(name, forKey: "administrator.greeting.\(accountKey)")
-            }
+            .buttonStyle(DreamPressStyle())
+            .accessibilityHint("Cambiar nombre de mi alcancía")
+          }
+          FamilyProfileFields(
+            key: FamilyOnboardingProfile.photoKey(account: accountKey, family: family),
+            nickname: family.isOwner ? (family.ownerNickname ?? family.ownerGivenName ?? "") : "",
+            isOwner: family.isOwner, greeting: greetingName, gender: gender
+          ) { name in
+            greetingName = name
+            UserDefaults.standard.set(name, forKey: "administrator.greeting.\(accountKey)")
           }
         }
       })
     }
 
-    private func sessionSettings() -> AnyView {
+    private func settingsLinks() -> AnyView {
       AnyView(Group {
-        Section("Preferencias") {
-          if let depositConceptsKey {
-            NavigationLink {
-              DepositConceptsEditor(storageKey: depositConceptsKey)
-            } label: {
-              Label("Conceptos de depósito", systemImage: "list.bullet")
-            }
-          }
+        if let depositConceptsKey {
           NavigationLink {
-            FamilyNotificationSettingsView(store: store, family: family) {
-              Task {
-                await deliverNotifications()
-                if family.isOwner { await store.refresh() }
-              }
-            }
+            DepositConceptsEditor(storageKey: depositConceptsKey)
           } label: {
-            Label("Configurar notificaciones", systemImage: "bell")
-          }
-          NavigationLink {
-            syncDestination
-          } label: {
-            Label("Sincronización", systemImage: "icloud")
+            ProfileOptionLabel(
+              title: "Conceptos de depósito", detail: Text("Mesada, regalo y otros"),
+              systemImage: "list.bullet", color: .sun)
           }
         }
+        NavigationLink {
+          FamilyNotificationSettingsView(store: store, family: family) {
+            Task {
+              await deliverNotifications()
+              if family.isOwner { await store.refresh() }
+            }
+          }
+        } label: {
+          ProfileOptionLabel(
+            title: "Configurar notificaciones", detail: Text("Elige qué avisos recibir"),
+            systemImage: "bell.fill", color: .coral)
+        }
+        NavigationLink {
+          syncDestination
+        } label: {
+          ProfileOptionLabel(
+            title: "Sincronización", detail: Text("Estado de tus cambios"),
+            systemImage: "icloud.fill", color: .blue)
+        }
+      })
+    }
+
+    private func sessionActions() -> AnyView {
+      AnyView(Group {
         if family.isOwner {
-          Section {
-            Button("Cerrar sesión", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
-              confirmingAdministratorExit = true
-            }
-            .alert("¿Cerrar sesión?", isPresented: $confirmingAdministratorExit) {
-              Button("Cancelar", role: .cancel) {}
-              Button("Cerrar sesión", role: .destructive, action: onExit)
-            } message: {
-              Text("Volverás a Bienvenida. Tu cuenta de iCloud seguirá activa.")
-            }
+          Button { confirmingAdministratorExit = true } label: {
+            DreamButtonLabel(
+              "Cerrar sesión", systemImage: "rectangle.portrait.and.arrow.right", tone: .lilac)
+          }
+          .buttonStyle(DreamPressStyle())
+          .alert("¿Cerrar sesión?", isPresented: $confirmingAdministratorExit) {
+            Button("Cancelar", role: .cancel) {}
+            Button("Cerrar sesión", role: .destructive, action: onExit)
+          } message: {
+            Text("Volverás a Bienvenida. Tu cuenta de iCloud seguirá activa.")
+          }
+          VStack(alignment: .leading, spacing: 8) {
             if sync.resetting {
-              ProgressView("Borrando datos de la familia…")
+              ProgressView("Borrando datos de la familia…").frame(maxWidth: .infinity)
             } else {
-              Button("Borrar datos de la familia", systemImage: "trash", role: .destructive) {
-                confirmingReset = true
+              Button { confirmingReset = true } label: {
+                DreamButtonLabel(
+                  "Borrar datos de la familia", systemImage: "trash.fill", tone: .destructive)
               }
+              .buttonStyle(DreamPressStyle())
               .disabled(!canResetFamilyData)
             }
-          } footer: {
             Text("Reinicia los saldos y elimina movimientos, metas y alcancías compartidas.")
+              .dreamFont(14.5, relativeTo: .footnote).foregroundStyle(Palette.muted)
           }
           .alert("¿Borrar los datos de esta familia?", isPresented: $confirmingReset) {
             Button("Cancelar", role: .cancel) {}
@@ -541,10 +579,12 @@
           } message: {
             Text("Se borrarán los movimientos y las metas, incluso los gastos pendientes. Se eliminarán las alcancías compartidas y las personales volverán a cero. La familia y los miembros seguirán vinculados. El borrado es permanente.")
           }
-          .alert("Borrado de datos", isPresented: $showingResetResult) {
-            Button("Entendido", role: .cancel) {}
-          } message: {
-            Text(resetMessage)
+          .background {
+            Color.clear.alert("Borrado de datos", isPresented: $showingResetResult) {
+              Button("Entendido", role: .cancel) {}
+            } message: {
+              Text(resetMessage)
+            }
           }
         }
       })
@@ -711,7 +751,7 @@
     private func catalogBanks() -> [MovementWorkspace.BankOption] {
       guard canDisplay() else { return [] }
       return bankCatalogState.snapshot.banks.map {
-        .init(id: $0.id, name: $0.displayName, shared: $0.personalOwner == nil)
+        bankCatalogState.option(for: $0, isOwner: family.isOwner)
       }
     }
 

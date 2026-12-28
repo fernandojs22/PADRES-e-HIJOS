@@ -10,6 +10,7 @@ struct AlcanciaApp: App {
       FamilySessionView()
         .environment(\.locale, AppLanguage.locale(for: language))
         .preferredColorScheme(.light)
+        .fontDesign(.rounded)
     }
     .backgroundTask(.appRefresh(FamilyBackgroundUpdates.queueRetryID)) {
       await FamilyBackgroundUpdates.retrySavedChanges()

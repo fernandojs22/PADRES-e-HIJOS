@@ -139,6 +139,13 @@ en `design/assets/originales-antes-optimizacion/`. Conservar recursos sin
 conexión y validar tamaño y calidad en un build real antes de publicar.
 La compilación 1.8.6 (7) requiere validación en iPhone mediante TestFlight.
 
+La compilación **1.8.6 (11)** con el rediseño actual para iPhone y iPad se
+subió desde Organizer. Xcode confirmó la entrega con una advertencia sobre el
+SDK; el procesamiento y la instalación mediante TestFlight quedan por confirmar.
+El rechazo inicial por orientaciones de iPad se corrigió en la configuración.
+Las 33 pruebas de Xcode y 13 de autorización pasaron antes del ajuste de
+orientaciones; después se compilaron Debug y el archivo Release corregido.
+
 La compilación optimizada **1.8.6 (10)** se subió desde Organizer y Apple
 la procesó. En Pruebas internas aparece asignada, con cero instalaciones
 registradas al consultar; confirmar en cada iPhone, pues las métricas pueden
@@ -974,13 +981,44 @@ en simulador y dispositivos antes de darla por terminada. El
 los recorridos de la Fase 1 con capturas de pruebas.
 
 La segunda ronda de maquetas, con estilo más infantil, está en
-`design/mockups/ipad/propuestas-infantiles/`: diez pantallas por rol,
-inspiradas en `NUEVO DISENO MAS INFANTIL/` y hechas con los personajes propios.
-Está pendiente de aprobación del creador; no implementarla antes. Su
-[README](design/mockups/ipad/propuestas-infantiles/README.md) separa lo que solo
-es diseño de lo que sería nuevo en la app y lista las pantallas que faltan.
-La versión para iPhone, con nueve pantallas por rol y el mismo estado, está en
-`design/mockups/iphone/propuestas-infantiles/`.
+`design/mockups/ipad/propuestas-infantiles/` (diez pantallas por rol) y en
+`design/mockups/iphone/propuestas-infantiles/` (nueve por rol). El creador las
+aprobó el 27 de diciembre de 2026 y están implementadas en la app para ambos
+dispositivos. Decisiones de esa implementación:
+
+- Las piezas comunes viven en `Alcancia/Design/`: colores y botones, paisajes,
+  avatares sin fondo, camino de la meta, formularios y navegación. Reusarlas en
+  las pantallas nuevas.
+- **Peso:** los paisajes se dibujan con `Canvas` y los avatares usan los
+  archivos existentes; el fondo blanco se quita al mostrarlos, con memoria
+  limitada. No agregar fondos PNG.
+- **Navegación:** barra flotante en iPhone y iPad vertical; panel lateral en
+  iPad horizontal. `NavigationBottomInset` reserva el espacio de la barra.
+- **Dibujo de la meta:** `symbol` es un campo opcional del catálogo familiar.
+  Las metas anteriores se leen igual y usan el dibujo que sugiere su nombre.
+  Solo se aceptan los dibujos de la lista de la app. Una versión anterior que
+  edite una meta en el catálogo puede descartar el dibujo elegido.
+- **Conceptos:** el depósito admite un concepto escrito con «Otro», de una línea
+  y hasta 120 caracteres. Los permisos no cambian.
+- **Movimiento:** el confeti de meta completada es la única animación continua.
+  Con Reducir movimiento activo se conserva la regla anterior: la meta se
+  completa sin abrir la celebración.
+
+El 27 de diciembre de 2026 el creador pidió maquetas para las pantallas que
+faltaban, rellenar mejor las de iPad e implementarlas. Ya usan este estilo:
+recuperar acceso, tengo una invitación, unirse, crear alcancía, detalle y
+edición de un movimiento, familia, miembros, permisos y PIN, nombres,
+invitaciones, notificaciones, sincronización y cierre de sesión con PIN.
+
+- `Design/DreamPage.swift` es la base de estas pantallas: una columna en
+  iPhone; en iPad, cabecera de paisaje, letra un poco mayor y dos columnas en
+  horizontal. Mide su propio ancho, también dentro de hojas, y las hojas usan
+  página alta en iOS 18 o posterior.
+- Son cambios de presentación. No cambian permisos, sincronización ni datos.
+- Conservan el diseño anterior la configuración de mesada y los conceptos de
+  depósito. Queda pendiente validar en dispositivos reales VoiceOver, texto
+  grande, multitarea, el PIN de salida y la sincronización del dibujo entre dos
+  cuentas.
 
 ## Fase 2: Responsabilidades
 

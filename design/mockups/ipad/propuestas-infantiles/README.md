@@ -2,7 +2,7 @@
 
 Segunda ronda de propuestas para iPad. Parte del flujo actual de la app y toma
 como inspiración las imágenes de `NUEVO DISENO MAS INFANTIL/`. Son maquetas
-pendientes de aprobación, no capturas de la app. Los nombres, saldos y fechas
+aprobadas el 27 de diciembre de 2026, no capturas de la app. Los nombres, saldos y fechas
 son ficticios. Las propuestas anteriores se conservan sin cambios.
 
 - [Galería](index.html) con las 20 pantallas.
@@ -22,7 +22,7 @@ son ficticios. Las propuestas anteriores se conservan sin cambios.
 
 ## Qué sería nuevo en la app
 
-Requiere aprobación del creador antes de implementarse:
+Aprobado e implementado en la versión 1.8.6 (11):
 
 - Elegir un dibujo para cada meta. Necesita guardar y sincronizar un dato nuevo.
 - Dibujos por concepto en los movimientos.

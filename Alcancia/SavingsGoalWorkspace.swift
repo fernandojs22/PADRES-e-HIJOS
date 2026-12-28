@@ -21,11 +21,21 @@ struct SavingsGoalWorkspace {
   let personalName: String?
   let weeklyAllowance: @MainActor (String) -> Int?
   let balance: @MainActor (String) -> Int?
+  /// La alcancía vinculada anteriormente no guarda el dibujo de la meta.
+  var storesSymbol: @MainActor (String) -> Bool = { _ in true }
 
   @MainActor
   func goals(for bank: String) -> [SavingsGoal] {
     (snapshot.goals + catalogGoals()).filter { $0.bankID == bank }
   }
+
+  @MainActor
+  func bank(_ id: String) -> MovementWorkspace.BankOption? {
+    availableBanks().first { $0.id == id }
+  }
+
+  @MainActor
+  func avatar(for goal: SavingsGoal) -> BankAvatar { bank(goal.bankID)?.avatar ?? .unknown }
 
   @MainActor
   func goal(_ id: UUID) -> SavingsGoal? {

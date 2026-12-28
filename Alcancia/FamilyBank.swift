@@ -27,6 +27,8 @@
       var reached: Bool
       var completed: Bool
       var completedByMember: Bool
+      /// Opcional para leer las metas guardadas por versiones anteriores.
+      var symbol: String? = nil
     }
 
     struct GoalChange: Codable {
@@ -38,6 +40,7 @@
       var name: String? = nil
       var target: Int? = nil
       var date: Date? = nil
+      var symbol: String? = nil
 
       init(requestID: UUID, goalID: UUID, action: Action, draft: SavingsGoalDraft? = nil) {
         self.requestID = requestID
@@ -46,6 +49,7 @@
         name = draft?.name
         target = draft?.target
         date = draft?.targetDate
+        symbol = draft?.symbol
       }
     }
 
@@ -182,12 +186,17 @@
           guard goals.count < 100 else { throw Failure.invalidBank }
           goals.append(.init(
             id: change.goalID, name: name, target: target, targetDate: change.date,
-            reached: balance >= target, completed: false, completedByMember: false))
+            reached: balance >= target, completed: false, completedByMember: false,
+            symbol: DreamArtwork.validatedGoalSymbol(change.symbol)))
         } else {
           guard let index, !goals[index].completed else { throw Failure.invalidBank }
           goals[index].name = name
           goals[index].target = target
           goals[index].targetDate = change.date
+          // Una versión anterior no envía el dibujo: se conserva el que había.
+          if let symbol = DreamArtwork.validatedGoalSymbol(change.symbol) {
+            goals[index].symbol = symbol
+          }
         }
       case .delete:
         guard !madeByMember else { throw Failure.invalidAccess }

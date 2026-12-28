@@ -14,69 +14,62 @@ extension EnvironmentValues {
   }
 }
 
-struct ProfileAvatar: View {
-  @AppStorage private var photo: Data?
-  let defaultAsset: String
-
-  init(storageKey: String, defaultAsset: String) {
-    _photo = AppStorage(storageKey)
-    self.defaultAsset = defaultAsset
-  }
-
-  var body: some View {
-    if let photo, let avatar = UIImage(data: photo) {
-      Image(uiImage: avatar)
-        .resizable()
-        .scaledToFill()
-    } else {
-      Image(defaultAsset)
-        .resizable()
-        .scaledToFit()
-    }
-  }
-}
-
+/// Avatares a la vista y acceso a la fototeca. Cada elección se guarda al tocarla.
 struct ProfilePhotoPicker: View {
+  @Environment(\.dreamLayout) private var layout
   @AppStorage private var photo: Data?
   @AppStorage private var selectedAt: Double
-  let defaultAsset: String
-  private let photoKey: String
+  @AppStorage private var animal: String
+  @Binding var gender: FamilyOnboardingProfile.Gender
   private let isOwner: Bool
-  private let onSaved: () -> Void
-  @State private var showingOptions = false
-  @State private var showingLibrary = false
-  @State private var showingAnimals = false
+  private let storageKey: String
   @State private var photoItem: PhotosPickerItem?
   @State private var failure: String?
 
-  init(
-    storageKey: String, defaultAsset: String, isOwner: Bool,
-    onSaved: @escaping () -> Void = {}
-  ) {
-    photoKey = storageKey
+  init(storageKey: String, isOwner: Bool, gender: Binding<FamilyOnboardingProfile.Gender>) {
     self.isOwner = isOwner
-    self.onSaved = onSaved
-    self.defaultAsset = defaultAsset
+    self.storageKey = storageKey
+    _gender = gender
     _photo = AppStorage(storageKey)
     _selectedAt = AppStorage(wrappedValue: 0, storageKey + ".updatedAt")
+    _animal = AppStorage(wrappedValue: "", FamilyOnboardingProfile.animalKey(for: storageKey))
   }
 
   var body: some View {
-    Button { showingOptions = true } label: {
-      ProfileAvatar(storageKey: photoKey, defaultAsset: defaultAsset)
-        .frame(width: 100, height: 100)
-        .background(Color.purple.opacity(0.13), in: Circle())
-        .clipShape(Circle())
-        .overlay(alignment: .bottomTrailing) { AvatarCameraBadge() }
+    let avatars = gender.avatars(isOwner: isOwner).enumerated().map {
+      AnimalOption(id: $0.element, index: $0.offset)
     }
-    .buttonStyle(.plain)
-    .accessibilityLabel("Cambiar foto de perfil")
-    .confirmationDialog("Cambiar foto de perfil", isPresented: $showingOptions) {
-      Button("Elegir de la fototeca") { showingLibrary = true }
-      Button("Elegir un avatar de animales") { showingAnimals = true }
-      Button("Cancelar", role: .cancel) {}
+    VStack(alignment: .leading, spacing: 12) {
+      HStack {
+        Text("Elige tu avatar").dreamFont(16.5, .bold, relativeTo: .headline)
+          .accessibilityAddTraits(.isHeader)
+        Spacer(minLength: 8)
+        Picker("Género", selection: Binding(
+          get: { gender == .feminine ? .feminine : .masculine }, set: { gender = $0 }
+        )) {
+          Text(isOwner ? "Hombre" : "Chico").tag(FamilyOnboardingProfile.Gender.masculine)
+          Text(isOwner ? "Mujer" : "Chica").tag(FamilyOnboardingProfile.Gender.feminine)
+        }
+        .pickerStyle(.segmented)
+        .frame(maxWidth: 170)
+      }
+      DreamGrid(
+        items: avatars, columns: layout == .phone ? 3 : 6, spacing: 9, stretchesLastRow: false
+      ) { option in
+        DreamPick(selected: animal == option.id, minHeight: 76, action: { choose(option.id) }) {
+          DreamAvatar(
+            avatar: .asset(option.id), size: layout == .phone ? 60 : 52,
+            background: AnimalOption.colors[option.index % AnimalOption.colors.count], border: 3)
+        }
+        .accessibilityLabel(Text("Avatar \(option.index + 1)"))
+      }
+      PhotosPicker(selection: $photoItem, matching: .images) {
+        DreamButtonLabel(
+          "Usar una foto", systemImage: "camera.fill", tone: .soft, height: 50, size: 16.5)
+      }
+      .buttonStyle(DreamPressStyle())
     }
-    .photosPicker(isPresented: $showingLibrary, selection: $photoItem, matching: .images)
+    .task { recognizeInitialAvatar() }
     .task(id: photoItem) {
       guard let photoItem else { return }
       defer { self.photoItem = nil }
@@ -86,17 +79,8 @@ struct ProfilePhotoPicker: View {
           failure = "Puedes elegir otra imagen."
           return
         }
-        save(thumbnail)
+        save(thumbnail, animal: "")
       } catch { failure = error.localizedDescription }
-    }
-    .sheet(isPresented: $showingAnimals) {
-      AnimalProfilePicker(
-        isOwner: isOwner,
-        initialGender: FamilyOnboardingProfile.load(at: photoKey)?.gender ?? .unspecified
-      ) { data in
-        showingAnimals = false
-        save(data)
-      }
     }
     .alert("No se pudo guardar la foto", isPresented: Binding(
       get: { failure != nil }, set: { if !$0 { failure = nil } }
@@ -105,58 +89,36 @@ struct ProfilePhotoPicker: View {
     } message: { Text(failure ?? "") }
   }
 
-  private func save(_ data: Data) {
+  /// Marca el avatar de los perfiles creados antes de guardar su nombre.
+  private func recognizeInitialAvatar() {
+    guard animal.isEmpty, let photo,
+      let initial = FamilyOnboardingProfile.load(at: storageKey)?.avatar,
+      initial.hasPrefix("Animal"),
+      UIImage(named: initial)?.jpegData(compressionQuality: 0.85) == photo
+    else { return }
+    animal = initial
+  }
+
+  private func choose(_ name: String) {
+    guard name != animal, let data = UIImage(named: name)?.jpegData(compressionQuality: 0.85)
+    else { return }
+    save(data, animal: name)
+  }
+
+  private func save(_ data: Data, animal name: String) {
     selectedAt = Date.now.timeIntervalSince1970
     photo = data
-    onSaved()
+    animal = name
   }
 }
 
-private struct AnimalProfilePicker: View {
-  @Environment(\.dismiss) private var dismiss
-  let isOwner: Bool
-  let save: (Data) -> Void
-  @State private var gender: FamilyOnboardingProfile.Gender
-
-  init(
-    isOwner: Bool, initialGender: FamilyOnboardingProfile.Gender,
-    save: @escaping (Data) -> Void
-  ) {
-    self.isOwner = isOwner
-    self.save = save
-    _gender = State(initialValue: initialGender == .unspecified ? .masculine : initialGender)
-  }
-
-  var body: some View {
-    NavigationStack {
-      Form {
-        Picker("Avatares", selection: $gender) {
-          Text(isOwner ? "Hombre" : "Chico").tag(FamilyOnboardingProfile.Gender.masculine)
-          Text(isOwner ? "Mujer" : "Chica").tag(FamilyOnboardingProfile.Gender.feminine)
-        }
-        .pickerStyle(.segmented)
-        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 16) {
-          ForEach(
-            Array(gender.avatars(isOwner: isOwner).enumerated()), id: \.offset
-          ) { index, name in
-            Button {
-              guard let data = UIImage(named: name)?.jpegData(compressionQuality: 0.85)
-              else { return }
-              save(data)
-            } label: {
-              Image(name).resizable().scaledToFit()
-                .frame(width: 96, height: 96).clipShape(Circle())
-                .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("Avatar \(index + 1)"))
-          }
-        }
-      }
-      .navigationTitle("Elige un avatar")
-      .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } } }
-    }
-  }
+private struct AnimalOption: Identifiable {
+  static let colors: [Color] = [
+    Color(hex: 0xCFE6FF), Color(hex: 0xC9F5DE), Color(hex: 0xFFD8E3), Color(hex: 0xFFE7A8),
+    Color(hex: 0xEBE5FF), Color(hex: 0xBFEFF3),
+  ]
+  let id: String
+  let index: Int
 }
 
 struct ProfileImageThumbnail {

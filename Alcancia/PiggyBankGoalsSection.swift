@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// Metas de una alcancía dentro de su detalle.
 struct PiggyBankGoalsSection: View {
   @Environment(\.savingsGoalWorkspace) private var workspace
   let bank: String
@@ -11,29 +12,26 @@ struct PiggyBankGoalsSection: View {
   }
 
   var body: some View {
-    Section("Metas de ahorro") {
+    VStack(alignment: .leading, spacing: 16) {
+      Text("Metas de ahorro").dreamFont(20, .heavy, relativeTo: .title3)
+        .accessibilityAddTraits(.isHeader)
       if goals.isEmpty {
-        Text("Esta alcancía todavía no tiene metas.")
-          .foregroundStyle(.secondary)
+        Text("Esta alcancía todavía no tiene metas.").dreamFont(15.5)
+          .foregroundStyle(Palette.muted)
       }
       ForEach(goals) { goal in
-        SavingsGoalSummary(goal: goal)
         NavigationLink {
           GoalDetailExampleView(goal: goal, editable: editable)
         } label: {
-          Label("Ver la meta", systemImage: "info.circle")
+          GoalProgressRow(goal: goal)
         }
-        if !goal.completed {
-          NavigationLink {
-            WeeklySavingsExampleView(goal: goal)
-          } label: {
-            Label("Ver cuánto ahorrar", systemImage: "calendar")
-          }
-        }
+        .buttonStyle(DreamPressStyle())
+        .accessibilityHint("Abre el detalle de esta meta")
       }
-      Text("Las metas no reservan dinero.")
-        .font(.footnote)
-        .foregroundStyle(.secondary)
+      Text("Las metas no reservan dinero.").dreamFont(14.5, relativeTo: .footnote)
+        .foregroundStyle(Palette.muted)
     }
+    .foregroundStyle(Palette.ink)
+    .dreamCard()
   }
 }

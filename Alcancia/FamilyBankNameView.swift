@@ -23,28 +23,34 @@
     }
 
     private var bankList: some View {
-      Form {
-        Section {
+      DreamPage(
+        title: Text(catalog.family.isOwner ? "Nombres de alcancías" : "Mi alcancía"),
+        subtitle: nil
+      ) {
+        VStack(alignment: .leading, spacing: 4) {
           if state.snapshot.banks.isEmpty {
-            Text("La alcancía aparecerá cuando iCloud confirme el acceso.")
-              .foregroundStyle(.secondary)
+            DreamCaption("La alcancía aparecerá cuando iCloud confirme el acceso.")
           }
           ForEach(state.snapshot.banks) { bank in
             NavigationLink {
               editor(for: bank)
             } label: {
-              Label(bank.displayName, systemImage: bank.personalOwner == nil ? "person.2" : "tag")
+              DreamRow(title: Text(verbatim: bank.displayName)) {
+                DreamTile(
+                  systemImage: bank.personalOwner == nil ? "person.2.fill" : "tag.fill",
+                  color: bank.personalOwner == nil ? .lilac : .blue)
+              } trailing: {
+                DreamChevron()
+              }
             }
+            .buttonStyle(DreamPressStyle())
           }
-        } footer: {
-          Text("El nombre de la alcancía se puede cambiar sin modificar el del integrante.")
         }
+        .dreamCard(padding: 14)
+      } secondary: {
+        DreamCaption("El nombre de la alcancía se puede cambiar sin modificar el del integrante.")
       }
-      .scrollContentBackground(.hidden)
-      .background(Palette.background.ignoresSafeArea())
-      .tint(Palette.ink)
       .navigationTitle(catalog.family.isOwner ? "Nombres de alcancías" : "Mi alcancía")
-      .navigationBarTitleDisplayMode(.inline)
     }
   }
 
@@ -73,36 +79,38 @@
     }
 
     var body: some View {
-      Form {
-        Section {
+      DreamPage(
+        title: Text("Cambiar nombre"), subtitle: nil,
+        banner: DreamBanner(
+          title: Text(verbatim: bank.displayName), detail: Text("Cambiar nombre"), art: .pig,
+          tabletOnly: true)
+      ) {
+        VStack(alignment: .leading, spacing: 8) {
+          DreamFieldLabel(title: "Nombre de la alcancía")
           TextField("Nombre de la alcancía", text: $name)
             .textInputAutocapitalization(.words)
             .disabled(saving)
             .onChange(of: name) { _, _ in requestID = UUID() }
-        } footer: {
-          Text("Puedes usar hasta \(FamilyBank.maximumNameLength) caracteres.")
+            .dreamField()
+          DreamCaption(verbatim: AppLanguage.format(
+            "Puedes usar hasta %lld caracteres.", FamilyBank.maximumNameLength))
         }
-        Section {
-          Button {
-            Task { await save() }
-          } label: {
-            Label(saving ? "Guardando…" : "Guardar nombre", systemImage: "checkmark.circle.fill")
-              .frame(maxWidth: .infinity)
-          }
-          .buttonStyle(PrimaryActionButtonStyle())
-          .listRowBackground(Color.clear)
-          .disabled(
-            saving || !canEdit()
-              || FamilyBank.validatedName(name) == nil || name == bank.displayName)
-          if let issue { Text(verbatim: AppLanguage.text(issue)).font(.footnote).foregroundStyle(.secondary) }
+        .dreamCard()
+      } secondary: {
+        Button {
+          Task { await save() }
+        } label: {
+          DreamButtonLabel(
+            saving ? "Guardando…" : "Guardar nombre", systemImage: "checkmark.circle.fill",
+            tone: .blue)
         }
+        .buttonStyle(DreamPressStyle())
+        .disabled(
+          saving || !canEdit()
+            || FamilyBank.validatedName(name) == nil || name == bank.displayName)
+        if let issue { DreamCaption(verbatim: AppLanguage.text(issue)) }
       }
-      .scrollContentBackground(.hidden)
-      .background(Palette.background.ignoresSafeArea())
-      .tint(Palette.ink)
       .navigationTitle("Cambiar nombre")
-      .navigationBarTitleDisplayMode(.inline)
-
     }
 
     @MainActor

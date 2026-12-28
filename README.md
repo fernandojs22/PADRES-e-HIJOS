@@ -1571,6 +1571,11 @@ la interfaz. La adaptación completa requiere verificar todos los formularios,
 la rotación, Split View, VoiceOver y las cuentas reales antes de distribuirla.
 Las propuestas originales están en `design/mockups/ipad/`.
 
+Para distribuir con multitarea en iPad, `Configuracion/CloudKit.plist` declara
+las cuatro orientaciones requeridas por Apple. La variante de iPhone conserva
+vertical y ambas horizontales. El error de validación ITMS-90474 indica que
+faltan esas orientaciones en el paquete; vuelve a archivar tras corregirlas.
+
 ## Nombre, avatares y año de nacimiento
 
 Si Xcode informa declaraciones duplicadas, revisa si se crearon copias con

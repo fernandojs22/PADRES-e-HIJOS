@@ -46,7 +46,9 @@ struct MovementDetailView: View {
       if stored == nil || currentEntry != nil {
         movementForm
       } else {
-        ContentUnavailableView("Movimiento no disponible", systemImage: "doc.text.magnifyingglass")
+        DreamScreen(title: Text("Movimiento"), leading: .back) {
+          ContentUnavailableView("Movimiento no disponible", systemImage: "doc.text.magnifyingglass")
+        }
       }
     }
     .background(Palette.background.ignoresSafeArea())
@@ -54,100 +56,56 @@ struct MovementDetailView: View {
     .navigationBarTitleDisplayMode(.inline)
   }
 
-  private var movementForm: some View {
-    Form {
-      Section {
-        Label {
-          VStack(alignment: .leading, spacing: 4) {
-            Text("Detalle del movimiento").font(.headline)
-            Text(stored == nil ? "Consulta los datos de este movimiento de ejemplo."
-              : "Consulta los datos de este movimiento.")
-              .font(.subheadline)
-              .foregroundStyle(.secondary)
-          }
-        } icon: {
-          Image(systemName: "doc.text.magnifyingglass")
-            .font(.title2)
-            .foregroundStyle(.blue)
-            .padding(12)
-            .background(.blue.opacity(0.12), in: Circle())
-            .accessibilityHidden(true)
-        }
-      }
+  private var symbol: String {
+    DreamArtwork.movementSymbol(
+      concept: title, credit: credit, correction: stored?.kind == .correction)
+  }
 
-      Section(stored == nil ? "Datos de ejemplo" : "Datos del movimiento") {
-        LabeledContent("Alcancía", value: stored?.bankName ?? member.name)
-        LabeledContent("Tipo", value: stored?.kind.rawValue ?? (credit ? "Depósito" : "Gasto"))
-        LabeledContent("Monto", value: amount)
-        LabeledContent("Descripción", value: title)
-        LabeledContent("Fecha", value: date)
-        LabeledContent("Autor", value: author)
-        if currentEntry?.isPending == true {
-          Label("Pendiente de sincronizar", systemImage: "clock")
-            .foregroundStyle(.secondary)
-        }
-      }
+  private var kindName: String {
+    AppLanguage.text(stored?.kind.rawValue ?? (credit ? "Depósito" : "Gasto"))
+  }
 
-      if canCorrect {
-        Section {
-          Button("Editar movimiento", systemImage: "pencil") { showingEdit = true }
-            .buttonStyle(PrimaryActionButtonStyle(color: .white, labelColor: Palette.ink))
-            .listRowBackground(Color.clear)
-          Button("Anular movimiento", systemImage: "arrow.uturn.backward.circle", role: .destructive) {
-            showingDeleteExample = true
-          }
-          .buttonStyle(PrimaryActionButtonStyle(color: Palette.coral))
-          .listRowBackground(Color.clear)
-          .disabled(correcting)
-        } footer: {
-          Text("Anular o cambiar el importe genera una corrección. El concepto y la fecha se pueden editar directamente.")
-        }
-      } else if isReversed && !correcting && correctionError == nil {
-        Section {
-          Label("Movimiento compensado", systemImage: "arrow.uturn.backward.circle")
-          Text("Este movimiento ya tiene un reverso. Si hay un reemplazo, puedes abrirlo desde el historial.")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-        }
-      } else if stored?.kind == .correction {
-        Section {
-          Label("Reverso de un movimiento", systemImage: "arrow.uturn.backward.circle")
-        }
-      } else if stored == nil {
-        Section {
-          Button {
-            showingEdit = true
-          } label: {
-            Label("Editar movimiento", systemImage: "pencil")
-              .frame(maxWidth: .infinity)
-          }
-          Button {
-            showingDeleteExample = true
-          } label: {
-            Label("Eliminar movimiento", systemImage: "trash")
-              .frame(maxWidth: .infinity)
-              .foregroundStyle(.red)
-          }
-          Text("Para conservar el historial, los cambios se registrarán como correcciones.")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-        } footer: {
-          Text("Demostración: no se guardará ninguna corrección ni cambiará el saldo.")
-        }
-      }
-      if correcting || correctionError != nil {
-        Section {
-          if correcting {
-            ProgressView("Confirmando en iCloud…")
-          } else if let correctionError {
-            Label(correctionError, systemImage: "clock")
-          }
+  private var details: some View {
+    VStack(spacing: 0) {
+      row("Alcancía", stored?.bankName ?? member.name, "star.fill", .sun)
+      DreamDivider()
+      row("Descripción", title, "tag.fill", .teal)
+      DreamDivider()
+      row("Fecha", AppLanguage.text(date), "calendar", .blue)
+      DreamDivider()
+      row("Autor", AppLanguage.text(author), "person.fill", .lilac)
+      if currentEntry?.isPending == true {
+        DreamDivider()
+        DreamRow(title: Text("Pendiente de sincronizar")) {
+          DreamTile(systemImage: "clock", color: .coral)
         }
       }
     }
-    .scrollContentBackground(.hidden)
-    .background(Color(red: 0.99, green: 0.97, blue: 0.95))
-    .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
+    .dreamCard(padding: 12)
+  }
+
+  private func row(
+    _ label: LocalizedStringKey, _ value: String, _ systemImage: String, _ color: DreamTileColor
+  ) -> some View {
+    DreamRow(title: Text(verbatim: value), detail: Text(label)) {
+      DreamTile(systemImage: systemImage, color: color)
+    }
+  }
+
+  private var movementForm: some View {
+    DreamPage(
+      title: Text("Movimiento"), subtitle: Text("Detalle del movimiento"),
+      banner: DreamBanner(
+        title: Text(verbatim: kindName), detail: Text(verbatim: title), art: .picture(symbol),
+        amount: (amount, credit ? Palette.green : Palette.red))
+    ) {
+      details
+      if stored != nil && workspace?.administrator != true {
+        DreamNote(text: "Verde entra, rojo sale. Si algo no está bien, pide ayuda a tu administrador.")
+      }
+    } secondary: {
+      actions
+    }
     .sheet(
       isPresented: $showingEdit,
       onDismiss: {
@@ -165,11 +123,6 @@ struct MovementDetailView: View {
         ) {
           didCompleteEdit = true
           showingEdit = false
-        }
-        .toolbar {
-          ToolbarItem(placement: .cancellationAction) {
-            Button("Cerrar") { showingEdit = false }
-          }
         }
       }
     }
@@ -200,6 +153,50 @@ struct MovementDetailView: View {
           amount, correctionAmount)
           + AppLanguage.text(stored == nil ? "Es una demostración: no se eliminó ni se modificó nada."
             : "El ajuste se guarda en este dispositivo."))
+    }
+  }
+}
+
+extension MovementDetailView {
+  @ViewBuilder
+  fileprivate var actions: some View {
+    if canCorrect {
+      Button { showingEdit = true } label: {
+        DreamButtonLabel("Editar movimiento", systemImage: "pencil")
+      }
+      .buttonStyle(DreamPressStyle())
+      Button(role: .destructive) { showingDeleteExample = true } label: {
+        DreamButtonLabel(
+          "Anular movimiento", systemImage: "arrow.uturn.backward.circle", tone: .destructive)
+      }
+      .buttonStyle(DreamPressStyle())
+      .disabled(correcting)
+      DreamCaption("Anular o cambiar el importe genera una corrección. El concepto y la fecha se pueden editar directamente.")
+    } else if isReversed && !correcting && correctionError == nil {
+      DreamStatusCard(
+        title: Text("Movimiento compensado"),
+        detail: Text("Este movimiento ya tiene un reverso. Si hay un reemplazo, puedes abrirlo desde el historial."),
+        systemImage: "arrow.uturn.backward", color: .lilac)
+    } else if stored?.kind == .correction {
+      DreamStatusCard(
+        title: Text("Reverso de un movimiento"), systemImage: "arrow.uturn.backward",
+        color: .lilac)
+    } else if stored == nil {
+      Button { showingEdit = true } label: {
+        DreamButtonLabel("Editar movimiento", systemImage: "pencil")
+      }
+      .buttonStyle(DreamPressStyle())
+      Button { showingDeleteExample = true } label: {
+        DreamButtonLabel("Eliminar movimiento", systemImage: "trash", tone: .destructive)
+      }
+      .buttonStyle(DreamPressStyle())
+      DreamCaption("Para conservar el historial, los cambios se registrarán como correcciones.")
+      DreamCaption("Demostración: no se guardará ninguna corrección ni cambiará el saldo.")
+    }
+    if correcting {
+      DreamStatusCard(title: Text("Confirmando en iCloud…"), working: true)
+    } else if let correctionError {
+      DreamStatusCard(title: Text(verbatim: correctionError), systemImage: "clock", color: .sun)
     }
   }
 }

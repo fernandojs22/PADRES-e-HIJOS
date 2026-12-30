@@ -505,6 +505,9 @@
 
     private func settingsLinks() -> AnyView {
       AnyView(Group {
+        if family.isOwner {
+          AdministratorSimpleModeToggle().tint(Palette.blue).dreamCard(padding: 14, radius: 20)
+        }
         if let depositConceptsKey {
           NavigationLink {
             DepositConceptsEditor(storageKey: depositConceptsKey)

@@ -6,6 +6,7 @@
   struct FamilySessionView: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("lastConfirmedFamily") private var lastConfirmedFamily = ""
+    @AppStorage(AdministratorDesignMode.simpleKey) private var administratorSimpleMode = false
     @AppStorage("lastConfirmedFamilyIdentity") private var lastConfirmedFamilyIdentity = Data()
     @AppStorage("lastConfirmedFamilyZone") private var lastConfirmedFamilyZone = Data()
     @State private var store = FamilySharingStore.shared
@@ -71,13 +72,8 @@
       Group {
         if let memberSetup, let account = store.accountLedgerKey {
           NavigationStack {
-            FamilyOnboardingView(isOwner: false) { _, profile in
+            FamilyOnboardingView(isOwner: false, cancel: { self.memberSetup = nil }) { _, profile in
               try completeMemberSetup(profile, family: memberSetup, account: account)
-            }
-            .toolbar {
-              ToolbarItem(placement: .cancellationAction) {
-                Button("Volver") { self.memberSetup = nil }
-              }
             }
           }
           .task(id: memberSetup.id) {
@@ -246,21 +242,30 @@
     ) -> some View {
       let role: AppRole = family.isOwner ? .administrator : .member
       let account = selectedAccount
-      return LocalMovementWorkspaceView(
-        role: role, onExit: requestExit,
-        familyStore: ledger,
-        family: family, store: store, accountKey: account,
-        canAccess: {
-          !protectsSession && !store.isBusy && !store.ledgerAccessNeedsCheck
-            && store.accountLedgerKey == account
-            && selectedFamily == family && store.memberships.contains(family)
-        },
-        canDisplay: {
-          canUseSession && selectedFamily == family && selectedAccount == account
-        },
-        isSelected: {
-          !protectsSession && store.accountLedgerKey == account && selectedFamily == family
-        })
+      let canAccess = {
+        !protectsSession && !store.isBusy && !store.ledgerAccessNeedsCheck
+          && store.accountLedgerKey == account
+          && selectedFamily == family && store.memberships.contains(family)
+      }
+      let canDisplay = {
+        canUseSession && selectedFamily == family && selectedAccount == account
+      }
+      let isSelected = {
+        !protectsSession && store.accountLedgerKey == account && selectedFamily == family
+      }
+      return Group {
+        if role == .administrator && administratorSimpleMode {
+          ClassicLocalMovementWorkspaceView(
+            role: role, onExit: requestExit, familyStore: ledger, family: family, store: store,
+            accountKey: account, canAccess: canAccess, canDisplay: canDisplay,
+            isSelected: isSelected)
+        } else {
+          LocalMovementWorkspaceView(
+            role: role, onExit: requestExit, familyStore: ledger, family: family, store: store,
+            accountKey: account, canAccess: canAccess, canDisplay: canDisplay,
+            isSelected: isSelected)
+        }
+      }
         .environment(
           \.profilePhotoStorageKey, account.map {
             FamilyOnboardingProfile.photoKey(account: $0, family: family)
@@ -596,9 +601,6 @@
     @State private var confirmingClose = false
     @State private var showingClosed = false
     @State private var closing = false
-    #if DEBUG
-      @State private var showingDemo = false
-    #endif
 
     private var isConfirmed: Bool {
       !store.isBusy && store.memberships.contains(membership)
@@ -676,27 +678,10 @@
             .buttonStyle(DreamPressStyle())
           }
         }
-        #if DEBUG
-          if membership.isOwner {
-            Button { showingDemo = true } label: {
-              DreamButtonLabel("Ver demostración", tone: .white)
-            }
-            .buttonStyle(DreamPressStyle())
-          }
-        #endif
       }
       .navigationTitle(membership.isOwner ? "Mi familia" : "Familia invitada")
       .navigationBarBackButtonHidden(closing)
       .overlay { if closing { FamilyActionProgress("Cerrando tu familia…") } }
-      #if DEBUG
-        .sheet(isPresented: $showingDemo) {
-          RoleSelectionView(onClose: { showingDemo = false })
-            .environment(\.movementWorkspace, nil)
-            .environment(\.savingsGoalWorkspace, nil)
-            .environment(\.profilePhotoStorageKey, nil)
-            .environment(\.depositConceptsKey, nil)
-        }
-      #endif
       .alert("¿Cerrar tu familia?", isPresented: $confirmingClose) {
         Button("Volver", role: .cancel) {}
         Button("Cerrar familia", role: .destructive) {

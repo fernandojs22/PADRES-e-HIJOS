@@ -1472,6 +1472,28 @@ carga de trabajo. Para ver o actualizar la referencia, abre
 `AlcanciaTests.swift`, ejecuta la prueba y pulsa el indicador de tiempo
 junto a `measure`.
 
+### Verificaciones con la herramienta del proyecto
+
+`tooling/verify_project.py` guarda los registros en la carpeta temporal
+`cofre-verificaciones` y reutiliza los resultados de compilación disponibles.
+Consulta el identificador con `xcrun simctl list devices available`. Por ejemplo:
+
+```sh
+python3 tooling/verify_project.py build
+python3 tooling/verify_project.py test --simulator ID-DEL-SIMULADOR
+python3 tooling/verify_project.py security
+python3 tooling/verify_project.py full --simulator ID-DEL-SIMULADOR
+python3 tooling/verify_project.py test --simulator ID-DEL-SIMULADOR \
+  --only-testing AlcanciaTests/NotificationAndContributionTests
+```
+
+`build` compila Debug y Release; `test` ejecuta la suite de Xcode con firma;
+`security` ejecuta autorización y `full` realiza las tres comprobaciones en
+secuencia. Agrega `--plan` para ver los comandos sin ejecutarlos. La primera
+compilación y el arranque del simulador pueden tardar; el sistema puede borrar
+los archivos temporales. Los fallos incluyen una ruta al registro completo.
+Estas verificaciones no sustituyen las pruebas reales entre cuentas de iCloud.
+
 ### Desde Terminal
 
 Abre Terminal en la raíz del proyecto. Consulta los simuladores instalados:

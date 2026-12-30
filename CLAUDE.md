@@ -51,8 +51,13 @@ los vigentes en `AGENTS.md`:
 - El diseño infantil aprobado está implementado en iPhone y iPad. Sus piezas
   comunes están en `Alcancia/Design/`; reusarlas y no agregar fondos PNG.
   Las pantallas pendientes usan `Design/DreamPage.swift` (una columna en
-  iPhone, dos en iPad horizontal). Solo mesada y conceptos conservan el diseño
-  anterior.
+  iPhone, dos en iPad horizontal). Conceptos, y foto y accesos de la alcancía
+  compartida conservan el diseño anterior.
+- Hay dos líneas gráficas, infantil (`Design/`) y sencilla (`Classic/`). No
+  cambiarlas ni mezclarlas: reglas en «Las dos líneas gráficas» de `AGENTS.md`.
+- El administrador puede elegir en Mi perfil el «Modo sencillo», con las
+  pantallas anteriores de `Alcancia/Classic/`. Un cambio funcional en sus
+  pantallas debe aplicarse en los dos diseños.
 
 ## Reglas del producto que no se deben romper
 

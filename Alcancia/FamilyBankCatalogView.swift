@@ -1316,40 +1316,55 @@
     }
 
     var body: some View {
-      Form {
-        Toggle("Activar mesada", isOn: $enabled)
+      DreamPage(
+        title: Text("Mesada semanal"), leading: .close,
+        banner: DreamBanner(
+          title: Text("Dinero cada semana"), detail: Text("Elige cuánto y qué día."), art: .chest)
+      ) {
+        DreamToggleRow(title: Text("Activar mesada"), isOn: $enabled) {
+          DreamTile(systemImage: "gift.fill", color: .lilac)
+        }
+        .dreamCard(padding: 12)
         if enabled {
-          TextField("Monto semanal (\(currency))", text: $amount)
-            .keyboardType(.numberPad)
-          Picker("Día de entrega", selection: $weekday) {
-            ForEach(1...7, id: \.self) { day in
-              Text(Self.weekdayName(day)).tag(day)
+          DreamAmountField(
+            digits: $amount, currency: currency,
+            quickAmounts: currency == "USD" ? [5, 10, 20] : [50, 100, 200])
+        }
+      } secondary: {
+        if enabled {
+          VStack(alignment: .leading, spacing: 10) {
+            Text("Día de entrega").dreamFont(17.5, .bold, relativeTo: .headline)
+              .accessibilityAddTraits(.isHeader)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 8)], spacing: 8) {
+              ForEach(1...7, id: \.self) { day in
+                DreamChip(
+                  title: Text(verbatim: Self.weekdayName(day)), selected: weekday == day, fills: true
+                ) {
+                  weekday = day
+                }
+              }
             }
           }
-          Text("El miembro recibirá un recordatorio a las 9:00 a. m. si tiene los avisos activados.")
-            .font(.footnote).foregroundStyle(.secondary)
+          .dreamCard(padding: 14)
+          DreamCaption("El miembro recibirá un recordatorio a las 9:00 a. m. si tiene los avisos activados.")
         }
-        if let error { Text(verbatim: AppLanguage.text(error)).foregroundStyle(.secondary) }
-      }
-      .scrollContentBackground(.hidden)
-      .background(Palette.background.ignoresSafeArea())
-      .navigationTitle("Mesada semanal")
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button("Cancelar") { dismiss() }
+        if let error {
+          DreamStatusCard(
+            title: Text(verbatim: AppLanguage.text(error)),
+            systemImage: "exclamationmark.triangle.fill", color: .coral)
         }
-        ToolbarItem(placement: .confirmationAction) {
-          Button("Guardar") {
-            do {
-              try save(allowance)
-              dismiss()
-            } catch {
-              self.error = error.localizedDescription
-            }
+        Button {
+          do {
+            try save(allowance)
+            dismiss()
+          } catch {
+            self.error = error.localizedDescription
           }
-          .disabled(enabled && allowance == nil)
+        } label: {
+          DreamButtonLabel("Guardar", systemImage: "checkmark.circle.fill")
         }
+        .buttonStyle(DreamPressStyle())
+        .disabled(enabled && allowance == nil)
       }
     }
   }

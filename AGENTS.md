@@ -164,6 +164,11 @@ validar los cambios y el video en iPhone antes de distribuir esta compilación.
 
 
 
+El creador confirmó que la versión para iPad está lista y autorizó retirar
+la demostración. La eliminación de sus rutas exclusivas se documenta en
+`aprendiendo-swift/200-retirar-demostracion.pdf`; algunos tipos de ejemplo
+aún se usan en componentes compartidos y no deben eliminarse sin revisión.
+
 ## Planificación por módulos: Fase 1
 
 Inicio de ambos roles muestra la configuración y la versión del
@@ -186,6 +191,11 @@ metas y réplicas locales. Las pruebas de autorización del paquete
 `security/authorization` se ejecutan por separado. La validación real
 de CloudKit, los avisos y TestFlight sigue requiriendo dispositivos y
 cuentas de prueba. La ejecución se explica en el README.
+
+Para reducir trabajo repetido, usar `tooling/verify_project.py` y elegir
+la comprobación proporcionada al cambio. El modo `full` ejecuta las dos
+compilaciones, la suite completa y autorización; conserva la firma para las
+pruebas del simulador. La caché y los registros son temporales.
 
 Después de cambios grandes en el código o la arquitectura, ejecutar la
 suite completa del esquema **Alcancia**, incluida la prueba de
@@ -351,7 +361,7 @@ locales. **Cerrar sesión** se muestra antes de **Borrar datos de la
 familia** y vuelve a Bienvenida sin esperar la comprobación de iCloud.
 En **Administrar familia**, **Miembros y alcancías** reúne el nombre
 de cada alcancía personal, Cotitular y los códigos. El cierre de
-familia queda al fondo, antes de **Ver demostración**.
+familia queda al fondo de **Administrar familia**.
 
 Los dos roles guardan género y fecha con **Aplicar cambios**. El
 administrador guarda también el nombre para el saludo con ese botón.
@@ -473,27 +483,12 @@ correcciones. Una corrección del administrador crea un movimiento inverso
 vinculado al original. La política de concurrencia entre dispositivos se
 validará al integrar la sincronización.
 
-Reutilizar las pantallas aprobadas de la demostración al conectar datos
-funcionales en Debug. Los depósitos, gastos, saldos e historiales deben
-usar los formularios y la navegación ya aprobados. Evitar pantallas
-paralelas para esas operaciones. Los movimientos ficticios que se prueben
-en una sesión confirmada se guardan localmente por cuenta y familia.
-Conectar las implementaciones funcionales desde el **Inicio** del rol
-confirmado. Mantener oculto el acceso **Ver demostración** en Bienvenida.
-El administrador puede abrir temporalmente **Ver demostración** desde
-**Mi perfil > Administrar familia** en Debug. La demostración conserva
-su recorrido con datos de ejemplo y se abre sin usar la sesión familiar.
-Para regresar a Bienvenida desde una sesión activa, usar **Cerrar sesión**
-en Mi perfil. Queda pendiente retirar por completo la demostración. Usar los nombres normales de familia, alcancías
-y gastos en los textos visibles.
-
-**Release** usa las pantallas y el flujo real de iCloud aprobados en
-**Debug**, desde Bienvenida hasta el Inicio del rol confirmado. **Ver
-demostración**, la prueba ficticia de gastos y el diagnóstico detallado
-quedan en Debug. El botón **Comprobar
-ahora** sigue disponible en Release. Antes de publicar, validar acceso,
-invitaciones, recuperación y sincronización con una compilación
-distribuida mediante TestFlight en el entorno Production de CloudKit.
+Usar los diseños aprobados en los recorridos funcionales de ambos roles.
+La navegación de demostración y sus pantallas exclusivas se retiraron de
+Debug y Release; conservar los componentes compartidos por los flujos reales.
+Para regresar a Bienvenida desde una sesión activa, usar **Cerrar sesión**.
+Antes de publicar, validar acceso, invitaciones, recuperación y sincronización
+con una compilación distribuida mediante TestFlight en CloudKit Production.
 
 Después de verificar una membresía en iCloud, abrir el **Inicio** aprobado
 del rol. El administrador abre **Mi perfil** desde el icono de menú
@@ -797,8 +792,7 @@ en ambos historiales y preparar el aviso después de confirmarlo.
 
 [sync-goals]: README.md#sincronizar-las-metas-de-la-alcancía-vinculada
 
-Mostrar las alcancías guardadas en la sesión confirmada y reservar
-las tarjetas ficticias para **Ver demostración**. Al confirmar una
+Mostrar las alcancías guardadas en la sesión confirmada. Al confirmar una
 membresía nueva, aprovisionar una alcancía personal con saldo cero.
 Guardar las compartidas en una zona privada separada con solo los
 miembros seleccionados como participantes de lectura. El administrador
@@ -871,7 +865,7 @@ El catálogo nuevo conserva el flujo de un único enlace de invitación.
 El miembro usa el formulario aprobado para anotar gastos en su
 alcancía personal. Enviar cada gasto a un buzón separado y verificar
 identidad, autoría y saldo antes de confirmar en el historial de lectura.
-Mantener los diseños aprobados de **Ver demostración** en Inicio,
+Mantener los diseños aprobados en Inicio,
 las tarjetas, el carrusel y los formularios al conectar el catálogo.
 En **Alcancías**, usar el menú anclado de **Agregar alcancía**, el
 formulario aprobado para la compartida y el formulario de correo para
@@ -1015,10 +1009,68 @@ invitaciones, notificaciones, sincronización y cierre de sesión con PIN.
   horizontal. Mide su propio ancho, también dentro de hojas, y las hojas usan
   página alta en iOS 18 o posterior.
 - Son cambios de presentación. No cambian permisos, sincronización ni datos.
-- Conservan el diseño anterior la configuración de mesada y los conceptos de
-  depósito. Queda pendiente validar en dispositivos reales VoiceOver, texto
+- El diseño anterior que aún queda se lista en «Las dos líneas gráficas».
+  Queda pendiente validar en dispositivos reales VoiceOver, texto
   grande, multitarea, el PIN de salida y la sincronización del dibujo entre dos
   cuentas.
+
+### Modo sencillo del administrador
+
+El 28 de diciembre de 2026 el creador pidió un interruptor en Mi perfil del
+administrador para pasar del modo infantil (por defecto) al modo sencillo, que
+son las pantallas anteriores al diseño infantil (commit `cc3717f`).
+
+- Las pantallas anteriores están en `Alcancia/Classic/`, con el prefijo
+  `Classic`. Comparten modelos, sincronización y permisos con el modo infantil.
+  Un cambio funcional en las pantallas del administrador debe aplicarse en los
+  dos diseños.
+- La preferencia `administratorSimpleMode` es local de cada equipo. El miembro
+  y las pantallas anteriores a entrar en la familia no cambian.
+- El 28 de diciembre se probó en el simulador `iPad - Padre`, en vertical y
+  con sesión de iCloud: cambio de modo en los dos sentidos, Inicio, Alcancías,
+  Metas y Mi perfil. Las copias usan `classicCardStyle()` y en iPad vertical
+  tarjetas de alcancía más anchas para que quepan nombre y saldo.
+- Pendiente probar el modo sencillo en iPad horizontal y en iPhone del
+  administrador, y sus registros de dinero y gastos.
+
+### Las dos líneas gráficas (regla del creador, 29 de diciembre de 2026)
+
+No cambiar ni mezclar ninguna sin que el creador lo pida.
+
+**Línea infantil (por defecto, todos).**
+
+- Cada pantalla usa `DreamPage`, `DreamEntryPage` o `DreamScreen`. No usar
+  `Form`, `List` ni `PrimaryActionButtonStyle` en pantallas nuevas.
+- Fondo crema `Palette.background`, texto `Palette.ink`, azul como color
+  principal y colores solo de `Palette`. Letra redondeada con `dreamFont`.
+- Contenido en tarjetas `dreamCard`, campos `dreamField` y botones
+  `DreamButtonLabel` con `DreamPressStyle`.
+- Cabecera de paisaje (`DreamBanner`) con la mascota o el personaje. Paisajes
+  con `Canvas`, sin fondos PNG.
+- iPhone en una columna sin piezas encimadas; iPad con dos en horizontal.
+
+**Línea básica o «Modo sencillo» (solo administrador).**
+
+- Vive en `Alcancia/Classic/`, con las pantallas anteriores al diseño infantil,
+  `Form`/`List`, `classicCardStyle()` y `PrimaryActionButtonStyle`.
+- No llevarle paisajes, mascota ni componentes `Dream`. Solo cambia su función
+  cuando cambia la del modo infantil.
+
+Las pantallas anteriores a entrar en la familia, entre ellas «Prepara tu
+perfil» y «Tu avatar», usan la línea infantil. Aún tienen el aspecto antiguo en
+modo infantil: conceptos de depósito, y la foto y los accesos de una alcancía
+compartida. La mesada semanal usa la línea infantil.
+
+### iPhone angosto (29 de diciembre de 2026)
+
+El creador reportó, con una captura del iPhone 13 de su hijo, piezas encimadas.
+
+- En iPhone, saldo, personaje y mascota van en franjas separadas. Una foto sin
+  recorte solo se muestra pequeña, arriba.
+- En caminos de menos de 500 pt, los importes van en una franja propia debajo.
+- En Detalle de meta, el porcentaje va encima del camino, no sobre él.
+- Al cambiar un paisaje, revisarlo a 390 pt con una foto como avatar. Pendiente
+  confirmar en el iPhone 13 real.
 
 ## Fase 2: Responsabilidades
 

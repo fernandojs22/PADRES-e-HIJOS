@@ -68,7 +68,7 @@ struct BankDetailScreen<
       HStack(alignment: .bottom, spacing: tablet ? -16 : -12) {
         Spacer(minLength: 0)
         if !bank.shared {
-          DreamCharacter(avatar: bank.avatar, size: tablet ? 170 : 120).offset(y: 10)
+          DreamCharacter(avatar: bank.avatar, size: tablet ? 170 : 104).offset(y: 10)
         }
         DreamMascot(width: tablet ? 270 : 196)
       }
@@ -88,7 +88,7 @@ struct BankDetailScreen<
       .padding(tablet ? 22 : 14)
       if bank.shared { sharedAvatar.padding(14) }
     }
-    .frame(height: tablet ? 300 : 210)
+    .frame(height: tablet ? 300 : 260)
     .clipShape(RoundedRectangle(cornerRadius: tablet ? 32 : 26, style: .continuous))
   }
 

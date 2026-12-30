@@ -153,6 +153,8 @@
 
   struct FamilyOnboardingView: View {
     let isOwner: Bool
+    /// Para volver cuando esta pantalla es la primera de su navegación.
+    var cancel: (() -> Void)?
     let finish: (String?, FamilyOnboardingProfile) async throws -> Void
     @State private var familyName = ""
     @State private var nickname = ""
@@ -160,40 +162,71 @@
     @State private var birthDate: Date? = BirthYearField.currentYearDate
     @State private var showingAvatars = false
 
+    init(
+      isOwner: Bool, cancel: (() -> Void)? = nil,
+      finish: @escaping (String?, FamilyOnboardingProfile) async throws -> Void
+    ) {
+      self.isOwner = isOwner
+      self.cancel = cancel
+      self.finish = finish
+    }
+
     var body: some View {
-      Form {
-        Section {
+      DreamPage(
+        title: Text("Prepara tu perfil"),
+        leading: cancel == nil ? .back : .none,
+        banner: DreamBanner(
+          title: Text("¡Vamos a conocerte!"), detail: Text("Dinos cómo te llamas."), art: .pig)
+      ) {
+        VStack(spacing: 10) {
           if isOwner {
             TextField("Nombre de la familia", text: $familyName)
               .textInputAutocapitalization(.words)
+              .dreamField()
           }
           TextField("Nombre corto o apodo", text: $nickname)
             .textInputAutocapitalization(.words)
-          Picker("Género", selection: $gender) {
+            .dreamField()
+        }
+        .dreamCard(padding: 12)
+        DreamCaption("Tu apodo aparece en la alcancía. El año de nacimiento se guarda en este iPhone.")
+      } secondary: {
+        VStack(spacing: 10) {
+          HStack(spacing: 10) {
             ForEach([FamilyOnboardingProfile.Gender.masculine, .feminine], id: \.self) { option in
-              Text(option.title(isOwner: isOwner)).tag(option)
+              Button { gender = option } label: {
+                Text(verbatim: option.title(isOwner: isOwner))
+                  .dreamFont(17, .heavy, relativeTo: .headline)
+                  .foregroundStyle(gender == option ? .white : Palette.ink)
+                  .frame(maxWidth: .infinity, minHeight: 54)
+                  .background(
+                    gender == option ? Palette.blue : Palette.sky,
+                    in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+              }
+              .buttonStyle(DreamPressStyle())
+              .accessibilityAddTraits(gender == option ? .isSelected : [])
             }
           }
-          .pickerStyle(.segmented)
-          BirthYearField(date: $birthDate)
-        } header: {
-          Text("Tu perfil")
-        } footer: {
-          Text("Tu apodo aparece en la alcancía. El año de nacimiento se guarda en este iPhone.")
+          .accessibilityElement(children: .contain)
+          .accessibilityLabel(Text("Género"))
+          VStack(spacing: 8) { BirthYearField(date: $birthDate) }
+            .tint(Palette.ink)
+            .dreamField()
         }
+        .dreamCard(padding: 12)
         Button { showingAvatars = true } label: {
-          Label("Continuar", systemImage: "arrow.right")
+          DreamButtonLabel("Continuar", systemImage: "arrow.right")
         }
-          .buttonStyle(PrimaryActionButtonStyle())
-          .listRowBackground(Color.clear)
-          .disabled(FamilyBank.validatedName(nickname) == nil
-                    || (isOwner && FamilyBank.validatedName(familyName) == nil))
+        .buttonStyle(DreamPressStyle())
+        .disabled(FamilyBank.validatedName(nickname) == nil
+                  || (isOwner && FamilyBank.validatedName(familyName) == nil))
+        if let cancel {
+          Button(action: cancel) {
+            DreamButtonLabel("Volver", systemImage: "chevron.left", tone: .white)
+          }
+          .buttonStyle(DreamPressStyle())
+        }
       }
-      .scrollContentBackground(.hidden)
-      .background(Palette.background.ignoresSafeArea())
-      .tint(Palette.ink)
-      .navigationTitle("Prepara tu perfil")
-      .navigationBarTitleDisplayMode(.inline)
       .navigationDestination(isPresented: $showingAvatars) {
         FamilyAvatarSelectionView(avatars: gender.avatars(isOwner: isOwner), isOwner: isOwner) { avatar, photo in
           guard let validatedNickname = FamilyBank.validatedName(nickname) else {
@@ -270,35 +303,51 @@
     @State private var error: String?
 
     var body: some View {
-      Form {
-        Section("Elige un avatar") {
-          LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 16) {
-            ForEach(Array(avatars.enumerated()), id: \.offset) { index, avatar in
-              Button {
-                photoItem = nil
-                selected = avatar
-                selectedPhoto = nil
-              } label: {
-                Image(avatar).resizable().scaledToFit()
-                  .frame(width: 80, height: 80).clipShape(Circle()).accessibilityHidden(true)
-                .frame(maxWidth: .infinity, minHeight: 84)
-                .background(selected == avatar ? Palette.mint : Palette.background,
-                            in: RoundedRectangle(cornerRadius: 16))
-              }
-              .buttonStyle(.plain)
-              .accessibilityLabel(Text("Avatar \(index + 1)"))
-              .accessibilityAddTraits(selected == avatar ? .isSelected : [])
+      DreamPage(
+        title: Text("Tu avatar"), backEnabled: !saving,
+        banner: DreamBanner(
+          title: Text("Elige un avatar"), detail: Text("O usa una foto tuya."), art: .pig)
+      ) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
+          ForEach(Array(avatars.enumerated()), id: \.offset) { index, avatar in
+            Button {
+              photoItem = nil
+              selected = avatar
+              selectedPhoto = nil
+            } label: {
+              Image(avatar).resizable().scaledToFit()
+                .clipShape(Circle())
+                .padding(5)
+                .overlay {
+                  Circle().strokeBorder(selected == avatar ? Palette.blue : .clear, lineWidth: 5)
+                }
+                .overlay(alignment: .bottomTrailing) {
+                  if selected == avatar {
+                    Image(systemName: "checkmark.circle.fill")
+                      .font(.system(size: 26, weight: .heavy))
+                      .foregroundStyle(.white, Palette.blue)
+                  }
+                }
+                .accessibilityHidden(true)
             }
+            .buttonStyle(DreamPressStyle())
+            .accessibilityLabel(Text("Avatar \(index + 1)"))
+            .accessibilityAddTraits(selected == avatar ? .isSelected : [])
           }
-          .padding(.vertical, 8)
-          PhotosPicker(selection: $photoItem, matching: .images) {
-            Label("Elegir una foto de la fototeca", systemImage: "photo")
-          }
-          if let selectedPhoto, let image = UIImage(data: selectedPhoto) {
+        }
+        .dreamCard(padding: 14)
+      } secondary: {
+        PhotosPicker(selection: $photoItem, matching: .images) {
+          DreamButtonLabel("Elegir una foto de la fototeca", systemImage: "photo", tone: .white)
+        }
+        .buttonStyle(DreamPressStyle())
+        if let selectedPhoto, let image = UIImage(data: selectedPhoto) {
+          DreamRow(title: Text("Foto seleccionada")) {
             Image(uiImage: image).resizable().scaledToFill()
-              .frame(width: 80, height: 80).clipShape(Circle())
-            Text("Foto seleccionada")
+              .frame(width: 64, height: 64).clipShape(Circle())
+              .accessibilityHidden(true)
           }
+          .dreamCard(padding: 12)
         }
         Button {
           guard !saving, selected != nil || selectedPhoto != nil else { return }
@@ -312,10 +361,10 @@
             }
           }
         } label: {
-          Label(saving ? "Preparando…" : "¡A ahorrar en familia!", systemImage: "star.fill")
+          DreamButtonLabel(
+            saving ? "Preparando…" : "¡A ahorrar en familia!", systemImage: "star.fill")
         }
-        .buttonStyle(PrimaryActionButtonStyle())
-        .listRowBackground(Color.clear)
+        .buttonStyle(DreamPressStyle())
         .disabled((selected == nil && selectedPhoto == nil) || saving || loadingPhoto)
       }
       .overlay {
@@ -338,12 +387,7 @@
         } catch is CancellationError {
         } catch { self.error = error.localizedDescription }
       }
-      .scrollContentBackground(.hidden)
-      .background(Palette.background.ignoresSafeArea())
-      .tint(Palette.ink)
       .disabled(saving)
-      .navigationTitle("Tu avatar")
-      .navigationBarTitleDisplayMode(.inline)
       .alert("No pudimos guardar tu perfil", isPresented: Binding(
         get: { error != nil }, set: { if !$0 { error = nil } })
       ) {

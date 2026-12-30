@@ -2,6 +2,30 @@
 
 ## Sin publicar
 
+- La mesada semanal pasa al diseño infantil en iPhone y iPad. Lo que se guarda
+  no cambia y el modo sencillo conserva su pantalla.
+
+- «Prepara tu perfil» y «Tu avatar» pasan al diseño infantil en iPhone y iPad.
+  Los datos que piden no cambian. Se documentan las dos líneas gráficas.
+
+- Se quita el aviso de Xcode «Traditional headermap style» del proyecto y del
+  objetivo de pruebas (`ALWAYS_SEARCH_USER_PATHS = NO`).
+
+- En iPhone angosto (390 pt) las pantallas del miembro ya no enciman piezas:
+  Inicio, camino de la meta, detalle de alcancía y detalle de meta. La foto del
+  perfil no se repite en grande en Inicio. iPad no cambia.
+
+- El administrador puede elegir en Mi perfil el «Modo sencillo», que recupera
+  las pantallas anteriores al diseño infantil. Los datos y permisos no cambian.
+  Se corrige en ese modo la tarjeta de alcancía, que en iPad vertical no
+  mostraba el nombre ni el saldo.
+
+- Se añade una herramienta reutilizable para compilar y ejecutar pruebas
+  seleccionadas o completas con registros breves y caché temporal.
+
+- Se retira el acceso y las pantallas exclusivas de la demostración. La
+  bienvenida, las invitaciones y los componentes reales se conservan.
+
 - **1.8.6 (11):** se declaran las orientaciones de iPad requeridas para
   multitarea y validación de App Store Connect.
 

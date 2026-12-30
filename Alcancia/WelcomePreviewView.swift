@@ -1,26 +1,14 @@
 import SwiftUI
 
 struct WelcomePreviewView: View {
-  var onRecoveryFinished: () -> Void = {}
-  #if DEBUG || FAMILY_ICLOUD
-    var sharing: FamilySharingStore?
-    var onFamilySelected: (FamilySharingStore.Membership) -> Void = { _ in }
-  #endif
+  let sharing: FamilySharingStore
+  var onFamilySelected: (FamilySharingStore.Membership) -> Void = { _ in }
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   private var isWideTablet: Bool {
     UIDevice.current.userInterfaceIdiom == .pad && horizontalSizeClass == .regular
       && !dynamicTypeSize.isAccessibilitySize
-  }
-
-  private var footer: String {
-    #if DEBUG || FAMILY_ICLOUD
-      if sharing != nil {
-        return "Vincula tu cuenta con iCloud."
-      }
-    #endif
-    return "Vista de demostración: todavía no se crean cuentas ni se aceptan invitaciones."
   }
 
   var body: some View {
@@ -135,31 +123,15 @@ struct WelcomePreviewView: View {
     VStack(spacing: 14) {
       VStack(spacing: 14) {
         NavigationLink {
-          #if DEBUG || FAMILY_ICLOUD
-            if let sharing {
-              FamilyAccessView(
-                store: sharing, mode: .administrator, onFamilySelected: onFamilySelected)
-            } else {
-              AdministratorWelcomeExampleView()
-            }
-          #else
-            AdministratorWelcomeExampleView()
-          #endif
+          FamilyAccessView(
+            store: sharing, mode: .administrator, onFamilySelected: onFamilySelected)
         } label: {
           DreamButtonLabel(
             "Comenzar como administrador", systemImage: "person.badge.key.fill", height: 60)
         }
 
         NavigationLink {
-          #if DEBUG || FAMILY_ICLOUD
-            if let sharing {
-              FamilyInvitationLookupView(store: sharing)
-            } else {
-              InvitationWelcomeExampleView()
-            }
-          #else
-            InvitationWelcomeExampleView()
-          #endif
+          FamilyInvitationLookupView(store: sharing)
         } label: {
           DreamButtonLabel(
             "Tengo una invitación", systemImage: "envelope.fill", tone: .soft, height: 60)
@@ -168,16 +140,8 @@ struct WelcomePreviewView: View {
       .buttonStyle(DreamPressStyle())
 
       NavigationLink {
-        #if DEBUG || FAMILY_ICLOUD
-          if let sharing {
-            FamilyAccessView(
-              store: sharing, mode: .recovery, onFamilySelected: onFamilySelected)
-          } else {
-            RestoreAccessExampleView(onFinish: onRecoveryFinished)
-          }
-        #else
-          RestoreAccessExampleView(onFinish: onRecoveryFinished)
-        #endif
+        FamilyAccessView(
+          store: sharing, mode: .recovery, onFamilySelected: onFamilySelected)
       } label: {
         Label("¿Ya usaste la app? Recuperar acceso", systemImage: "icloud.fill")
           .dreamFont(15.5, .bold, relativeTo: .subheadline)
@@ -186,7 +150,7 @@ struct WelcomePreviewView: View {
           .padding(.vertical, 8)
       }
 
-      Text(verbatim: AppLanguage.text(footer))
+      Text("Vincula tu cuenta con iCloud.")
         .dreamFont(13.5, relativeTo: .footnote)
         .foregroundStyle(Palette.muted)
         .multilineTextAlignment(.center)
@@ -196,6 +160,6 @@ struct WelcomePreviewView: View {
 
 struct WelcomePreviewView_Previews: PreviewProvider {
   static var previews: some View {
-    NavigationStack { WelcomePreviewView() }
+    NavigationStack { WelcomePreviewView(sharing: .shared) }
   }
 }

@@ -259,12 +259,14 @@ struct DreamAvatar: View {
 struct DreamCharacter: View {
   let avatar: BankAvatar
   let size: CGFloat
+  /// Sin fotos, una imagen sin recorte deja libre el espacio.
+  var showsPhotos = true
 
   var body: some View {
     AvatarSource(avatar: avatar) { cutout, _ in
       if let cutout {
         Image(uiImage: cutout).resizable().scaledToFit().frame(width: size, height: size)
-      } else {
+      } else if showsPhotos {
         DreamAvatar(avatar: avatar, size: size * 0.78)
           .frame(width: size, height: size, alignment: .center)
       }

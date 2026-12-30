@@ -1,62 +1,5 @@
 import SwiftUI
 
-struct InvitationStatusView: View {
-  @Environment(\.dismiss) private var dismiss
-  @State private var selectedInvitation: InvitationExample?
-  @State private var showingDeleteConfirmation = false
-  @State private var invitations: [InvitationExample] = [
-    InvitationExample(
-      id: 1, name: "María", status: "Pendiente", detail: "Todavía no ha sido aceptada.",
-      symbol: "clock.fill", color: .orange
-    ),
-    InvitationExample(
-      id: 2, name: "Alex", status: "Aceptada", detail: "La persona aceptó la invitación.",
-      symbol: "checkmark.circle.fill", color: .green
-    ),
-    InvitationExample(
-      id: 3, name: "Luis", status: "Cancelada", detail: "La invitación ya no está activa.",
-      symbol: "xmark.circle.fill", color: .secondary
-    ),
-  ]
-
-  var body: some View {
-    InvitationList(isExample: true) {
-      VStack(alignment: .leading, spacing: 4) {
-        DreamFieldLabel(title: "Estados de ejemplo")
-        ForEach(invitations) { invitation in
-          InvitationStatusRow(
-            name: invitation.name, status: invitation.status, detail: invitation.detail,
-            symbol: invitation.symbol, color: invitation.color
-          )
-          Button("Eliminar", systemImage: "trash", role: .destructive) {
-            selectedInvitation = invitation
-            showingDeleteConfirmation = true
-          }
-          .dreamFont(14.5, .bold)
-          .foregroundStyle(Palette.red)
-          .frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing)
-        }
-      }
-      .dreamCard(padding: 14)
-    } secondary: {
-      DreamCaption("Son ejemplos: no representan invitaciones enviadas ni personas vinculadas.")
-    }
-    .alert("¿Eliminar invitación?", isPresented: $showingDeleteConfirmation) {
-      Button("Cancelar", role: .cancel) { selectedInvitation = nil }
-      Button("Eliminar invitación", role: .destructive) {
-        guard let selectedInvitation else { return }
-        invitations.removeAll { $0.id == selectedInvitation.id }
-        self.selectedInvitation = nil
-        if invitations.isEmpty { dismiss() }
-      }
-    } message: {
-      Text(verbatim: AppLanguage.format(
-        "Se quitará la invitación de ejemplo de %@. No se modifica ninguna invitación real.",
-        selectedInvitation?.name ?? AppLanguage.text("esta persona")))
-    }
-  }
-}
-
 struct InvitationStatusLink<Destination: View>: View {
   var tone = DreamButtonTone.lilac
   @ViewBuilder let destination: () -> Destination
@@ -70,7 +13,6 @@ struct InvitationStatusLink<Destination: View>: View {
 }
 
 private struct InvitationList<Primary: View, Secondary: View>: View {
-  let isExample: Bool
   var leading = DreamLeading.back
   @ViewBuilder let primary: () -> Primary
   @ViewBuilder let secondary: () -> Secondary
@@ -78,8 +20,7 @@ private struct InvitationList<Primary: View, Secondary: View>: View {
   var body: some View {
     DreamPage(
       title: Text("Invitaciones"),
-      subtitle: Text(isExample ? "Así podrás consultar el estado de cada invitación."
-        : "Consulta el estado de cada invitación."),
+      subtitle: Text("Consulta el estado de cada invitación."),
       leading: leading,
       banner: DreamBanner(
         title: Text("¡Ahorremos en familia!"),
@@ -107,7 +48,7 @@ private struct InvitationList<Primary: View, Secondary: View>: View {
     }
 
     var body: some View {
-      InvitationList(isExample: false) {
+      InvitationList() {
         VStack(alignment: .leading, spacing: 4) {
           DreamFieldLabel(title: "Estado de las invitaciones")
           if canView {
@@ -225,15 +166,6 @@ private struct InvitationList<Primary: View, Secondary: View>: View {
   }
 #endif
 
-private struct InvitationExample: Identifiable {
-  let id: Int
-  let name: String
-  let status: String
-  let detail: String
-  let symbol: String
-  let color: Color
-}
-
 private struct InvitationStatusRow: View {
   let name: String
   let status: String
@@ -262,11 +194,5 @@ private struct InvitationStatusRow: View {
         .padding(.vertical, 5)
         .background(status == "Pendiente" ? Palette.sun : (status == "Aceptada" ? Palette.mint : Palette.lilac), in: Capsule())
     }
-  }
-}
-
-struct InvitationStatusView_Previews: PreviewProvider {
-  static var previews: some View {
-    NavigationStack { InvitationStatusView() }
   }
 }

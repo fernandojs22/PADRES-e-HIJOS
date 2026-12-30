@@ -110,68 +110,12 @@ struct HomeView: View {
         openGoals: { openTab(.goals) }, refresh: refresh)
     case .piggyBanks:
       if let bankCatalog { bankCatalog() }
-      else { PiggyBankListView(showsInvitationExamples: profile == nil) }
+      else { DreamNote(text: "Aún no hay alcancías vinculadas.") }
     case .goals:
       SavingsGoalsView(administrator: role == .administrator, refresh: refresh)
     case .profile:
       if let profile { profile() }
       else { ProfileExampleView(role: role, onExit: onExit) }
-    }
-  }
-}
-
-/// Lista de la demostración, sin datos de una familia real.
-private struct PiggyBankListView: View {
-  @Environment(\.movementWorkspace) private var workspace
-  let showsInvitationExamples: Bool
-  @State private var showingCreate = false
-  @State private var showingInvite = false
-
-  var body: some View {
-    DreamScreen(
-      title: Text("Tus alcancías"), subtitle: Text("Toca una para ver su dinero y sus metas.")
-    ) {
-      if let workspace {
-        if workspace.personalBankAvailable {
-          PiggyBankLink(member: .xavier)
-        } else {
-          DreamNote(text: "Aún no hay alcancías vinculadas.")
-        }
-      } else {
-        ForEach(ExamplePiggyBank.allCases, id: \.self) { PiggyBankLink(member: $0) }
-      }
-      if showsInvitationExamples {
-        AddPiggyBankMenu(
-          create: { showingCreate = true }, invite: { showingInvite = true })
-        InvitationStatusLink { InvitationStatusView() }
-        Text("Datos de ejemplo: todavía no se crean ni comparten alcancías.")
-          .dreamFont(14, relativeTo: .footnote)
-          .foregroundStyle(Palette.muted)
-      } else {
-        Text("Invita a un miembro desde Mi perfil > Administrar familia.")
-          .dreamFont(14, relativeTo: .footnote)
-          .foregroundStyle(Palette.muted)
-      }
-    }
-    .sheet(isPresented: $showingCreate) {
-      NavigationStack {
-        CreatePiggyBankView { showingCreate = false }
-          .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-              Button("Cerrar") { showingCreate = false }
-            }
-          }
-      }
-    }
-    .sheet(isPresented: $showingInvite) {
-      NavigationStack {
-        InviteMemberView { showingInvite = false }
-          .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-              Button("Cerrar") { showingInvite = false }
-            }
-          }
-      }
     }
   }
 }

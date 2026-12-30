@@ -1,4 +1,9 @@
 {
+  "Dinero cada semana": "Money every week",
+  "Elige cuánto y qué día.": "Choose how much and which day.",
+  "¡Vamos a conocerte!": "Let's get to know you!",
+  "Dinos cómo te llamas.": "Tell us your name.",
+  "O usa una foto tuya.": "Or use a photo of yourself.",
   "\nCódigo para «Tengo una invitación»: %@": "\nCode for “I have an invitation”: %@",
   " Vuelve a usar el botón para terminar el borrado.": " Tap the button again to finish deleting.",
   "%@ de %@": "%@ of %@",
@@ -942,5 +947,7 @@
   "Únete a esta familia para usar los accesos que te habilitaron.": "Join this family to use the access given to you.",
   "🇩🇴 Pesos": "🇩🇴 Pesos",
   "🇺🇸 Dólares": "🇺🇸 Dollars",
-  "🎉": "🎉"
+  "🎉": "🎉",
+  "Modo sencillo": "Simple mode",
+  "Apagado se usa el modo infantil.": "When off, the kids’ design is used."
 }

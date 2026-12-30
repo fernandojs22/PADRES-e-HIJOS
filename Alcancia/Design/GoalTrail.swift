@@ -11,12 +11,15 @@ struct GoalTrail<Overlay: View>: View {
 
   var body: some View {
     GeometryReader { geometry in
-      let size = CGSize(width: geometry.size.width, height: height)
+      // En iPhone los importes van en una franja propia, debajo del camino.
+      let label = min(max(height * 0.075, 14), 19)
+      let narrow = geometry.size.width < 500
+      let strip = narrow ? label * 2.6 : 0
+      let size = CGSize(width: geometry.size.width, height: height - strip)
       let points = TrailPath.points(in: size)
       let artwork = height * 0.33
       let position = TrailPath.characterPosition(
         at: goal.progress, points: points, clearance: artwork * 0.92)
-      let label = min(max(height * 0.075, 14), 19)
       ZStack(alignment: .topLeading) {
         DreamLandscape(horizon: horizon, showsSun: false, showsTrees: showsTrees)
         Canvas { context, _ in drawTrail(in: &context, points: points) }
@@ -24,14 +27,25 @@ struct GoalTrail<Overlay: View>: View {
           .position(x: points[4].x, y: points[4].y - artwork * 0.52)
         DreamCharacter(avatar: avatar, size: artwork * 1.05)
           .position(x: position.x, y: position.y - artwork * 0.48)
-        amountLabel(goal.available, size: label, color: Palette.green)
-          .position(labelPosition(position, size: size))
-          .opacity(labelsOverlap(position.x, points[4].x) ? 0 : 1)
-        amountLabel(goal.target, size: label, color: Palette.ink)
-          .position(labelPosition(points[4], size: size))
+        if narrow {
+          HStack {
+            amountLabel(goal.available, size: label, color: Palette.green)
+            Spacer(minLength: 8)
+            amountLabel(goal.target, size: label, color: Palette.ink)
+          }
+          .padding(.horizontal, 10)
+          .frame(width: size.width, height: strip)
+          .offset(y: size.height - 4)
+        } else {
+          amountLabel(goal.available, size: label, color: Palette.green)
+            .position(labelPosition(position, size: size))
+            .opacity(labelsOverlap(position.x, points[4].x) ? 0 : 1)
+          amountLabel(goal.target, size: label, color: Palette.ink)
+            .position(labelPosition(points[4], size: size))
+        }
         overlay()
       }
-      .frame(width: size.width, height: size.height)
+      .frame(width: size.width, height: height, alignment: .topLeading)
     }
     .frame(height: height)
     .clipShape(RoundedRectangle(cornerRadius: height > 300 ? 32 : 22, style: .continuous))

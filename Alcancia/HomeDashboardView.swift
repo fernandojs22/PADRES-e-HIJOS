@@ -29,17 +29,9 @@ struct HomeDashboardView: View {
 
   private var dashboard: some View {
     DreamScreen(title: nil) {
-      if workspace == nil {
-        NavigationLink {
-          SyncStatusExampleView()
-        } label: {
-          Label("Ver ejemplos de sincronización", systemImage: "icloud")
-            .dreamFont(15, .semibold, relativeTo: .subheadline)
-        }
-      }
       if let movementReceiptBanner { movementReceiptBanner(nil) }
       if role == .administrator { administratorContent } else { memberContent }
-      Text(verbatim: workspace == nil ? AppLanguage.text("Datos de ejemplo") : buildVersion)
+      Text(verbatim: buildVersion)
         .dreamFont(12, .medium, relativeTo: .caption)
         .foregroundStyle(Palette.muted)
         .frame(maxWidth: .infinity)
@@ -254,42 +246,68 @@ struct HomeDashboardView: View {
     }
   }
 
+  @ViewBuilder
   private var memberHero: some View {
-    let tablet = layout.isTablet
-    let height: CGFloat = layout == .tabletPortrait ? 400 : (tablet ? 350 : 286)
-    return ZStack(alignment: .topLeading) {
-      DreamLandscape(
-        horizon: tablet ? 0.58 : 0.56, showsSun: tablet, showsFlowers: tablet)
-      HStack(alignment: .bottom, spacing: tablet ? -20 : -6) {
-        if tablet { Spacer(minLength: 0) }
+    if layout.isTablet {
+      memberTabletHero
+    } else {
+      memberPhoneHero
+    }
+  }
+
+  /// En iPhone cada pieza va en su propia franja para que nada quede encima de otra.
+  private var memberPhoneHero: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      memberGreeting(tablet: false)
+      if let memberBalance { balanceLink(memberBalance) }
+      HStack(alignment: .bottom, spacing: 0) {
+        // La foto ya se ve arriba. Aquí solo entra un personaje recortado.
+        if !dynamicTypeSize.isAccessibilitySize {
+          DreamCharacter(avatar: avatar, size: 124, showsPhotos: false)
+        }
+        Spacer(minLength: 0)
+        DreamMascot(width: 184).offset(x: 12, y: 8)
+      }
+      .padding(.bottom, -16)
+    }
+    .padding(16)
+    .background { DreamLandscape(horizon: 0.56, showsSun: false, showsFlowers: false) }
+    .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+  }
+
+  private var memberTabletHero: some View {
+    ZStack(alignment: .topLeading) {
+      DreamLandscape(horizon: 0.58, showsSun: true, showsFlowers: true)
+      HStack(alignment: .bottom, spacing: -20) {
+        Spacer(minLength: 0)
         // Con texto muy grande el saldo ocupa el lugar del personaje.
         if !dynamicTypeSize.isAccessibilitySize {
-          DreamCharacter(avatar: avatar, size: tablet ? 270 : 146)
-            .offset(y: tablet ? 22 : 14)
-            .padding(.leading, tablet ? 0 : 26)
+          DreamCharacter(avatar: avatar, size: 270).offset(y: 22)
         }
-        if !tablet { Spacer(minLength: 0) }
-        DreamMascot(width: tablet ? 400 : 232)
-          .offset(x: tablet ? 20 : 24, y: tablet ? 14 : 8)
+        DreamMascot(width: 400).offset(x: 20, y: 14)
       }
       .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-      VStack(alignment: .leading, spacing: tablet ? 18 : 10) {
-        HStack(alignment: .top) {
-          Group {
-            if let memberName { Text("¡Hola, \(memberName)!") } else { Text("¡Hola!") }
-          }
-          .dreamFont(tablet ? 44 : 30, .heavy, relativeTo: .largeTitle)
-          .lineLimit(2).minimumScaleFactor(0.6)
-          .accessibilityAddTraits(.isHeader)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          if !tablet { profileLink(size: 52) }
-        }
+      VStack(alignment: .leading, spacing: 18) {
+        memberGreeting(tablet: true)
         if let memberBalance { balanceLink(memberBalance) }
       }
-      .padding(tablet ? 30 : 16)
+      .padding(30)
     }
-    .frame(height: height)
-    .clipShape(RoundedRectangle(cornerRadius: tablet ? 32 : 26, style: .continuous))
+    .frame(height: layout == .tabletPortrait ? 400 : 350)
+    .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
+  }
+
+  private func memberGreeting(tablet: Bool) -> some View {
+    HStack(alignment: .top, spacing: 12) {
+      Group {
+        if let memberName { Text("¡Hola, \(memberName)!") } else { Text("¡Hola!") }
+      }
+      .dreamFont(tablet ? 44 : 30, .heavy, relativeTo: .largeTitle)
+      .lineLimit(2).minimumScaleFactor(0.6)
+      .accessibilityAddTraits(.isHeader)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      if !tablet { profileLink(size: 52) }
+    }
   }
 
   @ViewBuilder
@@ -362,7 +380,7 @@ struct HomeDashboardView: View {
           .foregroundStyle(Palette.green)
       }
       .padding(.horizontal, 4)
-      GoalTrail(goal: goal, avatar: avatar, height: layout.isTablet ? 220 : 168)
+      GoalTrail(goal: goal, avatar: avatar, height: layout.isTablet ? 220 : 196)
       GoalLinks(goal: goal, primaryTone: .soft, secondaryTone: .lilac)
     }
     .frame(maxHeight: .infinity, alignment: .top)

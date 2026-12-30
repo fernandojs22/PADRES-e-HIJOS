@@ -128,22 +128,27 @@ struct GoalDetailExampleView: View {
     MovementWorkspace.amount(value, currency: goal.currency)
   }
 
+  private func progressBubble(_ goal: SavingsGoal) -> some View {
+    DreamBubble(padding: layout.isTablet ? 16 : 11) {
+      VStack(alignment: .leading, spacing: 0) {
+        Text(goal.canComplete ? "¡Ya te alcanza!" : "Estás en camino")
+          .dreamFont(14.5, .bold, relativeTo: .subheadline).foregroundStyle(Palette.muted)
+        Text(verbatim: "\(goal.percent)%")
+          .dreamFont(layout.isTablet ? 42 : 32, .heavy, relativeTo: .title)
+          .foregroundStyle(Palette.green)
+      }
+    }
+  }
+
   @ViewBuilder
   private func pendingContent(_ goal: SavingsGoal) -> some View {
+    // En iPhone el avance va encima del camino para no tapar al personaje.
+    if !layout.isTablet { progressBubble(goal) }
     GoalTrail(
       goal: goal, avatar: avatar, height: layout.isTablet ? 380 : 262, horizon: 0.46,
       showsTrees: true
     ) {
-      DreamBubble(padding: layout.isTablet ? 16 : 11) {
-        VStack(alignment: .leading, spacing: 0) {
-          Text(goal.canComplete ? "¡Ya te alcanza!" : "Estás en camino")
-            .dreamFont(14.5, .bold, relativeTo: .subheadline).foregroundStyle(Palette.muted)
-          Text(verbatim: "\(goal.percent)%")
-            .dreamFont(layout.isTablet ? 42 : 32, .heavy, relativeTo: .title)
-            .foregroundStyle(Palette.green)
-        }
-      }
-      .padding(14)
+      if layout.isTablet { progressBubble(goal).padding(14) }
     }
     if goal.shared {
       HStack(spacing: 8) {

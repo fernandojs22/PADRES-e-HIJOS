@@ -107,3 +107,11 @@ indica otra carpeta de salida.
 ```sh
 python tooling/render_ipad_member.py --output /tmp/cofre-ipad-miembro
 ```
+
+## Verificaciones de Xcode y autorización
+
+Usa `python3 tooling/verify_project.py --help` para elegir compilaciones,
+pruebas seleccionadas o suite completa. El manual principal explica los
+comandos y la selección del simulador. Los registros y la caché quedan en
+la carpeta temporal `cofre-verificaciones`; no incluye resultados de pruebas
+entre cuentas reales.

@@ -2,11 +2,22 @@
 import SwiftUI
 
 enum ClassicPalette {
-  static let ink = Color(red: 0.13, green: 0.10, blue: 0.31)
-  static let mint = Color(red: 0.77, green: 0.96, blue: 0.87)
-  static let coral = Color(red: 1.0, green: 0.40, blue: 0.37)
-  static let background = Color(red: 0.99, green: 0.97, blue: 0.95)
-  static let green = Color(red: 0.04, green: 0.55, blue: 0.30)
+  static let ink = adaptive(Color(red: 0.13, green: 0.10, blue: 0.31), dark: 0xF4F0FF)
+  static let mint = adaptive(Color(red: 0.77, green: 0.96, blue: 0.87), dark: 0x1D5540)
+  static let coral = adaptive(Color(red: 1.0, green: 0.40, blue: 0.37), dark: 0xFF8F88)
+  static let background = adaptive(Color(red: 0.99, green: 0.97, blue: 0.95), dark: 0x121118)
+  static let green = adaptive(Color(red: 0.04, green: 0.55, blue: 0.30), dark: 0x74E5A9)
+  /// Tarjetas y botones claros.
+  static let surface = adaptive(.white, dark: 0x25232F)
+  /// Rellenos que llevan texto blanco en las dos apariencias.
+  static let inkFill = adaptive(Color(red: 0.13, green: 0.10, blue: 0.31), dark: 0x5A4BC2)
+  static let coralFill = adaptive(Color(red: 1.0, green: 0.40, blue: 0.37), dark: 0xC93A39)
+
+  private static func adaptive(_ light: Color, dark: UInt32) -> Color {
+    Color(uiColor: UIColor { traits in
+      UIColor(traits.userInterfaceStyle == .dark ? Color(hex: dark) : light)
+    })
+  }
 }
 
 enum ClassicMovementActionLabel: View {
@@ -17,14 +28,14 @@ enum ClassicMovementActionLabel: View {
     let isDeposit = self == .deposit
     Label(isDeposit ? "Poner dinero" : "Anotar un gasto",
           systemImage: isDeposit ? "plus" : "pencil")
-      .primaryActionAppearance(isDeposit ? ClassicPalette.ink : ClassicPalette.coral)
+      .primaryActionAppearance(isDeposit ? ClassicPalette.inkFill : ClassicPalette.coralFill)
   }
 }
 
 struct ClassicPrimaryActionButtonStyle: ButtonStyle {
   @Environment(\.isEnabled) private var isEnabled
 
-  var color = ClassicPalette.ink
+  var color = ClassicPalette.inkFill
   var labelColor = Color.white
 
   func makeBody(configuration: Configuration) -> some View {
@@ -82,7 +93,7 @@ struct ClassicHomeView: View {
     .onChange(of: horizontalSizeClass) { _, size in
       if size != .regular && selectedTab == .profile { openTab(.home) }
     }
-    .tint(ClassicPalette.ink)
+    .classicTint()
   }
 
   private var phoneTabs: some View {
@@ -137,7 +148,7 @@ struct ClassicHomeView: View {
             Spacer(minLength: 0)
           }
           .padding(8)
-          .background(selectedTab == .profile ? Color.white : Color.clear,
+          .background(selectedTab == .profile ? ClassicPalette.surface : Color.clear,
             in: RoundedRectangle(cornerRadius: 14))
         }
         .buttonStyle(.plain)
@@ -170,7 +181,7 @@ struct ClassicHomeView: View {
         .font(.headline)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(selectedTab == destination ? Color.white : Color.clear,
+        .background(selectedTab == destination ? ClassicPalette.surface : Color.clear,
           in: RoundedRectangle(cornerRadius: 14))
     }
     .buttonStyle(.plain)
@@ -216,7 +227,7 @@ struct ClassicAddPiggyBankMenu: View {
         .foregroundStyle(.white)
         .frame(maxWidth: .infinity)
         .padding(18)
-        .background(ClassicPalette.ink, in: RoundedRectangle(cornerRadius: 18))
+        .background(ClassicPalette.inkFill, in: RoundedRectangle(cornerRadius: 18))
     }
     .popover(isPresented: $showingOptions, arrowEdge: .bottom) {
       VStack(alignment: .leading, spacing: 0) {
@@ -313,11 +324,13 @@ private struct ClassicDashboardView: View {
     .foregroundStyle(ClassicPalette.ink)
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
+      #if DEBUG
       ToolbarItem(placement: .principal) {
         Text(workspace == nil ? "Datos de ejemplo" : buildVersion)
           .font(.caption.weight(.semibold))
           .foregroundStyle(.secondary)
       }
+      #endif
     }
   }
 
@@ -730,9 +743,20 @@ struct ClassicPendingMovementIcon: View {
   }
 }
 
+/// Interruptor con riel oscuro, para que la perilla blanca se distinga siempre.
+private struct ClassicToggleStyle: ToggleStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    Toggle(configuration).toggleStyle(.switch).tint(ClassicPalette.inkFill)
+  }
+}
+
 extension View {
+  func classicTint() -> some View {
+    tint(ClassicPalette.ink).toggleStyle(ClassicToggleStyle())
+  }
+
   func classicCardStyle() -> some View {
     self.padding(16).frame(maxWidth: .infinity, alignment: .leading)
-      .background(.white, in: RoundedRectangle(cornerRadius: 22))
+      .background(ClassicPalette.surface, in: RoundedRectangle(cornerRadius: 22))
   }
 }

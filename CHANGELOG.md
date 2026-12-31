@@ -2,6 +2,34 @@
 
 ## Sin publicar
 
+- En el Inicio infantil del administrador, con más de cuatro alcancías se ven
+  de cuatro en cuatro y se desliza para ver el resto. Asoma el borde de la
+  página siguiente.
+
+- **Mi perfil** abre con el teclado oculto en ambos roles y diseños.
+
+- «Montos rápidos» y «Conceptos de depósito» pasan al diseño infantil, en claro
+  y oscuro. Un concepto se quita con la papelera y una confirmación. El modo
+  sencillo conserva las pantallas anteriores.
+
+- Modo oscuro según la apariencia del sistema, para administrador y miembro,
+  en el diseño infantil y el modo sencillo. La apariencia clara no cambia.
+
+- Borrar los datos de la familia deja disponibles las alcancías personales
+  válidas con saldo cero y conserva su acceso privado. La sincronización
+  se inicia al confirmar el borrado.
+
+- Los formularios enfocan el primer campo disponible y muestran el teclado
+  adecuado en ambos diseños. Los campos numéricos ofrecen «Listo».
+
+- Montos rápidos configurables para depósitos, retiros y metas en ambos
+  diseños. Se guardan en CloudKit y los miembros usan los de su familia.
+
+- Respaldo privado de género, año de nacimiento y conceptos de depósito
+  en iCloud, con migración local y reintentos al recuperar la conexión.
+
+- Ajustes iniciales de familia, registro y perfil.
+
 - La mesada semanal pasa al diseño infantil en iPhone y iPad. Lo que se guarda
   no cambia y el modo sencillo conserva su pantalla.
 

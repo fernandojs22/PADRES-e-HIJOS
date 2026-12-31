@@ -36,6 +36,7 @@ struct DreamAmountField: View {
   var currency: String?
   var maximumDigits = 10
   let quickAmounts: [Int]
+  var initialFocus = false
   var onEdit: () -> Void = {}
 
   var body: some View {
@@ -51,6 +52,7 @@ struct DreamAmountField: View {
           ) {
             onEdit()
             digits = String(amount)
+            focused = false
           }
         }
       }
@@ -68,7 +70,7 @@ struct DreamAmountField: View {
           guard typed != digits else { return }
           onEdit()
           digits = typed
-        }), prompt: Text(verbatim: "0").foregroundStyle(Color(hex: 0x8C86A8)))
+        }), prompt: Text(verbatim: "0").foregroundStyle(Color(light: 0x8C86A8, dark: 0xA29ABF)))
         .keyboardType(.numberPad)
         .focused($focused)
         .accessibilityLabel("Importe")
@@ -79,18 +81,12 @@ struct DreamAmountField: View {
     .foregroundStyle(Palette.ink)
     .padding(.horizontal, 20)
     .frame(maxWidth: layout == .tabletLandscape ? 260 : .infinity, minHeight: 74)
-    .background(Color(hex: 0xF6FAFF), in: shape)
+    .background(Color(light: 0xF6FAFF, dark: 0x1C1738), in: shape)
     .overlay { shape.strokeBorder(Palette.blue, lineWidth: 3) }
     .contentShape(shape)
     .onTapGesture { focused = true }
-    .toolbar {
-      if focused {
-        ToolbarItemGroup(placement: .keyboard) {
-          Spacer()
-          Button("Listo") { focused = false }.bold()
-        }
-      }
-    }
+    .initialFormFocus(when: initialFocus) { focused = true }
+    .formKeyboardDone(when: focused) { focused = false }
   }
 
   static func grouped(_ digits: String) -> String {
@@ -185,8 +181,8 @@ struct MovementPreview: View {
 
   private func landscape(horizon: Double) -> DreamLandscape {
     DreamLandscape(
-      horizon: horizon, top: expense ? DreamLandscape.sunsetTop : Color(hex: 0x8CCBFF),
-      low: expense ? DreamLandscape.sunsetLow : Color(hex: 0xE3F5FF),
+      horizon: horizon, top: expense ? DreamLandscape.sunsetTop : Color(light: 0x8CCBFF, dark: 0x1C2A63),
+      low: expense ? DreamLandscape.sunsetLow : Color(light: 0xE3F5FF, dark: 0x46589C),
       showsSun: false, showsTrees: false, showsClouds: layout == .tabletLandscape)
   }
 

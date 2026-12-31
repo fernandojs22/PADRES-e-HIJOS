@@ -177,8 +177,8 @@ struct ClassicFamilyHistoryView: View {
       }
     }
     .scrollContentBackground(.hidden)
-    .background(Color(red: 0.99, green: 0.97, blue: 0.95))
-    .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
+    .background(ClassicPalette.background)
+    .classicTint()
     .navigationTitle("Movimientos de la familia")
     .navigationBarTitleDisplayMode(.inline)
   }
@@ -263,7 +263,7 @@ private struct ClassicFamilyHistoryRow: View {
           if stored?.isPending == true { ClassicPendingMovementIcon() }
           Text(amount)
             .font(.headline)
-            .foregroundStyle(credit ? Color(red: 0.04, green: 0.55, blue: 0.30) : .primary)
+            .foregroundStyle(credit ? ClassicPalette.green : .primary)
             .multilineTextAlignment(.trailing)
         }
         if let date = stored?.date {

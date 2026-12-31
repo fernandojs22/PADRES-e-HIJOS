@@ -44,7 +44,7 @@ struct EditMovementExampleView: View {
       VStack(alignment: .leading, spacing: 8) {
         DreamFieldLabel(title: "Monto")
         TextField("Monto", text: $amount)
-          .keyboardType(save == nil ? .numberPad : .decimalPad)
+          .formKeyboard(save == nil ? .numberPad : .decimalPad, initialFocus: true)
           .dreamFont(38, .heavy, relativeTo: .largeTitle)
           .padding(.horizontal, 18)
           .padding(.vertical, 10)
@@ -68,13 +68,13 @@ struct EditMovementExampleView: View {
             .environment(\.dreamLayout, .phone)
         } else {
           DreamFieldLabel(title: "Descripción")
-          TextField("Descripción", text: $description).dreamField()
+          TextField("Descripción", text: $description).formKeyboard().dreamField()
         }
       }
       .dreamCard()
     } secondary: {
       if !hasOriginalDate {
-        Toggle("Asignar una fecha", isOn: $dateEnabled).tint(Palette.blue).dreamField()
+        Toggle("Asignar una fecha", isOn: $dateEnabled).tint(Palette.blueFill).dreamField()
       }
       if dateEnabled {
         DatePicker("Fecha", selection: Binding(

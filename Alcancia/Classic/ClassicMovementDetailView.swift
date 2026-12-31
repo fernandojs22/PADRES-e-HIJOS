@@ -92,12 +92,12 @@ struct ClassicMovementDetailView: View {
       if canCorrect {
         Section {
           Button("Editar movimiento", systemImage: "pencil") { showingEdit = true }
-            .buttonStyle(ClassicPrimaryActionButtonStyle(color: .white, labelColor: ClassicPalette.ink))
+            .buttonStyle(ClassicPrimaryActionButtonStyle(color: ClassicPalette.surface, labelColor: ClassicPalette.ink))
             .listRowBackground(Color.clear)
           Button("Anular movimiento", systemImage: "arrow.uturn.backward.circle", role: .destructive) {
             showingDeleteExample = true
           }
-          .buttonStyle(ClassicPrimaryActionButtonStyle(color: ClassicPalette.coral))
+          .buttonStyle(ClassicPrimaryActionButtonStyle(color: ClassicPalette.coralFill))
           .listRowBackground(Color.clear)
           .disabled(correcting)
         } footer: {
@@ -147,8 +147,8 @@ struct ClassicMovementDetailView: View {
       }
     }
     .scrollContentBackground(.hidden)
-    .background(Color(red: 0.99, green: 0.97, blue: 0.95))
-    .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
+    .background(ClassicPalette.background)
+    .classicTint()
     .sheet(
       isPresented: $showingEdit,
       onDismiss: {

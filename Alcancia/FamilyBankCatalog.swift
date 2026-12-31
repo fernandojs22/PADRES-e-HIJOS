@@ -66,13 +66,17 @@
     }
 
     func load(
-      showReadable: (Snapshot) -> Void, showPersonal: (FamilyBank) -> Void
+      showReadable: (Snapshot) -> Void, showPersonal: (FamilyBank, Int) -> Void
     ) async throws -> Snapshot {
       let session = try await verifiedSession()
       let account = session.account
+      var checkedCatalog = self
+      checkedCatalog.expectedGeneration = session.generation
       guard family.isOwner else {
         async let grant = store.contributionGrant(for: account, in: family)
-        var snapshot = try await loadMemberBanks(account: account, showPersonal: showPersonal) {
+        var snapshot = try await checkedCatalog.loadMemberBanks(account: account) { bank in
+          showPersonal(bank, session.generation)
+        } showAuthorized: {
           showReadable(.init(banks: $0, ledgerGeneration: session.generation))
         }
         snapshot.contributionGrant = try await grant
@@ -93,7 +97,9 @@
       }
       let visibleBanks = sorted(readable)
       async let sharedPhotos = readSharedPhotos(in: visibleBanks, author: account)
-      showReadable(.init(banks: visibleBanks, members: members, ownerBankID: ownerKey))
+      showReadable(.init(
+        banks: visibleBanks, members: members, ownerBankID: ownerKey,
+        ledgerGeneration: session.generation))
       for bank in visibleBanks where bank.personalOwner == nil {
         try Task.checkCancellation()
         if let currentShare = try await share(in: zoneID(bank.id)),
@@ -123,9 +129,10 @@
       let bankPhotos = await sharedPhotos
       showReadable(.init(
         banks: visibleBanks, members: members, memberPhotos: memberPhotos, sharedPhotos: bankPhotos,
-        portraitStatus: portraitStatus, ownerBankID: ownerKey))
+        portraitStatus: portraitStatus, ownerBankID: ownerKey,
+        ledgerGeneration: session.generation))
 
-      if currentBanks[ownerKey] == nil { try await prepareOwnerBank(key: ownerKey) }
+      if currentBanks[ownerKey] == nil { try await checkedCatalog.prepareOwnerBank(key: ownerKey) }
       let legacyMember = try await legacy
       for member in members {
         try Task.checkCancellation()
@@ -133,14 +140,14 @@
         let bank = currentBanks[key] ?? FamilyBank(
           id: key, name: member.name, currency: "DOP", personalOwner: key, movements: [])
         if member.id != legacyMember {
-          try await prepare(bank, recipients: [member.id])
+          try await checkedCatalog.prepare(bank, recipients: [member.id])
         } else if !knownZones.contains(zoneID(key + inboxSuffix)),
           try await store.contributionGrant(for: member.id, in: family) == nil
         {
           continue
         }
-        try await prepareExpenseInbox(key: key, member: member.id)
-        try await applyMemberRequests(
+        try await checkedCatalog.prepareExpenseInbox(key: key, member: member.id)
+        try await checkedCatalog.applyMemberRequests(
           for: bank, member: member.id, generation: session.generation,
           existingBanks: currentBanks, contributionsOnly: member.id == legacyMember)
       }
@@ -184,6 +191,7 @@
           continue
         }
       }
+      _ = try await checkedCatalog.verifySession()
       return Snapshot(
         banks: sorted(banks), members: members, memberPhotos: memberPhotos,
         sharedPhotos: bankPhotos, portraitStatus: portraitStatus, ownerBankID: ownerKey,
@@ -526,9 +534,10 @@
       _ value: String, bankID: String, requestID: UUID, madeByMember: Bool = false
     ) async throws -> FamilyBank {
       guard family.isOwner else { throw Failure.invalidAccess }
-      _ = try await verifySession()
+      let generation = try await verifiedSession().generation
       let record = try await database.record(for: bankRecordID(zoneID(bankID)))
       var bank = try decode(record)
+      guard bank.acceptsLedgerWrites(in: generation) else { throw Failure.invalidAccess }
       guard bank.id == bankID, !madeByMember || bank.personalOwner == bankID
       else { throw Failure.invalidAccess }
       if try bank.rename(to: value, memberRequestID: requestID) {
@@ -539,9 +548,10 @@
 
     func saveAllowance(_ change: FamilyBankPendingChange) async throws {
       guard family.isOwner, case .allowance = change.action else { throw Failure.invalidAccess }
-      _ = try await verifySession()
+      let generation = try await verifiedSession().generation
       let record = try await database.record(for: bankRecordID(zoneID(change.bankID)))
       var bank = try decodeBank(record, in: zoneID(change.bankID))
+      guard bank.acceptsLedgerWrites(in: generation) else { throw Failure.invalidAccess }
       guard !change.isConfirmed(in: bank) else { return }
       try change.apply(to: &bank, isOwner: true)
       try await saveBank(bank, in: record)
@@ -601,12 +611,13 @@
       id: UUID, bankID: String, amount: Int, concept: String, date: Date?,
       fromMember: Bool?, verifyRecipient: Bool, isActive: () -> Bool = { true }
     ) async throws -> FamilyBank {
-      let account = try await verifySession()
+      let (account, generation) = try await verifiedSession()
       guard family.isOwner, amount != 0, (-100_000_000...100_000_000).contains(amount),
         !concept.isEmpty, concept.count <= 120
       else { throw Failure.invalidBank }
       let record = try await database.record(for: bankRecordID(zoneID(bankID)))
       var latest = try decode(record)
+      guard latest.acceptsLedgerWrites(in: generation) else { throw Failure.invalidAccess }
       guard latest.id == bankID else { throw Failure.invalidBank }
       if verifyRecipient, let recipient = latest.personalOwner,
         recipient != Self.memberKey(account, familyID: family.familyID)
@@ -637,10 +648,11 @@
       replacementID: UUID, concept: String?, date: Date?, verifyRecipient: Bool = false,
       isActive: () -> Bool = { true }
     ) async throws -> FamilyBank {
-      let account = try await verifySession()
+      let (account, generation) = try await verifiedSession()
       guard family.isOwner else { throw Failure.invalidAccess }
       let record = try await database.record(for: bankRecordID(zoneID(bankID)))
       var bank = try decode(record)
+      guard bank.acceptsLedgerWrites(in: generation) else { throw Failure.invalidAccess }
       guard bank.id == bankID else { throw Failure.invalidBank }
       if verifyRecipient, let recipient = bank.personalOwner,
         recipient != Self.memberKey(account, familyID: family.familyID)
@@ -695,10 +707,11 @@
     private func applyGoal(
       _ change: FamilyBank.GoalChange, bankID: String, member: CKRecord.ID?
     ) async throws -> FamilyBank {
-      _ = try await verifySession()
+      let generation = try await verifiedSession().generation
       guard family.isOwner else { throw Failure.invalidAccess }
       let record = try await database.record(for: bankRecordID(zoneID(bankID)))
       var bank = try decode(record)
+      guard bank.acceptsLedgerWrites(in: generation) else { throw Failure.invalidAccess }
       guard bank.id == bankID else { throw Failure.invalidBank }
       if let member {
         let key = Self.memberKey(member, familyID: family.familyID)
@@ -831,6 +844,7 @@
         return
       }
       try await store.verifyExpenseTrialRecipient(member, in: family, allowPending: false)
+      _ = try await verifySession()
       _ = try await database.save(CKRecordZone(zoneID: zone))
       let share = CKShare(recordZoneID: zone)
       share.publicPermission = .none
@@ -839,6 +853,7 @@
       participant.role = .privateUser
       participant.permission = .readWrite
       share.addParticipant(participant)
+      _ = try await verifySession()
       guard let saved = try await save(share) as? CKShare else { throw Failure.invalidAccess }
       try await publishAccess(bankID: id, share: saved, recipients: [member])
     }
@@ -931,8 +946,10 @@
     }
 
     private func rejectMemberRequest(_ id: UUID, bankID: String) async throws {
+      let generation = try await verifiedSession().generation
       let record = try await database.record(for: bankRecordID(zoneID(bankID)))
       var bank = try decode(record)
+      guard bank.acceptsLedgerWrites(in: generation) else { throw Failure.invalidAccess }
       var rejected = bank.rejectedRequests ?? []
       guard rejected.insert(id).inserted else { return }
       bank.rejectedRequests = rejected
@@ -1059,17 +1076,108 @@
       try await deleteZone(zone)
     }
 
-    func removeAllBanks() async throws {
+    func resetBanks(
+      account: CKRecord.ID, generation: Int, checkReset: () async throws -> Void
+    ) async throws -> Snapshot {
       guard family.isOwner else { throw Failure.invalidAccess }
-      for zone in try await zones() { try await deleteZone(zone) }
-      for record in try await accessRecords(for: nil) {
-        _ = try await database.deleteRecord(withID: record.recordID)
+      async let confirmed = store.confirmedMembers(in: family)
+      async let zoneList = zones()
+      let (members, zones) = try await (confirmed, zoneList)
+      let ownerKey = Self.memberKey(account, familyID: family.familyID)
+      let recipients = Dictionary(uniqueKeysWithValues: members.map {
+        (Self.memberKey($0.id, familyID: family.familyID), $0.id)
+      })
+      let candidates = ([ownerKey] + Array(recipients.keys)).map(zoneID).filter { zones.contains($0) }
+      let records = try await fetchRecords(candidates.flatMap { [bankRecordID($0), shareID($0)] })
+
+      var kept: [String: FamilyBank] = [:]
+      var updates: [CKRecord] = []
+      for zone in candidates {
+        guard let record = try Self.resetRecord(records[bankRecordID(zone)]) else { continue }
+        let bank = try decodeBank(record, in: zone)
+        guard bank.personalOwner == bank.id else { continue }
+        let share = try Self.resetRecord(records[shareID(zone)]) as? CKShare
+        if bank.id == ownerKey {
+          guard share == nil else { continue }
+        } else {
+          guard let recipient = recipients[bank.id], let share,
+            share.publicPermission == .none, share.currentUserParticipant?.role == .owner
+          else { continue }
+          let guests = share.participants.filter {
+            $0.role != .owner && $0.acceptanceStatus != .removed
+          }
+          guard let guest = guests.first, guests.count == 1, guest.role == .privateUser,
+            guest.permission == .readOnly, guest.userIdentity.userRecordID == recipient
+          else { continue }
+        }
+
+        if let empty = bank.emptied(for: generation) {
+          record["payload"] = try JSONEncoder().encode(empty)
+          updates.append(record)
+          kept[bank.id] = empty
+        } else {
+          guard bank.resetGeneration == generation else { throw Failure.invalidAccess }
+          kept[bank.id] = bank
+        }
+      }
+
+      let personalZones = Set(kept.keys.map(zoneID))
+      let obsoleteZones = zones.filter { !personalZones.contains($0) }
+      // Los buzones se eliminan para que las solicitudes antiguas no regresen.
+      for offset in stride(from: 0, to: obsoleteZones.count, by: 100) {
+        let batch = Array(obsoleteZones.dropFirst(offset).prefix(100))
+        try await checkReset()
+        let result = try await database.modifyRecordZones(saving: [], deleting: batch)
+        for zone in batch {
+          guard let deletion = result.deleteResults[zone] else { throw Failure.invalidAccess }
+          do { try deletion.get() }
+          catch let error as CKError where error.code == .unknownItem || error.code == .zoneNotFound {}
+        }
+      }
+
+      let obsoleteLinks = try await accessRecords(for: nil).filter { record in
+        guard let id = record["bankID"] as? String, let key = record["memberKey"] as? String
+        else { return true }
+        return kept[id] == nil || recipients[id] == nil || id != key
+      }.map(\.recordID)
+      for offset in stride(from: 0, to: obsoleteLinks.count, by: 100) {
+        let batch = Array(obsoleteLinks.dropFirst(offset).prefix(100))
+        try await checkReset()
+        let result = try await database.modifyRecords(saving: [], deleting: batch, atomically: false)
+        for id in batch {
+          guard let deletion = result.deleteResults[id] else { throw Failure.invalidAccess }
+          do { try deletion.get() }
+          catch let error as CKError where error.code == .unknownItem {}
+        }
+      }
+
+      for offset in stride(from: 0, to: updates.count, by: 100) {
+        let batch = Array(updates.dropFirst(offset).prefix(100))
+        try await checkReset()
+        let result = try await database.modifyRecords(
+          saving: batch, deleting: [], savePolicy: .ifServerRecordUnchanged, atomically: false)
+        for record in batch {
+          guard let saved = result.saveResults[record.recordID] else { throw Failure.invalidAccess }
+          _ = try saved.get()
+        }
+      }
+      return .init(
+        banks: sorted(Array(kept.values)), members: members, ownerBankID: ownerKey,
+        ledgerGeneration: generation)
+    }
+
+    private static func resetRecord(_ result: Result<CKRecord, any Error>?) throws -> CKRecord? {
+      guard let result else { throw Failure.invalidAccess }
+      do { return try result.get() }
+      catch let error as CKError where error.code == .unknownItem || error.code == .zoneNotFound {
+        return nil
       }
     }
 
     private func prepareOwnerBank(key: String) async throws {
       let zone = zoneID(key)
       guard try await readBank(in: zone) == nil else { return }
+      _ = try await verifySession()
       _ = try await database.save(CKRecordZone(zoneID: zone))
       let bank = FamilyBank(
         id: key, name: family.ownerNickname ?? "Mi alcancía", currency: "DOP",

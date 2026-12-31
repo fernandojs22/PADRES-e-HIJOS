@@ -107,16 +107,17 @@ enum DreamArtwork {
   static func goalBackground(_ symbol: String) -> Color {
     switch symbol {
     case skates, "⭐️", "💰", "🏆": Palette.sun
-    case "🚲", "🧸", "🎁", "🎂": Color(hex: 0xFFD8E3)
-    case "🏖️", "✈️", "⚽️": Color(hex: 0xBFEFF3)
+    case "🚲", "🧸", "🎁", "🎂": Color(light: 0xFFD8E3, dark: 0x643A55)
+    case "🏖️", "✈️", "⚽️": Color(light: 0xBFEFF3, dark: 0x1F5560)
     case "🎨", "🔭": Palette.lilac
-    default: Color(hex: 0xD5F6E3)
+    default: Color(light: 0xD5F6E3, dark: 0x1D5540)
     }
   }
 }
 
 /// Dibujo de una meta o de un concepto, sin fondo.
 struct DreamPicture: View {
+  @Environment(\.colorScheme) private var colorScheme
   let symbol: String
   let size: CGFloat
 
@@ -130,6 +131,9 @@ struct DreamPicture: View {
       }
     }
     .frame(width: size, height: size)
+    // De noche, un borde claro separa del fondo los dibujos oscuros.
+    .shadow(color: .white.opacity(colorScheme == .dark ? 0.9 : 0), radius: 1)
+    .shadow(color: .white.opacity(colorScheme == .dark ? 0.35 : 0), radius: 2)
     .accessibilityHidden(true)
   }
 }

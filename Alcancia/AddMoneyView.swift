@@ -28,6 +28,7 @@ extension EnvironmentValues {
 }
 
 struct AddMoneyView: View {
+  @Environment(\.familyQuickAmounts) private var quickAmounts
   @Environment(\.dismiss) private var dismiss
   @Environment(\.movementWorkspace) private var workspace
   @Environment(\.movementReceiptHandler) private var showReceipt
@@ -96,7 +97,8 @@ struct AddMoneyView: View {
       VStack(alignment: .leading, spacing: 10) {
         DreamFieldLabel(title: "Importe")
         DreamAmountField(
-          digits: $amount, currency: selection.currency, quickAmounts: [50, 100, 150, 200]
+          digits: $amount, currency: selection.currency, quickAmounts: quickAmounts.deposits,
+          initialFocus: MovementDestinationSelection.isValid(selectedMember, ids: destinations.map(\.id))
         ) { amountWasEdited = true }
       }
       VStack(alignment: .leading, spacing: 10) {

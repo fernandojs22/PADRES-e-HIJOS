@@ -52,8 +52,8 @@ struct ClassicPersonalHistoryView: View {
       }
     }
     .scrollContentBackground(.hidden)
-    .background(Color(red: 0.99, green: 0.97, blue: 0.95))
-    .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
+    .background(ClassicPalette.background)
+    .classicTint()
     .navigationTitle("Mis movimientos")
     .navigationBarTitleDisplayMode(.inline)
   }

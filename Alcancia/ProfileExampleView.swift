@@ -15,7 +15,7 @@ struct ProfileExampleView: View {
   let familyManagement: (() -> AnyView)?
   let settingsLinks: (() -> AnyView)?
   let sessionActions: (() -> AnyView)?
-  let profileDetails: ((Gender) -> AnyView)?
+  let profileDetails: ((Gender?) -> AnyView)?
   let displayName: String?
   let familySummary: FamilySummary?
   @Environment(\.dreamLayout) private var layout
@@ -31,7 +31,7 @@ struct ProfileExampleView: View {
   init(
     role: AppRole, displayName: String? = nil, familySummary: FamilySummary? = nil,
     familyManagement: (() -> AnyView)? = nil, settingsLinks: (() -> AnyView)? = nil,
-    sessionActions: (() -> AnyView)? = nil, profileDetails: ((Gender) -> AnyView)? = nil,
+    sessionActions: (() -> AnyView)? = nil, profileDetails: ((Gender?) -> AnyView)? = nil,
     onExit: @escaping () -> Void
   ) {
     self.role = role
@@ -106,7 +106,7 @@ struct ProfileExampleView: View {
             storageKey: profilePhotoStorageKey, isOwner: role == .administrator,
             gender: Binding(get: { currentGender }, set: { gender = $0 }))
         }
-        if let profileDetails { profileDetails(currentGender) }
+        if let profileDetails { profileDetails(gender) }
         if familyManagement == nil { exampleFields }
       }
       .padding(.horizontal, tablet ? 20 : 14)
@@ -120,7 +120,7 @@ struct ProfileExampleView: View {
   private var options: some View {
     if let familySummary, layout.isTablet { familyCard(familySummary) }
     ProfileOptionGroup {
-      if let familyManagement {
+      if role == .administrator, let familyManagement {
         NavigationLink {
           familyManagement()
         } label: {
@@ -214,7 +214,7 @@ struct ProfileExampleView: View {
   @ViewBuilder
   private var exampleFields: some View {
     TextField("Nombre visible", text: $name)
-      .textInputAutocapitalization(.words)
+      .formKeyboard(capitalization: .words)
       .dreamField()
     Button { showingSaved = true } label: {
       DreamButtonLabel("Aplicar", systemImage: "checkmark.circle.fill")

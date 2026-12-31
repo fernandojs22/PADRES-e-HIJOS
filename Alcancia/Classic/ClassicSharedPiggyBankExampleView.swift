@@ -6,7 +6,7 @@ struct ClassicSharedPiggyBankBadge: View {
   var body: some View {
     Image(systemName: "person.2.fill")
       .font(.caption.weight(.semibold))
-      .foregroundStyle(Color(red: 0.13, green: 0.10, blue: 0.31))
+      .foregroundStyle(ClassicPalette.ink)
       .padding(7)
       .background(Color.blue.opacity(0.12), in: Circle())
       .accessibilityLabel("Alcancía compartida")
@@ -81,7 +81,7 @@ struct ClassicSharedPiggyBankCard: View {
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(18)
-    .background(.white, in: RoundedRectangle(cornerRadius: 22))
+    .background(ClassicPalette.surface, in: RoundedRectangle(cornerRadius: 22))
     .overlay(alignment: .topTrailing) {
       ClassicSharedPiggyBankBadge()
         .padding(8)
@@ -158,8 +158,8 @@ struct ClassicSharedPiggyBankExampleView: View {
       }
     }
     .scrollContentBackground(.hidden)
-    .background(Color(red: 0.99, green: 0.97, blue: 0.95))
-    .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
+    .background(ClassicPalette.background)
+    .classicTint()
     .navigationTitle("Detalle de alcancía")
     .navigationBarTitleDisplayMode(.inline)
   }

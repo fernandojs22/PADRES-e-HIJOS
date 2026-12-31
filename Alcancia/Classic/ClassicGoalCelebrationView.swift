@@ -13,7 +13,7 @@ struct ClassicGoalCelebrationView: View {
       let elapsed = max(0, timeline.date.timeIntervalSince(startedAt))
       GeometryReader { geometry in
         ZStack {
-          Color(red: 1, green: 0.97, blue: 0.89).ignoresSafeArea()
+          Color(light: 0xFFF7E3, dark: 0x1B1630).ignoresSafeArea()
           ClassicCelebrationConfetti(elapsed: elapsed)
             .ignoresSafeArea()
             .accessibilityHidden(true)
@@ -40,7 +40,7 @@ struct ClassicGoalCelebrationView: View {
 
             Text("¡Sigue ahorrando!")
               .font(.system(size: min(geometry.size.width * 0.06, 25), weight: .heavy, design: .rounded))
-              .foregroundStyle(Color(red: 0.48, green: 0.25, blue: 0.09))
+              .foregroundStyle(Color(light: 0x7A4017, dark: 0xFFD9A8))
 
             ZStack {
               Circle()

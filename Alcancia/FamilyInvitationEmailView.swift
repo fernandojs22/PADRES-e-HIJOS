@@ -70,8 +70,9 @@
             DreamFieldLabel(title: "Destinatario")
             TextField("Correo de iCloud", text: $email)
               .textContentType(.emailAddress)
-              .keyboardType(.emailAddress)
-              .textInputAutocapitalization(.never)
+              .formKeyboard(
+                .emailAddress, capitalization: .never,
+                initialFocus: !store.isBusy && invitationURL == nil)
               .autocorrectionDisabled()
               .disabled(store.isBusy || invitationURL != nil)
               .dreamField()

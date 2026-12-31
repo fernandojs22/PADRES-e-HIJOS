@@ -3,29 +3,13 @@ import SwiftUI
 
 struct ClassicDepositConceptPicker: View {
   @Environment(\.depositConceptsKey) private var storageKey
+  @Environment(\.profilePhotoStorageKey) private var profileKey
   @Binding var selection: String
 
   var body: some View {
-    if let storageKey {
-      ClassicStoredDepositConceptPicker(selection: $selection, storageKey: storageKey)
-    } else {
-      ClassicDepositConceptOptions(selection: $selection, options: DepositConcepts.defaults)
-    }
-  }
-
-}
-
-private struct ClassicStoredDepositConceptPicker: View {
-  @Binding var selection: String
-  @AppStorage private var saved: Data?
-
-  init(selection: Binding<String>, storageKey: String) {
-    _selection = selection
-    _saved = AppStorage(storageKey)
-  }
-
-  var body: some View {
-    ClassicDepositConceptOptions(selection: $selection, options: DepositConcepts.custom(from: saved))
+    ClassicDepositConceptOptions(
+      selection: $selection,
+      options: FamilyPreferenceSync.shared.concepts(profileKey: profileKey, storageKey: storageKey))
   }
 }
 
@@ -48,14 +32,14 @@ private struct ClassicDepositConceptOptions: View {
 
 struct ClassicDepositConceptsEditor: View {
   @Environment(\.dismiss) private var dismiss
-  @AppStorage private var saved: Data?
+  let storageKey: String
+  let profileKey: String
   @State private var draft = ""
+  @State private var saveFailed = false
 
-  init(storageKey: String) {
-    _saved = AppStorage(storageKey)
+  private var concepts: [String] {
+    FamilyPreferenceSync.shared.concepts(profileKey: profileKey, storageKey: storageKey)
   }
-
-  private var concepts: [String] { DepositConcepts.custom(from: saved) }
   private var name: String { draft.trimmingCharacters(in: .whitespacesAndNewlines) }
   private var canAdd: Bool {
     (1...120).contains(name.count) && name.rangeOfCharacter(from: .newlines) == nil
@@ -66,26 +50,11 @@ struct ClassicDepositConceptsEditor: View {
 
   var body: some View {
     Form {
-      Section {
-        Label(DepositConcepts.weekly, systemImage: "lock")
-        ForEach(concepts, id: \.self) { concept in
-          Text(concept)
-            .swipeActions {
-              Button("Eliminar", role: .destructive) {
-                save(concepts.filter { $0 != concept })
-              }
-            }
-        }
-      } header: {
-        Text("Conceptos disponibles")
-      } footer: {
-        Text("Desliza un concepto hacia la izquierda para quitarlo. Los depósitos anteriores conservan su descripción.")
-      }
       Section("Nuevo concepto") {
         TextField("Nombre del concepto", text: $draft)
+          .formKeyboard(initialFocus: true)
         Button {
-          guard canAdd else { return }
-          save(concepts + [name])
+          guard canAdd, save(concepts + [name]) else { return }
           dismiss()
         } label: {
           Label("Agregar concepto", systemImage: "plus")
@@ -94,15 +63,39 @@ struct ClassicDepositConceptsEditor: View {
         .listRowBackground(Color.clear)
         .disabled(!canAdd)
       }
+      Section {
+        Label(DepositConcepts.weekly, systemImage: "lock")
+        ForEach(concepts, id: \.self) { concept in
+          Text(concept)
+            .swipeActions {
+              Button("Eliminar", role: .destructive) {
+                _ = save(concepts.filter { $0 != concept })
+              }
+            }
+        }
+      } header: {
+        Text("Conceptos disponibles")
+      } footer: {
+        Text("Desliza un concepto hacia la izquierda para quitarlo. Los depósitos anteriores conservan su descripción.")
+      }
     }
     .scrollContentBackground(.hidden)
     .background(ClassicPalette.background.ignoresSafeArea())
-    .tint(ClassicPalette.ink)
+    .classicTint()
     .navigationTitle("Conceptos de depósito")
     .navigationBarTitleDisplayMode(.inline)
+    .alert("No se pudieron guardar los cambios.", isPresented: $saveFailed) {
+      Button("Entendido", role: .cancel) {}
+    }
   }
 
-  private func save(_ concepts: [String]) {
-    saved = try? JSONEncoder().encode(concepts)
+  private func save(_ concepts: [String]) -> Bool {
+    do {
+      try FamilyPreferenceSync.shared.saveConcepts(concepts, profileKey: profileKey)
+      return true
+    } catch {
+      saveFailed = true
+      return false
+    }
   }
 }

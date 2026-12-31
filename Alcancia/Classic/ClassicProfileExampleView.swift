@@ -90,8 +90,8 @@ struct ClassicProfileExampleView: View {
       }
     }
     .scrollContentBackground(.hidden)
-    .background(Color(red: 0.99, green: 0.97, blue: 0.95))
-    .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
+    .background(ClassicPalette.background)
+    .classicTint()
     .navigationTitle("Mi perfil")
     .navigationBarTitleDisplayMode(.inline)
     .alert("Cambios de ejemplo", isPresented: $showingSaved) {
@@ -115,7 +115,7 @@ struct ClassicProfileExampleView: View {
   private var exampleProfile: some View {
     Section {
       TextField("Nombre visible", text: $name)
-        .textInputAutocapitalization(.words)
+        .formKeyboard(capitalization: .words)
       Button {
         showingPhotoOptions = true
       } label: {

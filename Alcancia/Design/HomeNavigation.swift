@@ -74,7 +74,8 @@ struct HomeTabBar: View {
     }
     .padding(tablet ? 8 : 5)
     .background {
-      Capsule().fill(.white).shadow(color: Palette.ink.opacity(0.16), radius: 14, y: 7)
+      Capsule().fill(Palette.surface).shadow(color: Palette.shadow.opacity(0.16), radius: 14, y: 7)
+        .overlay { Capsule().strokeBorder(Palette.raisedEdge, lineWidth: 2) }
     }
     .accessibilityElement(children: .contain)
     // La barra conserva su tamaño; VoiceOver y el visor de iOS leen cada opción.
@@ -132,7 +133,13 @@ struct HomeSidebar: View {
           .padding(.horizontal, 12)
           .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
           .background {
-            if selection == destination { panel(radius: 22) }
+            if selection == destination {
+              panel(radius: 22, color: Color(light: 0xFFFFFF, dark: 0x2B4C7E))
+                .overlay {
+                  RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .strokeBorder(Color(light: 0xFFFFFF, dark: 0x8FC1FF), lineWidth: 2)
+                }
+            }
           }
           .contentShape(Rectangle())
         }
@@ -169,16 +176,16 @@ struct HomeSidebar: View {
     .frame(maxHeight: .infinity, alignment: .topLeading)
     .background {
       DreamLandscape(
-        horizon: 0.8, top: role == .administrator ? Color(hex: 0xE6E9FF) : Color(hex: 0xA9D8FF),
-        low: role == .administrator ? Color(hex: 0xD3E6FF) : Color(hex: 0xE3F5FF),
+        horizon: 0.8, top: role == .administrator ? Color(light: 0xE6E9FF, dark: 0x221C47) : Color(light: 0xA9D8FF, dark: 0x1C2A63),
+        low: role == .administrator ? Color(light: 0xD3E6FF, dark: 0x2A2A5C) : Color(light: 0xE3F5FF, dark: 0x46589C),
         showsSun: false, showsTrees: false, showsClouds: false)
         .ignoresSafeArea()
     }
   }
 
-  private func panel(radius: CGFloat) -> some View {
-    RoundedRectangle(cornerRadius: radius, style: .continuous).fill(.white)
-      .shadow(color: Palette.ink.opacity(0.11), radius: 8, y: 5)
+  private func panel(radius: CGFloat, color: Color = Palette.surface) -> some View {
+    RoundedRectangle(cornerRadius: radius, style: .continuous).fill(color)
+      .shadow(color: Palette.shadow.opacity(0.11), radius: 8, y: 5)
   }
 }
 

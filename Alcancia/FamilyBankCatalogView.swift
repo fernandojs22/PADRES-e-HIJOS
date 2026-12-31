@@ -87,9 +87,15 @@
 
     func clearCache() {
       generation += 1
+      refreshTask?.cancel()
       cache?.clear()
       confirmedSnapshot = .init()
       showingCachedBanks = false
+    }
+
+    func showResetBanks(_ snapshot: FamilyBankCatalog.Snapshot) {
+      showConfirmed(snapshot)
+      issue = nil
     }
 
     func createShared(
@@ -338,10 +344,13 @@
       }
     }
 
-    func refresh(_ catalog: FamilyBankCatalog, isActive: @escaping () -> Bool) async {
+    func refresh(
+      _ catalog: FamilyBankCatalog, restartAfterCurrent: Bool = false,
+      isActive: @escaping () -> Bool
+    ) async {
       if let refreshTask {
         await refreshTask.value
-        guard pending.contains(where: {
+        guard restartAfterCurrent || pending.contains(where: {
           if case .create = $0.action { return true }
           return false
         }) else { return }
@@ -409,9 +418,12 @@
             early.contributionGrant = confirmedSnapshot.contributionGrant
           }
           showConfirmed(early)
-        } showPersonal: { bank in
-          guard isActive(), generation == startedGeneration, !Task.isCancelled else { return }
-          var early = confirmedSnapshot
+        } showPersonal: { bank, ledgerGeneration in
+          guard isActive(), generation == startedGeneration, !Task.isCancelled,
+            bank.acceptsLedgerWrites(in: ledgerGeneration)
+          else { return }
+          var early = ledgerGeneration == confirmedSnapshot.ledgerGeneration
+            ? confirmedSnapshot : .init(ledgerGeneration: ledgerGeneration)
           early.banks = [bank] + early.banks.filter { $0.personalOwner == nil }
           showConfirmed(early)
         }
@@ -420,7 +432,7 @@
         try removeConfirmedChanges()
         issue = nil
         if try await sendPending(catalog, generation: startedGeneration, isActive: isActive) {
-          let latest = try await catalog.load(showReadable: { _ in }, showPersonal: { _ in })
+          let latest = try await catalog.load(showReadable: { _ in }, showPersonal: { _, _ in })
           guard isActive(), generation == startedGeneration, !Task.isCancelled else { return }
           showConfirmed(latest)
           try removeConfirmedChanges()
@@ -467,6 +479,9 @@
     }
 
     private func showConfirmed(_ value: FamilyBankCatalog.Snapshot) {
+      if let revision = value.ledgerGeneration, let current = confirmedSnapshot.ledgerGeneration,
+        revision < current
+      { return }
       var updated = value
       let personalIDs = Set(value.banks.filter { $0.personalOwner != nil }.map(\.id))
       updated.memberPhotos = (value.memberPhotos ?? confirmedSnapshot.memberPhotos ?? [:])
@@ -846,6 +861,8 @@
       }
     }
 
+    private static let pageSize = 4
+    private static let peek: CGFloat = 30
     let catalog: FamilyBankCatalog
     let state: FamilyBankCatalogState
     let isActive: () -> Bool
@@ -864,17 +881,10 @@
           }
           if catalog.family.isOwner {
             let cells = ownerCells
-            DreamGrid(
-              items: cells, columns: columns(for: cells.count), spacing: layout.isTablet ? 16 : 12
-            ) { cell in
-              switch cell {
-              case .invitation:
-                Button { inviting = true } label: {
-                  DreamAddCard(title: "Invitar", detail: "Invitar a otra persona")
-                }
-                .buttonStyle(DreamPressStyle())
-              case .bank(let bank): bankLink(bank)
-              }
+            if cells.count > Self.pageSize {
+              pages(of: cells)
+            } else {
+              grid(cells, columns: columns(for: cells.count))
             }
           } else {
             ForEach(state.snapshot.banks.filter { $0.personalOwner == nil }) { bankLink($0) }
@@ -900,9 +910,46 @@
     }
 
     private func columns(for count: Int) -> Int {
-      guard layout == .tabletLandscape else { return 2 }
-      if count <= 4 { return max(count, 1) }
-      return count % 4 == 1 || count % 4 == 2 ? 3 : 4
+      layout == .tabletLandscape ? max(min(count, Self.pageSize), 1) : 2
+    }
+
+    private func grid(_ cells: [Cell], columns: Int, stretches: Bool = true) -> some View {
+      DreamGrid(
+        items: cells, columns: columns, spacing: layout.isTablet ? 16 : 12,
+        stretchesLastRow: stretches
+      ) { cell in
+        switch cell {
+        case .invitation:
+          Button { inviting = true } label: {
+            DreamAddCard(title: "Invitar", detail: "Invitar a otra persona")
+          }
+          .buttonStyle(DreamPressStyle())
+        case .bank(let bank): bankLink(bank)
+        }
+      }
+    }
+
+    /// Con más de cuatro, se pasa de página y asoma el borde de la siguiente.
+    private func pages(of cells: [Cell]) -> some View {
+      let spacing: CGFloat = layout.isTablet ? 16 : 12
+      return ScrollView(.horizontal) {
+        HStack(alignment: .top, spacing: spacing) {
+          ForEach(Array(stride(from: 0, to: cells.count, by: Self.pageSize)), id: \.self) { start in
+            grid(
+              Array(cells[start..<min(start + Self.pageSize, cells.count)]),
+              columns: columns(for: cells.count), stretches: false
+            )
+            .containerRelativeFrame(.horizontal) { width, _ in width - spacing - Self.peek }
+          }
+        }
+        .scrollTargetLayout()
+        // Deja sitio a las sombras de las tarjetas.
+        .padding(.vertical, 8)
+      }
+      .scrollTargetBehavior(.viewAligned)
+      .scrollIndicators(.hidden)
+      .padding(.vertical, -8)
+      .accessibilityLabel("Alcancías de la familia")
     }
 
     private func bankLink(_ bank: FamilyBank) -> some View {
@@ -1221,7 +1268,7 @@
               set: { enabled in
                 if enabled { selected.insert(member.id) } else { selected.remove(member.id) }
               }))
-              .tint(Palette.blue)
+              .tint(Palette.blueFill)
               .dreamField()
               .disabled(busy || !canEdit())
           }
@@ -1328,7 +1375,8 @@
         if enabled {
           DreamAmountField(
             digits: $amount, currency: currency,
-            quickAmounts: currency == "USD" ? [5, 10, 20] : [50, 100, 200])
+            quickAmounts: currency == "USD" ? [5, 10, 20] : [50, 100, 200],
+            initialFocus: true)
         }
       } secondary: {
         if enabled {

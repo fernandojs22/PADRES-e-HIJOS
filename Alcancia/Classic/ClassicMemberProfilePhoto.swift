@@ -208,7 +208,7 @@ struct ClassicAvatarCameraBadge: View {
       .font(.footnote)
       .padding(7)
       .foregroundStyle(.white)
-      .background(ClassicPalette.ink, in: Circle())
+      .background(ClassicPalette.inkFill, in: Circle())
       .accessibilityHidden(true)
   }
 }

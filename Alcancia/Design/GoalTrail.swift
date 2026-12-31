@@ -70,7 +70,7 @@ struct GoalTrail<Overlay: View>: View {
       .foregroundStyle(color)
       .padding(.horizontal, size * 0.7)
       .padding(.vertical, size * 0.4)
-      .background(.white, in: Capsule())
+      .background(Palette.surface, in: Capsule())
       .fixedSize()
   }
 

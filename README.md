@@ -1239,7 +1239,10 @@ de la familia**. La confirmación **Borrar datos** es permanente. Restablece
 a cero los saldos de esa familia y elimina sus movimientos, solicitudes
 pendientes, metas y alcancías compartidas. Conserva las membresías,
 invitaciones y PIN, además de los datos de cualquier otra familia.
-Las alcancías personales vuelven a crearse con saldo cero.
+Las alcancías personales válidas conservan su nombre, mesada y acceso
+privado. En el iPhone del administrador aparecen con saldo cero al
+confirmar el borrado. Solo se aprovisionan de nuevo si faltaban o si
+su acceso anterior no era válido.
 
 Los iPhone que estén desconectados aplican el borrado cuando vuelven a
 sincronizar con esa familia. Si corresponde, abre Cofre de Sueños en el
@@ -1252,13 +1255,25 @@ En CloudKit, el registro de familia tiene `ledgerGeneration` y
 `ledgerResetPending`. La generación cero mantiene la compatibilidad con
 el historial anterior. El administrador guarda la nueva generación con
 la política de comparar la versión del registro, elimina los datos del
-historial y del buzón de esa familia, elimina sus alcancías del catálogo y
-confirma la operación. La réplica usa nombres
+historial y del buzón de esa familia, elimina las zonas y los enlaces
+obsoletos en lotes, vacía las alcancías personales válidas y confirma la
+operación. Su registro conserva la generación del borrado en el campo
+`payload` que ya usa CloudKit. La app inicia la comprobación del catálogo
+al terminar para recuperar los accesos que falten. La réplica usa nombres
 de registro específicos de la generación y desestima los envíos antiguos.
 Cada almacén SwiftData aplica la generación de forma transaccional al
 vaciar las dos tablas de datos. Si se interrumpe, volver a tocar
 **Borrar datos de la familia** reanuda la generación pendiente.
 Consultar [la política de guardado en CloudKit][cloudkit-save-policy].
+
+Para comprobarlo en una familia descartable, registra un depósito, crea
+una meta y una alcancía compartida. Ejecuta el borrado y vuelve a Inicio.
+La alcancía personal del administrador debe estar disponible con saldo
+cero sin esperar otra sincronización. En el iPhone del miembro, desliza
+Inicio hacia abajo y comprueba el mismo saldo inicial, la desaparición de
+la compartida y que la alcancía personal se sigue abriendo con la misma
+membresía. Envía un movimiento nuevo para verificar que el buzón recupera
+su funcionamiento.
 
 [cloudkit-save-policy]: https://developer.apple.com/documentation/cloudkit/ckmodifyrecordsoperation/recordsavepolicy/ifserverrecordunchanged
 
@@ -1362,11 +1377,11 @@ que el gasto siga apareciendo en el historial.
 
 En Debug, una familia nueva pide su nombre al administrador antes de
 crearla. El miembro completa su perfil al aceptar un enlace privado.
-Cada rol introduce un apodo, puede indicar género y fecha de nacimiento,
+Cada rol introduce un apodo, indica género y año de nacimiento,
 y elige un avatar. El apodo del miembro se envía por el buzón cuando
 esté lista su alcancía. Si el nombre anterior sigue visible, comprueba
 la sincronización en el miembro y después en el administrador.
-El género y la fecha se guardan en un archivo protegido del iPhone.
+El género y el año se respaldan en la base privada de iCloud.
 La recuperación de una familia ya usada conserva el recorrido normal.
 
 
@@ -1623,3 +1638,70 @@ recorridos y las notificaciones en iPhone antes de distribuir la función. Los
 errores devueltos por iOS o iCloud pueden usar el idioma del sistema, y los
 recordatorios ya programados pueden conservar su idioma hasta que se
 reprogramen. Nombres y conceptos introducidos por la familia no se traducen.
+
+## Recuperación de preferencias del perfil
+
+El género y el año de nacimiento de cada rol y la lista de conceptos del
+administrador se respaldan por cuenta, familia y rol en la base privada de
+CloudKit. La app toma los valores locales de versiones anteriores cuando falta
+el dato correspondiente en iCloud. Si cambias una preferencia sin internet,
+la guarda en un archivo protegido y reintenta mientras la sesión familiar
+confirmada permanece activa. Cada campo se concilia por fecha de edición y
+desempate estable. La lista de conceptos se trata como un solo campo.
+
+En CloudKit **Development**, abre una familia con esta compilación y guarda
+una preferencia para crear el tipo `FamilyPrivatePreferences` con el campo
+`preferences` de tipo Bytes. Comprueba que el esquema esté disponible y
+despliégalo a **Production** antes de distribuir la compilación en TestFlight.
+
+1. Guarda un género, un año y un concepto de prueba con internet. En el rol
+   miembro, guarda sus propios datos con su cuenta.
+2. Desconecta internet, cambia un dato, cierra y reabre la app. Comprueba que
+   sigue visible sin internet. Reconecta y mantén la sesión activa para que
+   se envíen los cambios. Confírmalo en otro dispositivo con la misma cuenta
+   y familia antes de desinstalar.
+3. Reinstala en el mismo entorno de CloudKit. Elige **Recuperar acceso** con
+   la misma cuenta y familia, espera el primer intento de sincronización y
+   comprueba **Mi perfil**. Repite con el otro rol y verifica que no recibe
+   las preferencias de la otra cuenta. Comprueba los conceptos en ambos
+   diseños del administrador.
+
+Si desinstalas antes de que iCloud reciba un cambio hecho sin conexión,
+la copia pendiente se pierde con el almacenamiento de la app.
+
+## Configurar y recuperar los montos rápidos
+
+En **Mi perfil > Montos rápidos**, el administrador elige hasta cuatro
+montos enteros por lista de depósitos, retiros y gastos o creación de metas.
+Un campo vacío se omite. Las sugerencias se aplican en la moneda de la
+alcancía y aparecen también en los formularios a los que el miembro tiene
+acceso. Guardar la configuración requiere internet. Los formularios
+pueden consultar sin conexión la última lista que recibieron.
+
+Los valores se guardan en el campo Bytes `quickAmounts` del registro
+`FamilySharingTrial`. Guarda una lista en CloudKit Development y comprueba
+que se haya agregado el campo al esquema. Despliega el esquema a Production
+antes de distribuir por TestFlight.
+
+1. Guarda valores distintos para las tres listas como administrador. En
+   el miembro, comprueba las sugerencias en gastos y metas. Comprueba también
+   depósitos con un miembro que ya tenga permiso de cotitular.
+2. Reinstala el mismo entorno y usa **Recuperar acceso** con la misma cuenta
+   y familia. Espera la comprobación de iCloud y vuelve a abrir los formularios.
+3. Comprueba que una cuenta de otra familia conserva su propio catálogo
+   y que la cuenta miembro no tiene acceso al editor de montos.
+
+## Comprobar el teclado de los formularios
+
+En el diseño infantil y en el modo sencillo, abre el registro, las
+invitaciones, los movimientos, las metas, la mesada y los editores del
+perfil. El primer campo editable recibe foco. Al abrir **Mi perfil** en
+cualquier rol, el teclado aparece al tocar un campo de texto. En movimientos con varias
+alcancías, el importe recibe foco después de seleccionar una. Si la mesada
+está apagada, el importe se enfoca al activarla.
+
+Comprueba que los montos enteros y los PIN usan teclado numérico, que editar
+un movimiento admite el separador decimal, y que los formularios de
+correo y enlace muestran sus teclados respectivos. **Listo** oculta
+el teclado numérico. En el registro, **Siguiente** pasa del nombre de la
+familia al apodo. Con VoiceOver activo, el usuario elige el foco inicial.

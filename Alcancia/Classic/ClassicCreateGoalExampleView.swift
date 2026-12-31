@@ -2,6 +2,7 @@
 import SwiftUI
 
 struct ClassicCreateGoalExampleView: View {
+  @Environment(\.familyQuickAmounts) private var quickAmounts
   @Environment(\.dismiss) private var dismiss
   @Environment(\.savingsGoalWorkspace) private var workspace
   @State private var draftID = UUID()
@@ -115,14 +116,18 @@ struct ClassicCreateGoalExampleView: View {
       }
       Section {
         TextField("¿Qué quieres lograr?", text: $goalName)
-          .textInputAutocapitalization(.sentences)
+          .formKeyboard(initialFocus: true)
         LabeledContent("¿Cuánto cuesta?") {
           TextField("Monto", text: $targetAmount)
-            .keyboardType(.numberPad)
+            .formKeyboard(.numberPad)
             .multilineTextAlignment(.trailing)
             .onChange(of: targetAmount) { _, value in
               targetAmount = String(value.filter { ("0"..."9").contains($0) }.prefix(9))
             }
+        }
+        ClassicQuickAmountButtons(amounts: quickAmounts.goals) {
+          targetAmount = String($0)
+          FormKeyboard.dismiss()
         }
         Toggle("Elegir fecha deseada", isOn: $hasTargetDate)
         if hasTargetDate {
@@ -182,8 +187,8 @@ struct ClassicCreateGoalExampleView: View {
       if editing != nil, let suggestedDate, !dateWasEdited { targetDate = suggestedDate }
     }
     .scrollContentBackground(.hidden)
-    .background(Color(red: 0.99, green: 0.97, blue: 0.95))
-    .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
+    .background(ClassicPalette.background)
+    .classicTint()
     .navigationTitle(editing == nil ? "Crear meta" : "Editar meta")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {

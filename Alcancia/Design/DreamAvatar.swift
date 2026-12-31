@@ -21,20 +21,20 @@ enum BankTint: CaseIterable, Equatable {
   var card: Color {
     switch self {
     case .sky: Palette.sky
-    case .mint: Color(hex: 0xCFF6E1)
-    case .pink: Color(hex: 0xFFE2EA)
+    case .mint: Color(light: 0xCFF6E1, dark: 0x1B4A3A)
+    case .pink: Color(light: 0xFFE2EA, dark: 0x50304A)
     case .lilac: Palette.lilac
-    case .sun: Color(hex: 0xFFEDB8)
+    case .sun: Color(light: 0xFFEDB8, dark: 0x4D3E1B)
     }
   }
 
   var circle: Color {
     switch self {
-    case .sky: Color(hex: 0xCFE6FF)
+    case .sky: Color(light: 0xCFE6FF, dark: 0x2B4C7E)
     case .mint: Palette.mint
-    case .pink: Color(hex: 0xFFD8E3)
-    case .lilac: Color(hex: 0xDDD2FF)
-    case .sun: Color(hex: 0xBFEFF3)
+    case .pink: Color(light: 0xFFD8E3, dark: 0x643A55)
+    case .lilac: Color(light: 0xDDD2FF, dark: 0x51448A)
+    case .sun: Color(light: 0xBFEFF3, dark: 0x1F5560)
     }
   }
 
@@ -222,7 +222,7 @@ private struct AvatarSource<Content: View>: View {
 struct DreamAvatar: View {
   let avatar: BankAvatar
   var size: CGFloat = 58
-  var background = Color.white
+  var background = Palette.surface
   var border: CGFloat = 4
 
   var body: some View {
@@ -243,8 +243,8 @@ struct DreamAvatar: View {
       }
       .frame(width: size, height: size)
       .clipShape(Circle())
-      .overlay { Circle().strokeBorder(.white, lineWidth: border) }
-      .background { Circle().fill(.white).shadow(color: Palette.ink.opacity(0.14), radius: 5, y: 4) }
+      .overlay { Circle().strokeBorder(Palette.surface, lineWidth: border) }
+      .background { Circle().fill(Palette.surface).shadow(color: Palette.shadow.opacity(0.14), radius: 5, y: 4) }
     }
     .accessibilityHidden(true)
   }
@@ -303,8 +303,8 @@ struct DreamBubble<Content: View>: View {
       .padding(.horizontal, padding + 3)
       .padding(.vertical, padding)
       .background {
-        RoundedRectangle(cornerRadius: radius, style: .continuous).fill(.white)
-          .shadow(color: Palette.ink.opacity(0.13), radius: 10, y: 7)
+        RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Palette.surface)
+          .shadow(color: Palette.shadow.opacity(0.13), radius: 10, y: 7)
       }
   }
 }

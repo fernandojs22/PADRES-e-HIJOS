@@ -68,8 +68,8 @@ struct DreamScreen<Trailing: View, Content: View>: View {
               .font(.system(size: 17, weight: .heavy))
               .frame(width: 44, height: 44)
               .background {
-                Circle().fill(.white)
-                  .shadow(color: Palette.ink.opacity(0.1), radius: 6, y: 4)
+                Circle().fill(Palette.surface)
+                  .shadow(color: Palette.shadow.opacity(0.1), radius: 6, y: 4)
               }
           }
           .buttonStyle(DreamPressStyle())

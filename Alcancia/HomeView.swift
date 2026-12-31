@@ -197,10 +197,10 @@ struct DreamAddCard: View {
     .foregroundStyle(Palette.ink)
     .padding(20)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .background(Color(hex: 0xF4F9FF), in: shape)
+    .background(Color(light: 0xF4F9FF, dark: 0x1D2347), in: shape)
     .overlay {
       shape.strokeBorder(
-        Color(hex: 0xA9C9F5), style: StrokeStyle(lineWidth: 4, dash: [9, 7]))
+        Color(light: 0xA9C9F5, dark: 0x5C7FB8), style: StrokeStyle(lineWidth: 4, dash: [9, 7]))
     }
     .contentShape(shape)
   }

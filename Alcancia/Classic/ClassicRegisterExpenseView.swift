@@ -3,6 +3,7 @@ import Foundation
 import SwiftUI
 
 struct ClassicRegisterExpenseView: View {
+  @Environment(\.familyQuickAmounts) private var quickAmounts
   @Environment(\.dismiss) private var dismiss
   @Environment(\.movementWorkspace) private var workspace
   @Environment(\.movementReceiptHandler) private var showReceipt
@@ -91,12 +92,18 @@ struct ClassicRegisterExpenseView: View {
         TextField("Monto", text: $amount)
           .font(.title2.weight(.semibold))
           .padding(.vertical, 6)
-          .keyboardType(.numberPad)
+          .formKeyboard(
+            .numberPad, initialFocus: MovementDestinationSelection.isValid(selectedMember, ids: destinations.map(\.id)))
           .accessibilityHint("Escribe el importe en unidades enteras.")
           .onChange(of: amount) { _, newValue in
             amount = String(newValue.filter { ("0"..."9").contains($0) })
           }
+        ClassicQuickAmountButtons(amounts: quickAmounts.expenses) {
+          amount = String($0)
+          FormKeyboard.dismiss()
+        }
         TextField("Concepto", text: $expenseDescription)
+          .formKeyboard()
           .font(.title2.weight(.semibold))
           .padding(.vertical, 6)
         DatePicker("Fecha", selection: $date, displayedComponents: .date)
@@ -109,7 +116,7 @@ struct ClassicRegisterExpenseView: View {
           Label(saving ? "Guardando…" : "Completar gasto", systemImage: "checkmark.circle.fill")
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(ClassicPrimaryActionButtonStyle(color: ClassicPalette.coral))
+        .buttonStyle(ClassicPrimaryActionButtonStyle(color: ClassicPalette.coralFill))
         .listRowBackground(Color.clear)
         .disabled(
           saving || showingDetails
@@ -127,8 +134,8 @@ struct ClassicRegisterExpenseView: View {
       }
     }
     .scrollContentBackground(.hidden)
-    .background(Color(red: 0.99, green: 0.97, blue: 0.95))
-    .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
+    .background(ClassicPalette.background)
+    .classicTint()
     .navigationTitle("Anotar un gasto")
     .navigationBarTitleDisplayMode(.inline)
     .alert(awaitsConfirmation ? "Gasto enviado" : (isDemo ? "Detalle del gasto" : "Gasto guardado"),

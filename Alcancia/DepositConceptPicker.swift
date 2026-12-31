@@ -33,29 +33,13 @@ extension EnvironmentValues {
 
 struct DepositConceptPicker: View {
   @Environment(\.depositConceptsKey) private var storageKey
+  @Environment(\.profilePhotoStorageKey) private var profileKey
   @Binding var selection: String
 
   var body: some View {
-    if let storageKey {
-      StoredDepositConceptPicker(selection: $selection, storageKey: storageKey)
-    } else {
-      DepositConceptOptions(selection: $selection, options: DepositConcepts.defaults)
-    }
-  }
-
-}
-
-private struct StoredDepositConceptPicker: View {
-  @Binding var selection: String
-  @AppStorage private var saved: Data?
-
-  init(selection: Binding<String>, storageKey: String) {
-    _selection = selection
-    _saved = AppStorage(storageKey)
-  }
-
-  var body: some View {
-    DepositConceptOptions(selection: $selection, options: DepositConcepts.custom(from: saved))
+    DepositConceptOptions(
+      selection: $selection,
+      options: FamilyPreferenceSync.shared.concepts(profileKey: profileKey, storageKey: storageKey))
   }
 }
 
@@ -89,7 +73,7 @@ private struct DepositConceptOptions: View {
       if custom {
         HStack {
           TextField("Escribe el concepto", text: $selection)
-            .submitLabel(.done)
+            .formKeyboard(initialFocus: writing)
             .accessibilityLabel("Concepto")
           Image(systemName: "pencil").foregroundStyle(Palette.muted).accessibilityHidden(true)
         }
@@ -101,14 +85,15 @@ private struct DepositConceptOptions: View {
 
 struct DepositConceptsEditor: View {
   @Environment(\.dismiss) private var dismiss
-  @AppStorage private var saved: Data?
+  let storageKey: String
+  let profileKey: String
   @State private var draft = ""
+  @State private var saveFailed = false
+  @State private var removing: String?
 
-  init(storageKey: String) {
-    _saved = AppStorage(storageKey)
+  private var concepts: [String] {
+    FamilyPreferenceSync.shared.concepts(profileKey: profileKey, storageKey: storageKey)
   }
-
-  private var concepts: [String] { DepositConcepts.custom(from: saved) }
   private var name: String { draft.trimmingCharacters(in: .whitespacesAndNewlines) }
   private var canAdd: Bool {
     (1...120).contains(name.count) && name.rangeOfCharacter(from: .newlines) == nil
@@ -118,44 +103,80 @@ struct DepositConceptsEditor: View {
   }
 
   var body: some View {
-    Form {
-      Section {
-        Label(DepositConcepts.weekly, systemImage: "lock")
-        ForEach(concepts, id: \.self) { concept in
-          Text(concept)
-            .swipeActions {
-              Button("Eliminar", role: .destructive) {
-                save(concepts.filter { $0 != concept })
-              }
-            }
-        }
-      } header: {
-        Text("Conceptos disponibles")
-      } footer: {
-        Text("Desliza un concepto hacia la izquierda para quitarlo. Los depósitos anteriores conservan su descripción.")
-      }
-      Section("Nuevo concepto") {
+    DreamPage(
+      title: Text("Conceptos de depósito"),
+      banner: DreamBanner(
+        title: Text("¿De dónde viene?"), detail: Text("Mesada, regalo y otros"), art: .pig)
+    ) {
+      VStack(alignment: .leading, spacing: 10) {
+        Text("Nuevo concepto").dreamFont(17.5, .bold, relativeTo: .headline)
+          .accessibilityAddTraits(.isHeader)
         TextField("Nombre del concepto", text: $draft)
+          .formKeyboard(initialFocus: true)
+          .dreamField()
         Button {
-          guard canAdd else { return }
-          save(concepts + [name])
+          guard canAdd, save(concepts + [name]) else { return }
           dismiss()
         } label: {
-          Label("Agregar concepto", systemImage: "plus")
+          DreamButtonLabel("Agregar concepto", systemImage: "plus")
         }
-        .buttonStyle(PrimaryActionButtonStyle())
-        .listRowBackground(Color.clear)
+        .buttonStyle(DreamPressStyle())
         .disabled(!canAdd)
       }
+      .dreamCard(padding: 14)
+    } secondary: {
+      VStack(alignment: .leading, spacing: 4) {
+        Text("Conceptos disponibles").dreamFont(17.5, .bold, relativeTo: .headline)
+          .accessibilityAddTraits(.isHeader)
+        row(DepositConcepts.weekly) {
+          Image(systemName: "lock.fill").foregroundStyle(Palette.muted)
+            .frame(width: 44, height: 44).accessibilityHidden(true)
+        }
+        ForEach(concepts, id: \.self) { concept in
+          row(concept) {
+            Button { removing = concept } label: {
+              Image(systemName: "trash.fill").foregroundStyle(Palette.red)
+                .frame(width: 44, height: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(DreamPressStyle())
+            .accessibilityLabel(Text("Eliminar \(AppLanguage.text(concept))"))
+          }
+        }
+      }
+      .dreamCard(padding: 14)
+      DreamCaption("Toca la papelera para quitar un concepto. Los depósitos anteriores conservan su descripción.")
     }
-    .scrollContentBackground(.hidden)
-    .background(Palette.background.ignoresSafeArea())
-    .tint(Palette.ink)
-    .navigationTitle("Conceptos de depósito")
-    .navigationBarTitleDisplayMode(.inline)
+    .confirmationDialog(
+      "¿Quitar este concepto?",
+      isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+      titleVisibility: .visible, presenting: removing
+    ) { concept in
+      Button("Eliminar", role: .destructive) {
+        _ = save(concepts.filter { $0 != concept })
+      }
+    }
+    .alert("No se pudieron guardar los cambios.", isPresented: $saveFailed) {
+      Button("Entendido", role: .cancel) {}
+    }
   }
 
-  private func save(_ concepts: [String]) {
-    saved = try? JSONEncoder().encode(concepts)
+  private func row(_ concept: String, @ViewBuilder trailing: () -> some View) -> some View {
+    HStack(spacing: 12) {
+      DreamPicture(symbol: DreamArtwork.movementSymbol(concept: concept, credit: true), size: 34)
+        .accessibilityHidden(true)
+      Text(verbatim: AppLanguage.text(concept)).dreamFont(16.5, .semibold)
+        .frame(maxWidth: .infinity, alignment: .leading)
+      trailing()
+    }
+  }
+
+  private func save(_ concepts: [String]) -> Bool {
+    do {
+      try FamilyPreferenceSync.shared.saveConcepts(concepts, profileKey: profileKey)
+      return true
+    } catch {
+      saveFailed = true
+      return false
+    }
   }
 }

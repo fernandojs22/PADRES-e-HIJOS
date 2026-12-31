@@ -2,18 +2,19 @@ import SwiftUI
 
 /// Paisaje dibujado con código. No añade imágenes al paquete de la app.
 struct DreamLandscape: View {
+  @Environment(\.colorScheme) private var colorScheme
   var horizon = 0.62
-  var top = Color(hex: 0x8CCBFF)
-  var low = Color(hex: 0xE3F5FF)
+  var top = Color(light: 0x8CCBFF, dark: 0x1C2A63)
+  var low = Color(light: 0xE3F5FF, dark: 0x46589C)
   var showsSun = true
   var showsTrees = true
   var showsClouds = true
   var showsFlowers = false
 
-  static let sunsetTop = Color(hex: 0xFFC9B8)
-  static let sunsetLow = Color(hex: 0xFFF1DF)
-  static let dreamTop = Color(hex: 0xA99BF5)
-  static let dreamLow = Color(hex: 0xFFE9D6)
+  static let sunsetTop = Color(light: 0xFFC9B8, dark: 0x4A2A5E)
+  static let sunsetLow = Color(light: 0xFFF1DF, dark: 0x8A5570)
+  static let dreamTop = Color(light: 0xA99BF5, dark: 0x2A2163)
+  static let dreamLow = Color(light: 0xFFE9D6, dark: 0x6A5596)
 
   var body: some View {
     Canvas { context, size in draw(in: &context, size: size) }
@@ -34,8 +35,8 @@ struct DreamLandscape: View {
     if showsSun {
       let center = CGPoint(x: width * 0.9, y: height * 0.16)
       let radius = min(height, width) * 0.1
-      context.fill(circle(center, radius * 1.7), with: .color(Color(hex: 0xFFF3C4).opacity(0.55)))
-      context.fill(circle(center, radius), with: .color(Color(hex: 0xFFDD6E)))
+      context.fill(circle(center, radius * 1.7), with: .color(Color(hex: 0xFFF3C4).opacity(night ? 0.18 : 0.55)))
+      context.fill(circle(center, radius), with: .color(Color(hex: night ? 0xFFF3C4 : 0xFFDD6E)))
     }
     if showsClouds {
       cloud(&context, .init(x: width * 0.1, y: height * 0.2), scale(height, 420, 0.25), 0.95)
@@ -50,7 +51,7 @@ struct DreamLandscape: View {
           .init(x: width * 0.36, y: y + 8), .init(x: width * 0.72, y: y - 4),
           .init(x: width, y: y - height * 0.05),
         ]),
-      with: .color(Color(hex: 0xC3ECBE)))
+      with: .color(tone(0xC3ECBE)))
     if showsTrees {
       let k = min(max(0.42, height / 720), 1.4)
       tree(&context, .init(x: width * 0.07, y: y + 12), k, 0x7BD08A, 0x57B56D)
@@ -65,7 +66,7 @@ struct DreamLandscape: View {
           .init(x: width * 0.52, y: y + height * 0.1), .init(x: width, y: y + height * 0.05),
         ]),
       with: .linearGradient(
-        Gradient(colors: [Color(hex: 0xA6E3A0), Color(hex: 0x7CCF86)]),
+        Gradient(colors: [tone(0xA6E3A0), tone(0x7CCF86)]),
         startPoint: .init(x: 0, y: y), endPoint: .init(x: 0, y: height)))
     context.fill(
       hill(
@@ -74,7 +75,7 @@ struct DreamLandscape: View {
           .init(x: width * 0.6, y: y + height * 0.24), .init(x: width, y: y + height * 0.2),
         ]),
       with: .linearGradient(
-        Gradient(colors: [Color(hex: 0x8FDB8E), Color(hex: 0x5DBE78)]),
+        Gradient(colors: [tone(0x8FDB8E), tone(0x5DBE78)]),
         startPoint: .init(x: 0, y: y + height * 0.13), endPoint: .init(x: 0, y: height)))
     if showsFlowers {
       let flowers: [(Double, Double, UInt32)] = [
@@ -85,6 +86,16 @@ struct DreamLandscape: View {
         flower(&context, .init(x: width * x, y: height * position - 14), color)
       }
     }
+  }
+
+  private var night: Bool { colorScheme == .dark }
+
+  /// De noche el paisaje conserva sus formas con colores más oscuros y azulados.
+  private func tone(_ hex: UInt32) -> Color {
+    guard night else { return Color(hex: hex) }
+    return Color(
+      red: Double((hex >> 16) & 0xFF) / 255 * 0.32, green: Double((hex >> 8) & 0xFF) / 255 * 0.42,
+      blue: Double(hex & 0xFF) / 255 * 0.58)
   }
 
   private func scale(_ height: CGFloat, _ divisor: CGFloat, _ extra: CGFloat) -> CGFloat {
@@ -123,7 +134,7 @@ struct DreamLandscape: View {
     let transform = CGAffineTransform(translationX: origin.x, y: origin.y)
       .scaledBy(x: scale, y: scale)
     context.fill(
-      path.applying(transform), with: .color(.white.opacity(opacity)),
+      path.applying(transform), with: .color(.white.opacity(night ? opacity * 0.16 : opacity)),
       style: FillStyle(eoFill: false))
   }
 
@@ -139,11 +150,11 @@ struct DreamLandscape: View {
         with: .color(.black.opacity(0.08)))
       layer.fill(
         Path(roundedRect: CGRect(x: -6, y: -42, width: 12, height: 44), cornerRadius: 5),
-        with: .color(Color(hex: 0xB07A4B)))
-      layer.fill(circle(.init(x: -19, y: -54), 24), with: .color(Color(hex: dark)))
-      layer.fill(circle(.init(x: 19, y: -54), 24), with: .color(Color(hex: dark)))
-      layer.fill(circle(.init(x: 0, y: -72), 31), with: .color(Color(hex: light)))
-      layer.fill(circle(.init(x: -9, y: -82), 10), with: .color(.white.opacity(0.22)))
+        with: .color(tone(0xB07A4B)))
+      layer.fill(circle(.init(x: -19, y: -54), 24), with: .color(tone(dark)))
+      layer.fill(circle(.init(x: 19, y: -54), 24), with: .color(tone(dark)))
+      layer.fill(circle(.init(x: 0, y: -72), 31), with: .color(tone(light)))
+      layer.fill(circle(.init(x: -9, y: -82), 10), with: .color(.white.opacity(night ? 0.08 : 0.22)))
     }
   }
 
@@ -151,12 +162,12 @@ struct DreamLandscape: View {
     var stem = Path()
     stem.move(to: .init(x: origin.x, y: origin.y + 6))
     stem.addLine(to: .init(x: origin.x, y: origin.y + 22))
-    context.stroke(stem, with: .color(Color(hex: 0x3FA866)), lineWidth: 3)
+    context.stroke(stem, with: .color(tone(0x3FA866)), lineWidth: 3)
     for (dx, dy) in [(0, -6), (6, -1), (4, 6), (-4, 6), (-6, -1)] {
       let center = CGPoint(x: origin.x + CGFloat(dx), y: origin.y + CGFloat(dy))
-      context.fill(circle(center, 5), with: .color(Color(hex: color)))
+      context.fill(circle(center, 5), with: .color(tone(color)))
     }
-    context.fill(circle(origin, 4), with: .color(Color(hex: 0xFFD85A)))
+    context.fill(circle(origin, 4), with: .color(tone(0xFFD85A)))
   }
 }
 
@@ -194,6 +205,8 @@ struct DreamCoin: View {
 
 /// Arbusto que apoya los bustos de los personajes en el paisaje.
 struct DreamBush: View {
+  @Environment(\.colorScheme) private var colorScheme
+
   var body: some View {
     Canvas { context, size in
       let scale = size.width / 300
@@ -219,6 +232,7 @@ struct DreamBush: View {
           with: .color(Color(hex: UInt32(color))))
       }
     }
+    .colorMultiply(colorScheme == .dark ? Color(hex: 0x7F9AA8) : .white)
     .aspectRatio(300 / 92, contentMode: .fit)
     .accessibilityHidden(true)
   }

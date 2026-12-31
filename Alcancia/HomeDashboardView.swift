@@ -31,10 +31,12 @@ struct HomeDashboardView: View {
     DreamScreen(title: nil) {
       if let movementReceiptBanner { movementReceiptBanner(nil) }
       if role == .administrator { administratorContent } else { memberContent }
-      Text(verbatim: buildVersion)
-        .dreamFont(12, .medium, relativeTo: .caption)
-        .foregroundStyle(Palette.muted)
-        .frame(maxWidth: .infinity)
+      #if DEBUG
+        Text(verbatim: buildVersion)
+          .dreamFont(12, .medium, relativeTo: .caption)
+          .foregroundStyle(Palette.muted)
+          .frame(maxWidth: .infinity)
+      #endif
     }
   }
 

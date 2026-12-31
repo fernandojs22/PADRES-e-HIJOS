@@ -2,6 +2,7 @@
 import SwiftUI
 
 struct ClassicAddMoneyView: View {
+  @Environment(\.familyQuickAmounts) private var quickAmounts
   @Environment(\.dismiss) private var dismiss
   @Environment(\.movementWorkspace) private var workspace
   @Environment(\.movementReceiptHandler) private var showReceipt
@@ -99,8 +100,14 @@ struct ClassicAddMoneyView: View {
           }))
           .font(.title2.weight(.semibold))
           .padding(.vertical, 6)
-          .keyboardType(.numberPad)
+          .formKeyboard(
+            .numberPad, initialFocus: MovementDestinationSelection.isValid(selectedMember, ids: destinations.map(\.id)))
           .accessibilityHint("Escribe el importe en unidades enteras.")
+        ClassicQuickAmountButtons(amounts: quickAmounts.deposits) {
+          amountWasEdited = true
+          amount = String($0)
+          FormKeyboard.dismiss()
+        }
         ClassicDepositConceptPicker(selection: $concept)
         DatePicker("Fecha", selection: $date, displayedComponents: .date)
       }
@@ -131,8 +138,8 @@ struct ClassicAddMoneyView: View {
       if !amountWasEdited { amount = suggestion }
     }
     .scrollContentBackground(.hidden)
-    .background(Color(red: 0.99, green: 0.97, blue: 0.95))
-    .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
+    .background(ClassicPalette.background)
+    .classicTint()
     .navigationTitle("Poner dinero")
     .navigationBarTitleDisplayMode(.inline)
     .alert(isDemo ? "Detalle del depósito" : "Depósito guardado", isPresented: $showingDetails) {

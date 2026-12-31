@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct CreateGoalExampleView: View {
+  @Environment(\.familyQuickAmounts) private var quickAmounts
   @Environment(\.dismiss) private var dismiss
   @Environment(\.dreamLayout) private var layout
   @Environment(\.savingsGoalWorkspace) private var workspace
@@ -173,8 +174,7 @@ struct CreateGoalExampleView: View {
     VStack(alignment: .leading, spacing: 10) {
       DreamFieldLabel(title: "¿Qué quieres lograr?")
       TextField("Escribe tu meta", text: $goalName)
-        .textInputAutocapitalization(.sentences)
-        .submitLabel(.done)
+        .formKeyboard(initialFocus: true)
         .accessibilityLabel("¿Qué quieres lograr?")
         .dreamField()
     }
@@ -188,10 +188,10 @@ struct CreateGoalExampleView: View {
       DreamFieldLabel(title: "¿Cuánto cuesta?")
       DreamAmountField(
         digits: $targetAmount, currency: currency, maximumDigits: 9,
-        quickAmounts: [500, 1_000, 2_000])
+        quickAmounts: quickAmounts.goals)
     }
     VStack(alignment: .leading, spacing: 10) {
-      Toggle("Elegir fecha deseada", isOn: $hasTargetDate).tint(Palette.blue).dreamField()
+      Toggle("Elegir fecha deseada", isOn: $hasTargetDate).tint(Palette.blueFill).dreamField()
       if hasTargetDate {
         DreamDateField(
           date: Binding(get: { targetDate }, set: { targetDate = $0; dateWasEdited = true }),

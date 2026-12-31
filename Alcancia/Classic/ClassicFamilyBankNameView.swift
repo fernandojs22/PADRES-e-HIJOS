@@ -43,7 +43,7 @@ import SwiftUI
       }
       .scrollContentBackground(.hidden)
       .background(ClassicPalette.background.ignoresSafeArea())
-      .tint(ClassicPalette.ink)
+      .classicTint()
       .navigationTitle(catalog.family.isOwner ? "Nombres de alcancías" : "Mi alcancía")
       .navigationBarTitleDisplayMode(.inline)
     }
@@ -77,7 +77,7 @@ import SwiftUI
       Form {
         Section {
           TextField("Nombre de la alcancía", text: $name)
-            .textInputAutocapitalization(.words)
+            .formKeyboard(capitalization: .words, initialFocus: canEdit())
             .disabled(saving)
             .onChange(of: name) { _, _ in requestID = UUID() }
         } footer: {
@@ -100,7 +100,7 @@ import SwiftUI
       }
       .scrollContentBackground(.hidden)
       .background(ClassicPalette.background.ignoresSafeArea())
-      .tint(ClassicPalette.ink)
+      .classicTint()
       .navigationTitle("Cambiar nombre")
       .navigationBarTitleDisplayMode(.inline)
 

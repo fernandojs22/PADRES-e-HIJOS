@@ -220,7 +220,7 @@
           AnyView(FamilyBankDetail(
             bankID: id, catalog: bankCatalog, state: bankCatalogState, isActive: canDisplay,
             canWrite: canQueueCatalogChanges
-          ) { await bankCatalogState.refresh(bankCatalog, isActive: canDisplay) })
+          ) { await bankCatalogState.refresh(bankCatalog, isActive: canReadCatalog) })
         },
         administratorName: greetingName.isEmpty ? (family.ownerNickname ?? family.ownerGivenName) : greetingName,
         refresh: { await synchronize(manual: true) })
@@ -303,7 +303,7 @@
             {
               try? await Task.sleep(for: .seconds(8))
               guard !Task.isCancelled else { return }
-              await bankCatalogState.refresh(bankCatalog, isActive: canDisplay)
+              await bankCatalogState.refresh(bankCatalog, isActive: canReadCatalog)
               try? await Task.sleep(for: .seconds(22))
             } else {
               try? await Task.sleep(for: .seconds(30))
@@ -414,6 +414,10 @@
       Task { await synchronize() }
     }
 
+    private func canReadCatalog() -> Bool {
+      canDisplay() && !sync.resetting
+    }
+
     private func canQueueCatalogChanges() -> Bool {
       canDisplay() && !sync.resetting && !sync.resetPending
     }
@@ -429,7 +433,7 @@
 
     private var depositConceptsKey: String? {
       guard family.isOwner, let accountKey else { return nil }
-      return "depositConcepts.\(accountKey).\(family.familyID.uuidString)"
+      return FamilyPreferenceSync.conceptsKey(account: accountKey, familyID: family.familyID)
     }
 
     private func profileView() -> AnyView {
@@ -468,7 +472,7 @@
           + members.map { bankCatalogState.avatar(for: $0, isOwner: true) })
     }
 
-    private func profileDetails(_ gender: FamilyOnboardingProfile.Gender) -> AnyView {
+    private func profileDetails(_ gender: FamilyOnboardingProfile.Gender?) -> AnyView {
       AnyView(Group {
         if let accountKey {
           if !family.isOwner {
@@ -493,7 +497,6 @@
           }
           FamilyProfileFields(
             key: FamilyOnboardingProfile.photoKey(account: accountKey, family: family),
-            nickname: family.isOwner ? (family.ownerNickname ?? family.ownerGivenName ?? "") : "",
             isOwner: family.isOwner, greeting: greetingName, gender: gender
           ) { name in
             greetingName = name
@@ -506,11 +509,22 @@
     private func settingsLinks() -> AnyView {
       AnyView(Group {
         if family.isOwner {
-          AdministratorSimpleModeToggle().tint(Palette.blue).dreamCard(padding: 14, radius: 20)
+          AdministratorSimpleModeToggle().tint(Palette.blueFill).dreamCard(padding: 14, radius: 20)
         }
-        if let depositConceptsKey {
+        if family.isOwner, let accountKey {
           NavigationLink {
-            DepositConceptsEditor(storageKey: depositConceptsKey)
+            FamilyQuickAmountsEditor(
+              store: store, family: family, account: accountKey, canEdit: canAccess)
+          } label: {
+            ProfileOptionLabel(
+              title: "Montos rápidos", detail: Text("Depósitos, retiros y metas"),
+              systemImage: "number.circle.fill", color: .blue)
+          }
+        }
+        if let depositConceptsKey, let profilePhotoStorageKey {
+          NavigationLink {
+            DepositConceptsEditor(
+              storageKey: depositConceptsKey, profileKey: profilePhotoStorageKey)
           } label: {
             ProfileOptionLabel(
               title: "Conceptos de depósito", detail: Text("Mesada, regalo y otros"),
@@ -572,11 +586,15 @@
             Button("Borrar datos", role: .destructive) {
               Task {
                 guard canResetFamilyData else { return }
-                bankCatalogState.clearCache()
                 resetMessage = await sync.reset(
-                  family: family, store: store, context: context, isSelected: isSelected)
+                  family: family, store: store, context: context,
+                  catalogState: bankCatalogState, isSelected: isSelected)
                 reloadSnapshots()
                 showingResetResult = true
+                if !sync.resetPending {
+                  await bankCatalogState.refresh(
+                    bankCatalog, restartAfterCurrent: true, isActive: canReadCatalog)
+                }
               }
             }
           } message: {
@@ -600,9 +618,9 @@
       let previousSpending = sync.memberLocalSpending
       let previousBanks = bankCatalogState.snapshot.banks
       if !family.isOwner { Task { await publishMemberPortrait() } }
-      await bankCatalogState.refresh(bankCatalog, isActive: canDisplay)
+      await bankCatalogState.refresh(bankCatalog, isActive: canReadCatalog)
       if queueOnboardingNickname() {
-        await bankCatalogState.refresh(bankCatalog, isActive: canDisplay)
+        await bankCatalogState.refresh(bankCatalog, isActive: canReadCatalog)
       }
       let catalogNotified = canChangeLedger ? await deliverCatalogNotifications() : false
       await sync.synchronize(

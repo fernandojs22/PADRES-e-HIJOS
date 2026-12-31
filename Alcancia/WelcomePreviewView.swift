@@ -35,7 +35,7 @@ struct WelcomePreviewView: View {
               title: min(size.width * 0.16, 64))
             VStack(spacing: 0) {
               panel(corners: 38)
-              Color.white.frame(minHeight: 0, maxHeight: .infinity)
+              Palette.surface.frame(minHeight: 0, maxHeight: .infinity)
             }
           }
           .frame(minHeight: size.height)
@@ -47,7 +47,7 @@ struct WelcomePreviewView: View {
       ZStack(alignment: .bottom) {
         DreamLandscape(
           horizon: isWideTablet ? 0.56 : 0.47, showsFlowers: isWideTablet)
-        if !isWideTablet { Color.white.frame(height: 60) }
+        if !isWideTablet { Palette.surface.frame(height: 60) }
       }
       .ignoresSafeArea()
     }
@@ -114,8 +114,8 @@ struct WelcomePreviewView: View {
         bottomTrailingRadius: isWideTablet ? corners : 0, topTrailingRadius: corners,
         style: .continuous
       )
-      .fill(.white)
-        .shadow(color: Palette.ink.opacity(isWideTablet ? 0.14 : 0), radius: 14, y: 8)
+      .fill(Palette.surface)
+        .shadow(color: Palette.shadow.opacity(isWideTablet ? 0.14 : 0), radius: 14, y: 8)
     }
   }
 
@@ -145,7 +145,7 @@ struct WelcomePreviewView: View {
       } label: {
         Label("¿Ya usaste la app? Recuperar acceso", systemImage: "icloud.fill")
           .dreamFont(15.5, .bold, relativeTo: .subheadline)
-          .foregroundStyle(Color(hex: 0x154A96))
+          .foregroundStyle(Color(light: 0x154A96, dark: 0xA9CEFF))
           .multilineTextAlignment(.center)
           .padding(.vertical, 8)
       }

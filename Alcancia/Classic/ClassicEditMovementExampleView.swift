@@ -58,7 +58,7 @@ struct ClassicEditMovementExampleView: View {
         LabeledContent("Monto") {
           TextField("Monto", text: $amount)
             .multilineTextAlignment(.trailing)
-            .keyboardType(save == nil ? .numberPad : .decimalPad)
+            .formKeyboard(save == nil ? .numberPad : .decimalPad, initialFocus: true)
             .onChange(of: amount) { _, newValue in
               amount = String(newValue.filter {
                 ("0"..."9").contains($0) || (save != nil && ($0 == "." || $0 == ","))
@@ -70,6 +70,7 @@ struct ClassicEditMovementExampleView: View {
         } else {
           LabeledContent("Descripción") {
             TextField("Descripción", text: $description)
+              .formKeyboard()
               .multilineTextAlignment(.trailing)
           }
         }
@@ -104,8 +105,8 @@ struct ClassicEditMovementExampleView: View {
       }
     }
     .scrollContentBackground(.hidden)
-    .background(Color(red: 0.99, green: 0.97, blue: 0.95))
-    .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
+    .background(ClassicPalette.background)
+    .classicTint()
     .navigationTitle("Editar movimiento")
     .navigationBarTitleDisplayMode(.inline)
     .alert("Ejemplo de corrección", isPresented: $showingExample) {

@@ -83,8 +83,8 @@ una sola vez, con la generación y el saldo aún válidos.
 Antes de entrar por primera vez con una familia nueva o una invitación
 aceptada, pedir el apodo, género y año de nacimiento obligatorio, y ofrecer seis
 avatares de animales por categoría o una foto de la fototeca. Pedir el nombre
-de la familia solo al administrador. Guardar género y año únicamente en el
-iPhone. En el perfil, permitir elegir otra foto o un avatar de animales. Usar el apodo para
+de la familia solo al administrador. Respaldar el género y el año en la base privada de iCloud, por cuenta,
+familia y rol. En el perfil, permitir elegir otra foto o un avatar de animales. Usar el apodo para
 la alcancía personal. El apodo y la miniatura del miembro siguen el
 buzón autorizado y se sincronizan cuando el catálogo esté disponible.
 
@@ -179,6 +179,34 @@ Contar las correcciones posteriores desde esta base y reiniciar el
 `fase.0.0`. Registrar cada corrección en el CHANGELOG. Para las betas de
 la versión 1.8.6, el creador decidió mantener esa versión y aumentar el
 número de build para las correcciones; el siguiente preparado es 1.8.6 (8).
+
+### Ajustes pendientes de perfil y recuperación
+
+La recuperación de género, año de nacimiento y conceptos usa la base privada
+de iCloud, con copia protegida para cambios sin internet. Separar los datos
+por cuenta, familia y rol. Migrar valores antiguos solo si falta el campo
+en iCloud. Resolver conflictos por campo y tratar la lista de conceptos como
+un campo. Los cambios pendientes se reintentan en la sesión activa y deben
+llegar a iCloud antes de reinstalar. Validar reinstalación y aislamiento
+entre cuentas y desplegar el esquema a Production antes de distribuir.
+
+El administrador configura los montos rápidos para depósitos, retiros y
+creación de metas desde Mi perfil en ambos diseños. Los catálogos se guardan
+en el registro compartido de la familia en CloudKit, con escritura reservada
+al administrador. Cada lista admite hasta cuatro montos enteros positivos y
+distintos. Los montos se muestran en la moneda de la alcancía y no amplían
+los permisos del miembro. Guardar requiere conexión. La copia de la última
+lista confirmada se conserva por cuenta, familia y rol para el uso sin conexión.
+Validar recuperación tras reinstalar y acceso entre cuentas antes de distribuir.
+
+Los formularios de ambos diseños usan el teclado correspondiente al dato y
+dan foco al primer campo disponible al entrar. En **Mi perfil**, ambos
+roles abren la pantalla sin activar el teclado y pueden tocar el campo
+para editarlo. Si el flujo requiere elegir
+una alcancía o activar la mesada primero, el foco espera esa acción. No mover
+el foco automáticamente con VoiceOver activo. Los teclados numéricos
+ofrecen «Listo». Queda pendiente comprobar estos recorridos en dispositivos.
+Ver los PDF 202 y 207 a 209.
 
 ### Pruebas automatizadas de la app
 
@@ -356,8 +384,8 @@ funcional se comparte con Release desde esta integración. Conservar la
 validación en TestFlight como parte de la preparación de publicación.
 
 En el perfil del administrador, los datos de saludo, género y fecha
-de nacimiento quedan arriba. El género y la fecha siguen siendo
-locales. **Cerrar sesión** se muestra antes de **Borrar datos de la
+de nacimiento quedan arriba. El género y el año se respaldan en la
+base privada de la cuenta. **Cerrar sesión** se muestra antes de **Borrar datos de la
 familia** y vuelve a Bienvenida sin esperar la comprobación de iCloud.
 En **Administrar familia**, **Miembros y alcancías** reúne el nombre
 de cada alcancía personal, Cotitular y los códigos. El cierre de
@@ -893,12 +921,16 @@ de Development.
 Solo el administrador autenticado puede borrar los datos de la familia
 activa en Debug y Release, desde **Mi perfil > Borrar datos de la familia**
 y con confirmación explícita. El borrado abarca movimientos, metas,
-alcancías compartidas y solicitudes pendientes. Las alcancías personales
-se aprovisionan de nuevo con saldo cero. Conservar
+alcancías compartidas y solicitudes pendientes. Vaciar las alcancías
+personales válidas, conservando su identidad, su configuración y el
+acceso privado de solo lectura del titular. Mostrar el catálogo personal
+confirmado al terminar el borrado e iniciar enseguida la sincronización
+para aprovisionar los buzones y las alcancías que falten. Conservar
 las membresías, las invitaciones y el PIN, así como los datos de otras
 familias. Aplicar la generación nueva cuando cada dispositivo sincronice.
 Reanudar un borrado interrumpido y rechazar la publicación de datos de una
-generación anterior. Probar con todos los iPhone vinculados actualizados.
+generación anterior. Queda por verificar la reconstrucción con dos cuentas
+de prueba actualizadas. Ver el PDF 210.
 La eliminación de integrantes y el cierre de la familia son acciones
 separadas.
 
@@ -1058,8 +1090,15 @@ No cambiar ni mezclar ninguna sin que el creador lo pida.
 
 Las pantallas anteriores a entrar en la familia, entre ellas «Prepara tu
 perfil» y «Tu avatar», usan la línea infantil. Aún tienen el aspecto antiguo en
-modo infantil: conceptos de depósito, y la foto y los accesos de una alcancía
-compartida. La mesada semanal usa la línea infantil.
+modo infantil la foto y los accesos de una alcancía compartida. La mesada
+semanal, los montos rápidos y los conceptos de depósito usan la línea infantil;
+el modo sencillo conserva sus propias copias en `Classic/`.
+
+### Carrusel del Inicio (31 de diciembre de 2026)
+
+En el Inicio infantil del administrador se muestran como máximo cuatro
+tarjetas por página (2 × 2; en iPad horizontal, 4 en fila). Con más, se desliza
+y asoma el borde de la siguiente. Así los botones y la actividad no bajan.
 
 ### iPhone angosto (29 de diciembre de 2026)
 
@@ -1763,11 +1802,21 @@ inexistente o retirada.
 
 ## Interfaz y activos
 
-Pendiente: diseñar e implementar un modo oscuro completo para la app, con
-colores, controles y contraste accesibles en ambos roles. Probarlo en todas las
-pantallas y con la apariencia del sistema antes de permitir la adaptación
-automática. Mientras tanto, la app mantiene temporalmente la apariencia clara
-sin cambiar la configuración del iPhone.
+Modo oscuro (31 de diciembre de 2026): la app sigue la apariencia del sistema
+en ambos roles y en las dos líneas gráficas. La apariencia clara no cambia.
+
+- Usar solo colores de `Palette` o `ClassicPalette`, que ya traen los dos
+  valores. Un color nuevo se crea con `Color(light:dark:)`.
+- `surface` es el fondo de tarjetas; no usar `.white` como fondo.
+- Con texto blanco encima, usar `inkFill`, `blueFill` o `coralFill`. `ink` y
+  `blue` son para texto y bordes, porque se aclaran de noche.
+- Las sombras usan `Palette.shadow`. El modo sencillo usa `classicTint()`.
+- `DarkAppearanceTests` exige un contraste de 4.5 a 1. Ver el PDF 211 y
+  `design/mockups/fase-1/modo-oscuro-*.png`.
+- Revisado con la familia de prueba como administrador en iPad: Inicio, perfil,
+  familia, miembros, alcancías e invitaciones; Inicio también en horizontal y
+  con textos grandes. El resto se revisó con datos de ejemplo.
+- Pendiente: el miembro con una familia vinculada y los dispositivos reales.
 
 Los mockups de Fase 1 están en `design/mockups/fase-1/` y los activos reutilizables
 en `design/assets/`. Son referencias visuales, no una especificación final ni

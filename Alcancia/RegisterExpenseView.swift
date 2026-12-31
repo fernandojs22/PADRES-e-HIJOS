@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 
 struct RegisterExpenseView: View {
+  @Environment(\.familyQuickAmounts) private var quickAmounts
   @Environment(\.dismiss) private var dismiss
   @Environment(\.movementWorkspace) private var workspace
   @Environment(\.movementReceiptHandler) private var showReceipt
@@ -76,16 +77,18 @@ struct RegisterExpenseView: View {
       VStack(alignment: .leading, spacing: 10) {
         DreamFieldLabel(title: isOwnBank ? "¿Cuánto gastaste?" : "Importe")
         DreamAmountField(
-          digits: $amount, currency: selection.currency, quickAmounts: [25, 50, 100, 200])
+          digits: $amount, currency: selection.currency, quickAmounts: quickAmounts.expenses,
+          initialFocus: MovementDestinationSelection.isValid(selectedMember, ids: destinations.map(\.id)))
       }
       VStack(alignment: .leading, spacing: 10) {
         DreamFieldLabel(title: isOwnBank ? "¿En qué lo gastaste?" : "Concepto")
         ConceptPickGrid(options: quickConcepts, selection: expenseDescription) {
           expenseDescription = $0.concept
+          FormKeyboard.dismiss()
         }
         HStack {
           TextField("Escribe el concepto", text: $expenseDescription)
-            .submitLabel(.done)
+            .formKeyboard()
             .accessibilityLabel("Concepto")
           Image(systemName: "pencil").foregroundStyle(Palette.muted).accessibilityHidden(true)
         }

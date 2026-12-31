@@ -101,7 +101,7 @@ struct CreatePiggyBankView: View {
     VStack(alignment: .leading, spacing: 10) {
       DreamFieldLabel(title: "Nombre de la alcancía")
       TextField("Nombre de la alcancía", text: $name)
-        .textInputAutocapitalization(.words)
+        .formKeyboard(capitalization: .words, initialFocus: true)
         .dreamField()
       DreamFieldLabel(title: "Símbolo").padding(.top, 6)
       HStack(spacing: 8) {
@@ -134,7 +134,7 @@ struct CreatePiggyBankView: View {
       }
       DreamFieldLabel(title: "Saldo inicial").padding(.top, 6)
       TextField("Saldo inicial", text: $openingAmount)
-        .keyboardType(.numberPad)
+        .formKeyboard(.numberPad)
         .dreamFont(34, .heavy, relativeTo: .largeTitle)
         .padding(.horizontal, 18)
         .padding(.vertical, 8)

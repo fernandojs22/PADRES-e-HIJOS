@@ -8,26 +8,41 @@ extension Color {
       red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255,
       blue: Double(hex & 0xFF) / 255)
   }
+
+  /// Color que cambia con la apariencia del sistema.
+  init(light: UInt32, dark: UInt32) {
+    self.init(uiColor: UIColor { traits in
+      UIColor(Color(hex: traits.userInterfaceStyle == .dark ? dark : light))
+    })
+  }
 }
 
 enum Palette {
-  static let ink = Color(hex: 0x21194F)
-  static let muted = Color(hex: 0x635C85)
-  static let cardMuted = Color(hex: 0x4C4570)
-  static let blue = Color(hex: 0x1769E0)
-  static let sky = Color(hex: 0xDDEFFF)
-  static let mint = Color(hex: 0xC9F5DE)
-  static let green = Color(hex: 0x08703D)
+  /// Fondo de tarjetas, hojas y botones claros.
+  static let surface = Color(light: 0xFFFFFF, dark: 0x241E45)
+  /// Rellenos que llevan texto blanco en las dos apariencias.
+  static let inkFill = Color(light: 0x21194F, dark: 0x5A4BC2)
+  static let blueFill = Color(hex: 0x1769E0)
+  /// Borde de piezas flotantes: solo se distingue en la apariencia oscura.
+  static let raisedEdge = Color(light: 0xFFFFFF, dark: 0x5A5188)
+  static let shadow = Color(light: 0x21194F, dark: 0x000000)
+  static let ink = Color(light: 0x21194F, dark: 0xF4F0FF)
+  static let muted = Color(light: 0x635C85, dark: 0xBDB5DA)
+  static let cardMuted = Color(light: 0x4C4570, dark: 0xCFC8E8)
+  static let blue = Color(light: 0x1769E0, dark: 0x8FC1FF)
+  static let sky = Color(light: 0xDDEFFF, dark: 0x1F3B69)
+  static let mint = Color(light: 0xC9F5DE, dark: 0x1A4E3A)
+  static let green = Color(light: 0x08703D, dark: 0x74E5A9)
   static let success = Color(hex: 0x12804D)
   static let coral = Color(hex: 0xD8403F)
-  static let red = Color(hex: 0xB82F31)
-  static let rose = Color(hex: 0xFFE3E0)
-  static let sun = Color(hex: 0xFFE9A8)
-  static let butter = Color(hex: 0xFFF3CF)
-  static let lilac = Color(hex: 0xECE6FF)
-  static let background = Color(hex: 0xFDF8F2)
-  static let line = Color(hex: 0xE9E4F2)
-  static let field = Color(hex: 0xFBFAFF)
+  static let red = Color(light: 0xB82F31, dark: 0xFF9F9A)
+  static let rose = Color(light: 0xFFE3E0, dark: 0x5B2E3A)
+  static let sun = Color(light: 0xFFE9A8, dark: 0x5C4716)
+  static let butter = Color(light: 0xFFF3CF, dark: 0x46391B)
+  static let lilac = Color(light: 0xECE6FF, dark: 0x3A306A)
+  static let background = Color(light: 0xFDF8F2, dark: 0x15112B)
+  static let line = Color(light: 0xE9E4F2, dark: 0x5A5188)
+  static let field = Color(light: 0xFBFAFF, dark: 0x1C1738)
 }
 
 /// Distribución de las pantallas según el espacio disponible.
@@ -74,15 +89,15 @@ extension View {
 
   /// Tarjeta blanca o de color con el borde inferior suave de las propuestas.
   func dreamCard(
-    _ color: Color = .white, padding: CGFloat = 16, radius: CGFloat = 24
+    _ color: Color = Palette.surface, padding: CGFloat = 16, radius: CGFloat = 24
   ) -> some View {
     self.padding(padding)
       .frame(maxWidth: .infinity, alignment: .leading)
       .background {
         RoundedRectangle(cornerRadius: radius, style: .continuous)
           .fill(color)
-          .shadow(color: Palette.ink.opacity(0.06), radius: 0, y: 5)
-          .shadow(color: Palette.ink.opacity(0.06), radius: 12, y: 9)
+          .shadow(color: Palette.shadow.opacity(0.06), radius: 0, y: 5)
+          .shadow(color: Palette.shadow.opacity(0.06), radius: 12, y: 9)
       }
   }
 
@@ -124,13 +139,13 @@ enum DreamButtonTone {
 
   var fill: Color {
     switch self {
-    case .ink: Palette.ink
-    case .blue: Palette.blue
+    case .ink: Palette.inkFill
+    case .blue: Palette.blueFill
     case .coral: Palette.coral
     case .success: Palette.success
     case .soft: Palette.sky
     case .lilac: Palette.lilac
-    case .white, .destructive: .white
+    case .white, .destructive: Palette.surface
     }
   }
 
@@ -184,17 +199,17 @@ struct DreamButtonLabel: View {
         .minimumScaleFactor(0.7)
         .multilineTextAlignment(.center)
     }
-    .foregroundStyle(isEnabled ? tone.label : Color(hex: 0x6E6888))
+    .foregroundStyle(isEnabled ? tone.label : Color(light: 0x6E6888, dark: 0xB3ABCF))
     .padding(.horizontal, 10)
     .padding(.vertical, 8)
     .frame(maxWidth: .infinity, minHeight: height)
     .dreamButtonBackground(
-      isEnabled ? tone.fill : Color(hex: 0xE4E0EC), radius: height * 0.375,
+      isEnabled ? tone.fill : Color(light: 0xE4E0EC, dark: 0x3A3360), radius: height * 0.375,
       shade: isEnabled ? tone.shade : 0)
     .overlay {
       if tone == .destructive {
         RoundedRectangle(cornerRadius: height * 0.375, style: .continuous)
-          .strokeBorder(Color(hex: 0xFFD0CC), lineWidth: 3)
+          .strokeBorder(Color(light: 0xFFD0CC, dark: 0x8A4650), lineWidth: 3)
       }
     }
     .contentShape(RoundedRectangle(cornerRadius: height * 0.375, style: .continuous))
@@ -215,17 +230,17 @@ struct DreamPressStyle: ButtonStyle {
 struct PrimaryActionButtonStyle: ButtonStyle {
   @Environment(\.isEnabled) private var isEnabled
 
-  var color = Palette.ink
+  var color = Palette.inkFill
   var labelColor = Color.white
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
       .dreamFont(18, .heavy)
-      .foregroundStyle(isEnabled ? labelColor : Color(hex: 0x6E6888))
+      .foregroundStyle(isEnabled ? labelColor : Color(light: 0x6E6888, dark: 0xB3ABCF))
       .frame(maxWidth: .infinity)
       .padding(17)
       .dreamButtonBackground(
-        isEnabled ? color : Color(hex: 0xE4E0EC), shade: isEnabled ? 0.17 : 0)
+        isEnabled ? color : Color(light: 0xE4E0EC, dark: 0x3A3360), shade: isEnabled ? 0.17 : 0)
       .opacity(configuration.isPressed ? 0.8 : 1)
   }
 }
@@ -296,15 +311,15 @@ struct DreamTag: View {
   let title: LocalizedStringKey
   var systemImage: String?
   var background = Palette.sky
-  var color = Color(hex: 0x154A96)
+  var color = Color(light: 0x154A96, dark: 0xA9CEFF)
 
   static let personal = DreamTag(title: "Personal", systemImage: "star.fill")
   static let shared = DreamTag(
     title: "Compartida", systemImage: "person.2.fill", background: Palette.lilac,
-    color: Color(hex: 0x50359F))
+    color: Color(light: 0x50359F, dark: 0xCDBEFF))
   static let affordable = DreamTag(
     title: "¡Ya te alcanza!", systemImage: "sparkles", background: Palette.mint,
-    color: Color(hex: 0x0A5C35))
+    color: Color(light: 0x0A5C35, dark: 0x86E8B4))
 
   var body: some View {
     HStack(spacing: 6) {
@@ -326,7 +341,7 @@ struct DreamProgressBar: View {
 
   var body: some View {
     GeometryReader { geometry in
-      Capsule().fill(Color(hex: 0xE8E4F0))
+      Capsule().fill(Color(light: 0xE8E4F0, dark: 0x453D6E))
         .overlay(alignment: .leading) {
           Capsule()
             .fill(
@@ -359,7 +374,7 @@ struct DreamChip: View {
         .foregroundStyle(selected ? .white : Palette.ink)
         .padding(.horizontal, fills ? 6 : 15)
         .frame(maxWidth: fills ? .infinity : nil, minHeight: 44)
-        .background(selected ? Palette.blue : .white, in: Capsule())
+        .background(selected ? Palette.blueFill : Palette.surface, in: Capsule())
         .overlay { Capsule().strokeBorder(selected ? Palette.blue : Palette.line, lineWidth: 2) }
         .contentShape(Capsule())
     }
@@ -382,7 +397,7 @@ struct DreamPick<Content: View>: View {
         .padding(.vertical, 9)
         .padding(.horizontal, 4)
         .frame(maxWidth: .infinity, minHeight: minHeight, maxHeight: .infinity)
-        .background(selected ? Color(hex: 0xEFF6FF) : .white, in: shape)
+        .background(selected ? Color(light: 0xEFF6FF, dark: 0x243C6B) : Palette.surface, in: shape)
         .overlay { shape.strokeBorder(selected ? Palette.blue : Palette.line, lineWidth: 2.5) }
         .overlay(alignment: .topTrailing) {
           if selected {
@@ -390,7 +405,7 @@ struct DreamPick<Content: View>: View {
               .font(.system(size: 11, weight: .heavy))
               .foregroundStyle(.white)
               .frame(width: 25, height: 25)
-              .background(Palette.blue, in: Circle())
+              .background(Palette.blueFill, in: Circle())
               .overlay { Circle().stroke(.white, lineWidth: 2.5) }
               .offset(x: 5, y: -7)
               .accessibilityHidden(true)
@@ -456,7 +471,7 @@ struct DreamChevron: View {
   var body: some View {
     Image(systemName: "chevron.right")
       .font(.footnote.weight(.bold))
-      .foregroundStyle(Color(hex: 0x8C86A8))
+      .foregroundStyle(Color(light: 0x8C86A8, dark: 0xA29ABF))
       .accessibilityHidden(true)
   }
 }

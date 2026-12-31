@@ -87,7 +87,7 @@ struct ClassicCreatePiggyBankView: View {
 
       Section {
         TextField("Nombre de la alcancía", text: $name)
-          .textInputAutocapitalization(.words)
+          .formKeyboard(capitalization: .words, initialFocus: true)
         Picker("Símbolo", selection: $symbol) {
           Label("Estrella", systemImage: "star.fill").tag("star.fill")
           Label("Corazón", systemImage: "heart.fill").tag("heart.fill")
@@ -101,7 +101,7 @@ struct ClassicCreatePiggyBankView: View {
         LabeledContent("Saldo inicial") {
           TextField("Saldo inicial", text: $openingAmount)
             .multilineTextAlignment(.trailing)
-            .keyboardType(.numberPad)
+            .formKeyboard(.numberPad)
             .onChange(of: openingAmount) { _, newValue in
               openingAmount = String(newValue.filter { ("0"..."9").contains($0) })
             }
@@ -142,8 +142,8 @@ struct ClassicCreatePiggyBankView: View {
       }
     }
     .scrollContentBackground(.hidden)
-    .background(Color(red: 0.99, green: 0.97, blue: 0.95))
-    .tint(Color(red: 0.13, green: 0.10, blue: 0.31))
+    .background(ClassicPalette.background)
+    .classicTint()
     .navigationTitle("Crear alcancía")
     .navigationBarTitleDisplayMode(.inline)
     .alert("Tu alcancía de ejemplo", isPresented: $showingDetails) {

@@ -59,7 +59,7 @@ import UserNotifications
       }
       .scrollContentBackground(.hidden)
       .background(ClassicPalette.background.ignoresSafeArea())
-      .tint(ClassicPalette.ink)
+      .classicTint()
       .navigationTitle("Configurar notificaciones")
       .navigationBarTitleDisplayMode(.inline)
       .task {

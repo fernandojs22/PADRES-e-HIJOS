@@ -42,6 +42,13 @@
 
     private var canUseSession: Bool { !protectsSession || localSessionAvailable }
 
+    private var preferenceSession: FamilySessionSelection? {
+      guard scenePhase == .active, !protectsSession, let family = selectedFamily,
+        let account = selectedAccount, store.accountLedgerKey == account
+      else { return nil }
+      return .init(familyID: family.familyID, isOwner: family.isOwner, accountKey: account)
+    }
+
     private var availableInvitation: Binding<FamilySharingStore.Invitation?> {
       Binding {
         protectsSession || selectedFamily?.isOwner == false ? nil : store.invitation
@@ -137,6 +144,18 @@
             guard selectedFamily == family, store.accountLedgerKey == account else { return }
             returnToWelcome()
           }
+        }
+      }
+      .task(id: preferenceSession) {
+        guard let session = preferenceSession, let family = selectedFamily,
+          let account = session.accountKey
+        else { return }
+        while !Task.isCancelled && preferenceSession == session {
+          await FamilyPreferenceSync.shared.synchronize(store: store, family: family, account: account) {
+            !Task.isCancelled && preferenceSession == session && !store.ledgerAccessNeedsCheck
+              && store.memberships.contains(family)
+          }
+          try? await Task.sleep(for: .seconds(20))
         }
       }
       .task(id: sessionCheckID) {
@@ -266,6 +285,9 @@
             isSelected: isSelected)
         }
       }
+        .environment(\.familyQuickAmounts, account.flatMap { account in
+          canDisplay() ? store.quickAmounts(for: family, account: account) : nil
+        } ?? .defaults)
         .environment(
           \.profilePhotoStorageKey, account.map {
             FamilyOnboardingProfile.photoKey(account: $0, family: family)
@@ -382,6 +404,8 @@
       var profile = draft
       profile.pendingNickname = UUID()
       try profile.save(at: key)
+      try FamilyPreferenceSync.shared.saveProfile(
+        at: key, gender: profile.gender, birthDate: profile.birthDate)
       try profile.saveAvatar(at: key)
       UserDefaults.standard.removeObject(forKey: key + ".needsSetup")
       memberSetup = nil
@@ -429,8 +453,8 @@
     let reference = String(family.familyID.uuidString.prefix(8))
     let name = family.familyName ?? family.ownerDisplayName?.trimmingCharacters(in: .whitespacesAndNewlines)
     return DreamRow(
-      title: Text(family.isOwner ? "Mi familia · Administrador" : "Familia invitada · Miembro"),
-      detail: Text(verbatim: name.flatMap { $0.isEmpty ? nil : $0 }.map { "\($0) · \(reference)" } ?? reference)
+      title: Text(verbatim: name.flatMap { $0.isEmpty ? nil : $0 } ?? AppLanguage.text("Familia")),
+      detail: Text(verbatim: "\(AppLanguage.text(family.isOwner ? "Administrador" : "Miembro")) · \(reference)")
     ) {
       DreamTile(
         systemImage: family.isOwner ? "person.fill" : "person.2.fill",
@@ -579,6 +603,8 @@
       else { throw FamilyBank.Failure.invalidAccess }
       let key = FamilyOnboardingProfile.photoKey(account: account, family: family)
       try profile.save(at: key)
+      try FamilyPreferenceSync.shared.saveProfile(
+        at: key, gender: profile.gender, birthDate: profile.birthDate)
       try profile.saveAvatar(at: key)
       UserDefaults.standard.set(profile.nickname, forKey: "administrator.greeting.\(account)")
       let catalog = FamilyBankCatalog(store: store, family: family, expectedAccountKey: account)
@@ -742,8 +768,8 @@
       } content: {
         VStack(alignment: .leading, spacing: 12) {
           DreamFieldLabel(title: "Código o enlace de iCloud")
-          TextField("Código o enlace de iCloud", text: $input, axis: .vertical)
-            .textInputAutocapitalization(.never)
+          TextField("Código o enlace de iCloud", text: $input)
+            .formKeyboard(.URL, capitalization: .never, initialFocus: !searching)
             .autocorrectionDisabled()
             .disabled(searching)
             .dreamField(height: 70)

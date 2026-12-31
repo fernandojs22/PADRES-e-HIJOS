@@ -131,7 +131,7 @@
 
     func reset(
       family: FamilySharingStore.Membership, store: FamilySharingStore, context: ModelContext,
-      isSelected: () -> Bool
+      catalogState: FamilyBankCatalogState, isSelected: () -> Bool
     ) async -> String {
       guard family.isOwner, !resetting, isSelected() else {
         return "Vuelve a comprobar el acceso de administrador."
@@ -141,14 +141,16 @@
       await activeCheck?.value
 
       do {
-        try await store.resetLedger(
+        let snapshot = try await store.resetLedger(
           in: family, resuming: unfinishedResetGeneration, isSelected: isSelected
         ) { generation in
           unfinishedResetGeneration = generation
           resetPending = true
+          catalogState.clearCache()
           try LocalMovementLedger(context: context).adoptFamilyGeneration(generation)
           clearCounts()
         }
+        if let snapshot, isSelected() { catalogState.showResetBanks(snapshot) }
         unfinishedResetGeneration = nil
         resetPending = false
         phase = .waiting

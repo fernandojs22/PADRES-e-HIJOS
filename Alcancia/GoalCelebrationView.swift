@@ -16,7 +16,7 @@ struct GoalCelebrationView: View {
       ZStack {
         // Solo el confeti se dibuja en cada cuadro; el paisaje queda fijo.
         DreamLandscape(
-          horizon: 0.6, top: Color(hex: 0x9ED2FF), low: Color(hex: 0xFFF2CF), showsFlowers: wide)
+          horizon: 0.6, top: Color(light: 0x9ED2FF, dark: 0x1C2A63), low: Color(light: 0xFFF2CF, dark: 0x4A4482), showsFlowers: wide)
           .ignoresSafeArea()
         artwork(in: geometry.size, wide: wide)
         TimelineView(.periodic(from: .now, by: 1.0 / 24.0)) { timeline in
@@ -114,8 +114,8 @@ struct GoalCelebrationView: View {
     }
     .padding(20)
     .background {
-      RoundedRectangle(cornerRadius: 26, style: .continuous).fill(.white)
-        .shadow(color: Palette.ink.opacity(0.14), radius: 12, y: 8)
+      RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Palette.surface)
+        .shadow(color: Palette.shadow.opacity(0.14), radius: 12, y: 8)
     }
   }
 }

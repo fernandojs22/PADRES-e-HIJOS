@@ -186,9 +186,9 @@ struct GoalDetailExampleView: View {
 
   private func amounts(_ goal: SavingsGoal) -> some View {
     DreamPair(spacing: layout.isTablet ? 16 : 9) {
-      amountCard("Tienes", money(goal.available, of: goal), color: Color(hex: 0xCFF6E1))
-      amountCard("Te falta", money(goal.remaining, of: goal), color: Color(hex: 0xFFE7E3))
-      amountCard("Cuesta", money(goal.target, of: goal), color: Color(hex: 0xFFF0C2))
+      amountCard("Tienes", money(goal.available, of: goal), color: Color(light: 0xCFF6E1, dark: 0x1B4A3A))
+      amountCard("Te falta", money(goal.remaining, of: goal), color: Color(light: 0xFFE7E3, dark: 0x55303A))
+      amountCard("Cuesta", money(goal.target, of: goal), color: Color(light: 0xFFF0C2, dark: 0x4D3E1B))
     }
   }
 

@@ -8,7 +8,7 @@ struct ClassicSavingsGoalsView: View {
   var administrator = false
   var refresh: (() async -> Void)? = nil
   @State private var selectedBank: String?
-  private let ink = Color(red: 0.13, green: 0.10, blue: 0.31)
+  private let ink = ClassicPalette.ink
 
   private var isWideTablet: Bool {
     UIDevice.current.userInterfaceIdiom == .pad && horizontalSizeClass == .regular
@@ -81,7 +81,7 @@ struct ClassicSavingsGoalsView: View {
           }
           .frame(maxWidth: .infinity, alignment: .leading)
           .padding(16)
-          .background(.white, in: RoundedRectangle(cornerRadius: 18))
+          .background(ClassicPalette.surface, in: RoundedRectangle(cornerRadius: 18))
         }
 
         NavigationLink {
@@ -95,7 +95,7 @@ struct ClassicSavingsGoalsView: View {
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity)
             .padding(18)
-            .background(ink, in: RoundedRectangle(cornerRadius: 18))
+            .background(ClassicPalette.inkFill, in: RoundedRectangle(cornerRadius: 18))
         }
         .disabled(workspace != nil && (administrator ? banks.isEmpty : destination == nil))
         if workspace != nil && (administrator ? banks.isEmpty : destination == nil) {
@@ -116,7 +116,7 @@ struct ClassicSavingsGoalsView: View {
       .frame(maxWidth: isWideTablet ? 1000 : 600, alignment: .leading)
       .padding(20)
     }
-    .background(Color(red: 0.99, green: 0.97, blue: 0.95).ignoresSafeArea())
+    .background(ClassicPalette.background.ignoresSafeArea())
     .foregroundStyle(ink)
     .onChange(of: banks.map(\.id), initial: true) { _, identifiers in
       if workspace != nil, let selectedBank, !identifiers.contains(selectedBank) {
@@ -139,7 +139,7 @@ struct ClassicSavingsGoalsView: View {
         .foregroundStyle(.secondary)
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white, in: RoundedRectangle(cornerRadius: 20))
+        .background(ClassicPalette.surface, in: RoundedRectangle(cornerRadius: 20))
     }
     LazyVGrid(
       columns: Array(repeating: GridItem(.flexible(), alignment: .top), count: isWideTablet ? 2 : 1),
@@ -170,7 +170,7 @@ struct ClassicSavingsGoalsView: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white, in: RoundedRectangle(cornerRadius: 20))
+        .background(ClassicPalette.surface, in: RoundedRectangle(cornerRadius: 20))
       }
     }
   }
@@ -212,7 +212,7 @@ struct ClassicSavingsGoalSummary: View {
             .font(.subheadline)
             .foregroundStyle(.secondary)
           ProgressView(value: goal.progress)
-            .tint(Color(red: 0.04, green: 0.55, blue: 0.30))
+            .tint(ClassicPalette.green)
             .accessibilityLabel("Progreso de \(goal.name)")
         }
       }

@@ -9,35 +9,47 @@ import SwiftUI
     let isOwner: Bool
     let onGreetingSaved: (String) -> Void
     @State private var greeting: String
-    @State private var profile: FamilyOnboardingProfile
+    @State private var gender: FamilyOnboardingProfile.Gender?
+    @State private var birthDate: Date?
+    @State private var birthEdited = false
     @State private var error: String?
 
     init(
-      key: String, nickname: String, isOwner: Bool, greeting: String,
+      key: String, isOwner: Bool, greeting: String,
       onGreetingSaved: @escaping (String) -> Void
     ) {
       self.key = key
       self.isOwner = isOwner
       self.onGreetingSaved = onGreetingSaved
       _greeting = State(initialValue: greeting)
-      _profile = State(initialValue: FamilyOnboardingProfile.load(at: key) ?? .init(
-        nickname: nickname, gender: .unspecified, birthDate: nil, avatar: ""))
+      _birthDate = State(initialValue: FamilyOnboardingProfile.load(at: key)?.birthDate)
     }
 
     var body: some View {
       if isOwner {
         TextField("Nombre para el saludo", text: $greeting)
           .textContentType(.givenName)
-          .textInputAutocapitalization(.words)
+          .formKeyboard(capitalization: .words)
           .onChange(of: greeting) { _, value in greeting = String(value.prefix(40)) }
       }
-      Picker("Género", selection: $profile.gender) {
+      Picker("Género", selection: Binding(
+        get: { gender ?? FamilyOnboardingProfile.load(at: key)?.gender ?? .unspecified },
+        set: { gender = $0 }
+      )) {
         ForEach([FamilyOnboardingProfile.Gender.masculine, .feminine], id: \.self) {
           Text($0.title(isOwner: isOwner)).tag($0)
         }
       }
       .pickerStyle(.segmented)
-      ClassicBirthYearField(date: $profile.birthDate)
+      ClassicBirthYearField(date: Binding(
+          get: { birthDate },
+          set: {
+            birthDate = $0
+            birthEdited = true
+          }))
+        .onChange(of: FamilyOnboardingProfile.load(at: key)?.birthDate) { _, restored in
+          if !birthEdited { birthDate = restored }
+        }
       Button("Aplicar cambios", systemImage: "checkmark.circle.fill", action: save)
         .buttonStyle(ClassicPrimaryActionButtonStyle())
         .listRowBackground(Color.clear)
@@ -46,8 +58,8 @@ import SwiftUI
 
     private func save() {
       do {
-        if profile.birthDate == nil { profile.birthDate = ClassicBirthYearField.currentYearDate }
-        try profile.save(at: key)
+        try FamilyPreferenceSync.shared.saveProfile(
+          at: key, gender: gender, birthDate: birthEdited ? birthDate : nil)
         error = nil
         if isOwner { onGreetingSaved(greeting.trimmingCharacters(in: .whitespacesAndNewlines)) }
         dismiss()
@@ -78,6 +90,7 @@ import SwiftUI
     var body: some View {
       LabeledContent("Año de nacimiento") {
         Button(String(calendar.component(.year, from: date ?? Self.currentYearDate))) {
+          FormKeyboard.dismiss()
           selectedYear = date.map { calendar.component(.year, from: $0) }
             ?? Calendar.current.component(.year, from: .now)
           showingPicker.toggle()
@@ -189,7 +202,7 @@ import SwiftUI
       }
       .scrollContentBackground(.hidden)
       .background(ClassicPalette.background.ignoresSafeArea())
-      .tint(ClassicPalette.ink)
+      .classicTint()
       .disabled(saving)
       .navigationTitle("Tu avatar")
       .navigationBarTitleDisplayMode(.inline)

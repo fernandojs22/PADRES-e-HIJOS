@@ -76,6 +76,20 @@
     var weeklyAllowance: WeeklyAllowance? = nil
     var handledAllowanceRequests: Set<UUID>? = nil
     var handledMovementEdits: Set<UUID>? = nil
+    var resetGeneration: Int? = nil
+
+    /// Vacía la alcancía personal sin perder su identidad ni su configuración.
+    func emptied(for generation: Int) -> Self? {
+      guard personalOwner == id, generation > (resetGeneration ?? 0) else { return nil }
+      return .init(
+        id: id, name: name, currency: currency, personalOwner: personalOwner,
+        movements: [], symbol: symbol, alias: alias, weeklyAllowance: weeklyAllowance,
+        resetGeneration: generation)
+    }
+
+    func acceptsLedgerWrites(in generation: Int) -> Bool {
+      (resetGeneration ?? 0) <= generation
+    }
 
     var displayName: String { alias ?? name }
     var balance: Int { movements.reduce(0) { $0 + $1.amount } }

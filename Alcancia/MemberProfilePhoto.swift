@@ -114,8 +114,8 @@ struct ProfilePhotoPicker: View {
 
 private struct AnimalOption: Identifiable {
   static let colors: [Color] = [
-    Color(hex: 0xCFE6FF), Color(hex: 0xC9F5DE), Color(hex: 0xFFD8E3), Color(hex: 0xFFE7A8),
-    Color(hex: 0xEBE5FF), Color(hex: 0xBFEFF3),
+    Color(light: 0xCFE6FF, dark: 0x2B4C7E), Color(light: 0xC9F5DE, dark: 0x1D5540), Color(light: 0xFFD8E3, dark: 0x643A55), Color(light: 0xFFE7A8, dark: 0x5C4716),
+    Color(light: 0xEBE5FF, dark: 0x3E346F), Color(light: 0xBFEFF3, dark: 0x1F5560),
   ]
   let id: String
   let index: Int
@@ -194,7 +194,7 @@ struct AvatarCameraBadge: View {
       .font(.footnote)
       .padding(7)
       .foregroundStyle(.white)
-      .background(Palette.ink, in: Circle())
+      .background(Palette.inkFill, in: Circle())
       .accessibilityHidden(true)
   }
 }

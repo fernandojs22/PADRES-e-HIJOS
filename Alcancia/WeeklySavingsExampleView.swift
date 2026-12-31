@@ -140,7 +140,7 @@ struct WeeklySavingsExampleView: View {
               .lineLimit(2).multilineTextAlignment(.center)
           }
           .frame(width: 142, height: 190)
-          .dreamCard(last ? Color(hex: 0xFFF8E0) : .white, padding: 12, radius: 26)
+          .dreamCard(last ? Color(light: 0xFFF8E0, dark: 0x463A1C) : Palette.surface, padding: 12, radius: 26)
           .overlay {
             if last {
               RoundedRectangle(cornerRadius: 26, style: .continuous)

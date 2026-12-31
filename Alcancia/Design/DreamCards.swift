@@ -24,7 +24,11 @@ struct DreamBankCard: View {
         DreamAvatar(avatar: bank.avatar, size: large ? 74 : 58)
         Spacer(minLength: 4)
         if large {
-          bank.shared ? DreamTag.shared : DreamTag.personal
+          // En tarjetas angostas, la etiqueta se cambia por su icono.
+          ViewThatFits(in: .horizontal) {
+            (bank.shared ? DreamTag.shared : DreamTag.personal).fixedSize()
+            badge
+          }
         } else {
           badge
         }
@@ -50,10 +54,10 @@ struct DreamBankCard: View {
   private var badge: some View {
     Image(systemName: bank.shared ? "person.2.fill" : "star.fill")
       .font(.system(size: 12, weight: .bold))
-      .foregroundStyle(bank.shared ? Color(hex: 0x50359F) : Color(hex: 0x154A96))
+      .foregroundStyle(bank.shared ? Color(light: 0x50359F, dark: 0xCDBEFF) : Color(light: 0x154A96, dark: 0xA9CEFF))
       .padding(.horizontal, 10)
       .frame(height: 27)
-      .background(bank.shared ? Palette.lilac : Color(hex: 0xEAF4FF), in: Capsule())
+      .background(bank.shared ? Palette.lilac : Color(light: 0xEAF4FF, dark: 0x28456F), in: Capsule())
       .accessibilityLabel(bank.shared ? "Alcancía compartida" : "Alcancía personal")
   }
 }
@@ -92,7 +96,7 @@ private struct BankGoalStrip: View {
   var body: some View {
     HStack(spacing: 12) {
       if let goal {
-        DreamPictureTile(symbol: goal.displaySymbol, size: 38, background: .white)
+        DreamPictureTile(symbol: goal.displaySymbol, size: 38, background: Palette.surface)
         VStack(spacing: 5) {
           HStack {
             Text(verbatim: goal.name).lineLimit(1)
@@ -110,7 +114,7 @@ private struct BankGoalStrip: View {
     }
     .padding(.horizontal, 10)
     .padding(.vertical, 8)
-    .background(.white.opacity(0.78), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    .background(Palette.surface.opacity(0.78), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
   }
 }
 
@@ -192,7 +196,7 @@ struct MovementRow: View {
       : AnyLayout(HStackLayout(spacing: 8))
     HStack(spacing: 12) {
       DreamPictureTile(
-        symbol: symbol, size: 46, background: credit ? Color(hex: 0xD5F6E3) : Palette.rose)
+        symbol: symbol, size: 46, background: credit ? Color(light: 0xD5F6E3, dark: 0x1D5540) : Palette.rose)
       layout {
         VStack(alignment: .leading, spacing: 2) {
           Text(verbatim: title).dreamFont(16.5, .bold, relativeTo: .headline)

@@ -241,7 +241,7 @@ struct DreamToggleRow<Icon: View>: View {
       }
       .foregroundStyle(Palette.ink)
     }
-    .tint(Palette.blue)
+    .tint(Palette.blueFill)
     .padding(.vertical, 8)
   }
 }
@@ -294,7 +294,7 @@ struct DreamPINField: View {
         Text(verbatim: filled ? "•" : " ")
           .font(.system(size: 34, weight: .heavy, design: .rounded))
           .frame(width: 60, height: 72)
-          .background(.white, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+          .background(Palette.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
           .overlay {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
               .strokeBorder(
@@ -319,7 +319,8 @@ struct DreamPINField: View {
       let digits = String(value.filter { ("0"..."9").contains($0) }.prefix(4))
       if digits != value { pin = digits }
     }
-    .onAppear { focused = true }
+    .initialFormFocus { focused = true }
+    .formKeyboardDone(when: focused) { focused = false }
   }
 }
 

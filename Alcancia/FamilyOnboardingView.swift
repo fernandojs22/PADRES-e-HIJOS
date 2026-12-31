@@ -41,7 +41,12 @@
     /// Recuerda qué avatar ilustrado se eligió, para marcarlo en Mi perfil.
     static func animalKey(for photoKey: String) -> String { photoKey + ".animal" }
 
+    @MainActor
     static func load(at key: String) -> Self? {
+      FamilyPreferenceSync.shared.profile(at: key, local: loadLocal(at: key))
+    }
+
+    static func loadLocal(at key: String) -> Self? {
       guard let data = try? Data(contentsOf: file(for: key)) else { return nil }
       return try? JSONDecoder().decode(Self.self, from: data)
     }
@@ -66,7 +71,7 @@
         let artwork = Text(avatar)
           .font(.system(size: 100))
           .frame(width: 152, height: 152)
-          .background(Color(red: 0.95, green: 0.91, blue: 0.99))
+          .background(Color(light: 0xF2E8FC, dark: 0x2B2350))
         let renderer = ImageRenderer(content: artwork)
         renderer.scale = 2
         data = renderer.uiImage?.jpegData(compressionQuality: 0.85)
@@ -87,23 +92,23 @@
     @Environment(\.dismiss) private var dismiss
     let key: String
     let isOwner: Bool
-    let gender: FamilyOnboardingProfile.Gender
+    let gender: FamilyOnboardingProfile.Gender?
     let onGreetingSaved: (String) -> Void
     @State private var greeting: String
-    @State private var profile: FamilyOnboardingProfile
+    @State private var birthDate: Date?
+    @State private var birthEdited = false
     @State private var status: String?
 
     init(
-      key: String, nickname: String, isOwner: Bool, greeting: String,
-      gender: FamilyOnboardingProfile.Gender, onGreetingSaved: @escaping (String) -> Void
+      key: String, isOwner: Bool, greeting: String,
+      gender: FamilyOnboardingProfile.Gender?, onGreetingSaved: @escaping (String) -> Void
     ) {
       self.key = key
       self.isOwner = isOwner
       self.gender = gender
       self.onGreetingSaved = onGreetingSaved
       _greeting = State(initialValue: greeting)
-      _profile = State(initialValue: FamilyOnboardingProfile.load(at: key) ?? .init(
-        nickname: nickname, gender: .unspecified, birthDate: nil, avatar: ""))
+      _birthDate = State(initialValue: FamilyOnboardingProfile.load(at: key)?.birthDate)
     }
 
     var body: some View {
@@ -116,14 +121,18 @@
             TextField("Nombre", text: $greeting)
               .multilineTextAlignment(.trailing)
               .textContentType(.givenName)
-              .textInputAutocapitalization(.words)
-              .submitLabel(.done)
+              .formKeyboard(capitalization: .words)
               .accessibilityLabel("Nombre para el saludo")
               .onChange(of: greeting) { _, value in greeting = String(value.prefix(40)) }
           }
           .dreamField()
         }
-        VStack(spacing: 8) { BirthYearField(date: $profile.birthDate) }
+        VStack(spacing: 8) { BirthYearField(date: Binding(
+          get: { birthDate },
+          set: {
+            birthDate = $0
+            birthEdited = true
+          })) }
           .tint(Palette.ink)
           .dreamField()
         Button(action: save) {
@@ -135,13 +144,15 @@
             .foregroundStyle(Palette.muted)
         }
       }
+      .onChange(of: FamilyOnboardingProfile.load(at: key)?.birthDate) { _, restored in
+        if !birthEdited { birthDate = restored }
+      }
     }
 
     private func save() {
       do {
-        if profile.birthDate == nil { profile.birthDate = BirthYearField.currentYearDate }
-        profile.gender = gender
-        try profile.save(at: key)
+        try FamilyPreferenceSync.shared.saveProfile(
+          at: key, gender: gender, birthDate: birthEdited ? birthDate : nil)
         status = "Cambios guardados."
         if isOwner { onGreetingSaved(greeting.trimmingCharacters(in: .whitespacesAndNewlines)) }
         dismiss()
@@ -161,6 +172,9 @@
     @State private var gender = FamilyOnboardingProfile.Gender.masculine
     @State private var birthDate: Date? = BirthYearField.currentYearDate
     @State private var showingAvatars = false
+    @FocusState private var focusedField: ProfileInput?
+
+    private enum ProfileInput { case familyName, nickname }
 
     init(
       isOwner: Bool, cancel: (() -> Void)? = nil,
@@ -181,15 +195,21 @@
         VStack(spacing: 10) {
           if isOwner {
             TextField("Nombre de la familia", text: $familyName)
+              .focused($focusedField, equals: .familyName)
               .textInputAutocapitalization(.words)
+              .submitLabel(.next)
+              .onSubmit { focusedField = .nickname }
               .dreamField()
           }
           TextField("Nombre corto o apodo", text: $nickname)
+            .focused($focusedField, equals: .nickname)
             .textInputAutocapitalization(.words)
+            .submitLabel(.done)
+            .onSubmit { focusedField = nil }
             .dreamField()
         }
         .dreamCard(padding: 12)
-        DreamCaption("Tu apodo aparece en la alcancía. El año de nacimiento se guarda en este iPhone.")
+        DreamCaption("Tu apodo aparece en la alcancía. El género y el año se respaldan en tu iCloud privado.")
       } secondary: {
         VStack(spacing: 10) {
           HStack(spacing: 10) {
@@ -200,7 +220,7 @@
                   .foregroundStyle(gender == option ? .white : Palette.ink)
                   .frame(maxWidth: .infinity, minHeight: 54)
                   .background(
-                    gender == option ? Palette.blue : Palette.sky,
+                    gender == option ? Palette.blueFill : Palette.sky,
                     in: RoundedRectangle(cornerRadius: 18, style: .continuous))
               }
               .buttonStyle(DreamPressStyle())
@@ -214,7 +234,10 @@
             .dreamField()
         }
         .dreamCard(padding: 12)
-        Button { showingAvatars = true } label: {
+        Button {
+          focusedField = nil
+          showingAvatars = true
+        } label: {
           DreamButtonLabel("Continuar", systemImage: "arrow.right")
         }
         .buttonStyle(DreamPressStyle())
@@ -226,6 +249,9 @@
           }
           .buttonStyle(DreamPressStyle())
         }
+      }
+      .initialFormFocus {
+        if focusedField == nil { focusedField = isOwner ? .familyName : .nickname }
       }
       .navigationDestination(isPresented: $showingAvatars) {
         FamilyAvatarSelectionView(avatars: gender.avatars(isOwner: isOwner), isOwner: isOwner) { avatar, photo in
@@ -262,6 +288,7 @@
     var body: some View {
       LabeledContent("Año de nacimiento") {
         Button(String(calendar.component(.year, from: date ?? Self.currentYearDate))) {
+          FormKeyboard.dismiss()
           selectedYear = date.map { calendar.component(.year, from: $0) }
             ?? Calendar.current.component(.year, from: .now)
           showingPicker.toggle()
@@ -325,7 +352,7 @@
                   if selected == avatar {
                     Image(systemName: "checkmark.circle.fill")
                       .font(.system(size: 26, weight: .heavy))
-                      .foregroundStyle(.white, Palette.blue)
+                      .foregroundStyle(.white, Palette.blueFill)
                   }
                 }
                 .accessibilityHidden(true)

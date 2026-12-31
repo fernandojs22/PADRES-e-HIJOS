@@ -47,11 +47,14 @@ los vigentes en `AGENTS.md`:
 - Módulos 7, 8 y 9 cerrados en Release. La última compilación registrada en
   TestFlight es 1.8.6 (10).
 - Pendiente la validación entre dos cuentas de iCloud en CloudKit Production.
-- Pendientes el modo oscuro y la revisión visual de los dos idiomas.
+- La app sigue el modo oscuro del sistema. Usar colores de `Palette` o
+  `ClassicPalette`, nunca `.white` como fondo: reglas en «Interfaz y activos»
+  de `AGENTS.md`. Falta probarlo en dispositivos reales.
+- Pendiente la revisión visual de los dos idiomas.
 - El diseño infantil aprobado está implementado en iPhone y iPad. Sus piezas
   comunes están en `Alcancia/Design/`; reusarlas y no agregar fondos PNG.
   Las pantallas pendientes usan `Design/DreamPage.swift` (una columna en
-  iPhone, dos en iPad horizontal). Conceptos, y foto y accesos de la alcancía
+  iPhone, dos en iPad horizontal). La foto y los accesos de la alcancía
   compartida conservan el diseño anterior.
 - Hay dos líneas gráficas, infantil (`Design/`) y sencilla (`Classic/`). No
   cambiarlas ni mezclarlas: reglas en «Las dos líneas gráficas» de `AGENTS.md`.

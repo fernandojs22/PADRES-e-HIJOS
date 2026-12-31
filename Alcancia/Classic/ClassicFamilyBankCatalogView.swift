@@ -61,7 +61,7 @@ import UIKit
               .labelsHidden()
             }
             .padding(16)
-            .background(.white, in: RoundedRectangle(cornerRadius: 18))
+            .background(ClassicPalette.surface, in: RoundedRectangle(cornerRadius: 18))
             if filter != .shared, let legacyDestination {
               NavigationLink("Alcancía vinculada anteriormente", destination: legacyDestination)
             }
@@ -383,7 +383,7 @@ import UIKit
       }
       .padding(18)
       .frame(maxWidth: .infinity, minHeight: 144, alignment: .leading)
-      .background(shared ? Color.white : ClassicPalette.mint, in: RoundedRectangle(cornerRadius: 24))
+      .background(shared ? ClassicPalette.surface : ClassicPalette.mint, in: RoundedRectangle(cornerRadius: 24))
       .overlay(alignment: .topTrailing) {
         if shared { ClassicSharedPiggyBankBadge().padding(8) }
       }
@@ -559,7 +559,7 @@ import UIKit
       }
       .scrollContentBackground(.hidden)
       .background(ClassicPalette.background.ignoresSafeArea())
-      .tint(ClassicPalette.ink)
+      .classicTint()
       .navigationTitle(bank.displayName)
       .navigationBarTitleDisplayMode(.inline)
       .refreshable { await refresh() }
@@ -817,7 +817,7 @@ import UIKit
         Toggle("Activar mesada", isOn: $enabled)
         if enabled {
           TextField("Monto semanal (\(currency))", text: $amount)
-            .keyboardType(.numberPad)
+            .formKeyboard(.numberPad, initialFocus: true)
           Picker("Día de entrega", selection: $weekday) {
             ForEach(1...7, id: \.self) { day in
               Text(Self.weekdayName(day)).tag(day)

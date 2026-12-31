@@ -88,7 +88,7 @@
         VStack(alignment: .leading, spacing: 8) {
           DreamFieldLabel(title: "Nombre de la alcancía")
           TextField("Nombre de la alcancía", text: $name)
-            .textInputAutocapitalization(.words)
+            .formKeyboard(capitalization: .words, initialFocus: canEdit())
             .disabled(saving)
             .onChange(of: name) { _, _ in requestID = UUID() }
             .dreamField()

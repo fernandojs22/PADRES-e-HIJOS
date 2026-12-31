@@ -4,7 +4,7 @@ import SwiftUI
 struct ClassicWeeklySavingsExampleView: View {
   @Environment(\.savingsGoalWorkspace) private var workspace
   var goal: SavingsGoal = .skates
-  private let ink = Color(red: 0.13, green: 0.10, blue: 0.31)
+  private let ink = ClassicPalette.ink
 
   private var currentGoal: SavingsGoal? {
     if let workspace { return workspace.goal(goal.id) }
@@ -32,7 +32,7 @@ struct ClassicWeeklySavingsExampleView: View {
           }
           .padding(20)
           .frame(maxWidth: .infinity, alignment: .leading)
-          .background(.white, in: RoundedRectangle(cornerRadius: 20))
+          .background(ClassicPalette.surface, in: RoundedRectangle(cornerRadius: 20))
           suggestion(for: goal)
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -47,7 +47,7 @@ struct ClassicWeeklySavingsExampleView: View {
         ContentUnavailableView("Meta no disponible", systemImage: "calendar.badge.exclamationmark")
       }
     }
-    .background(Color(red: 0.99, green: 0.97, blue: 0.95).ignoresSafeArea())
+    .background(ClassicPalette.background.ignoresSafeArea())
     .foregroundStyle(ink)
     .navigationTitle(currentGoal?.shared == true ? "Ahorro familiar" : "Mi ahorro cada semana")
     .navigationBarTitleDisplayMode(.inline)

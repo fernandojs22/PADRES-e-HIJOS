@@ -1,22 +1,52 @@
 {
   "sourceLanguage" : "es",
   "strings" : {
-    "Dinero cada semana" : {
+    "Montos a un toque" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Money every week"
+            "value" : "Amounts one tap away"
           }
         }
       }
     },
-    "Elige cuánto y qué día." : {
+    "¿De dónde viene?" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose how much and which day."
+            "value" : "Where is it from?"
+          }
+        }
+      }
+    },
+    "Eliminar %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete %@"
+          }
+        }
+      }
+    },
+    "¿Quitar este concepto?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove this description?"
+          }
+        }
+      }
+    },
+    "Toca la papelera para quitar un concepto. Los depósitos anteriores conservan su descripción." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the trash can to remove a description. Earlier deposits keep their description."
           }
         }
       }
@@ -1103,7 +1133,6 @@
       }
     },
     "Activar mesada" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2717,6 +2746,16 @@
         }
       }
     },
+    "Comprueba la conexión. Si cambiaste los montos en otro dispositivo, vuelve a abrir esta pantalla." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check your connection. If you changed the amounts on another device, reopen this screen."
+          }
+        }
+      }
+    },
     "Comprueba los datos" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3152,6 +3191,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Crea una familia en iCloud. Podrás invitar a alguien desde tu iPhone."
+          }
+        }
+      }
+    },
+    "Creación de metas" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New goals"
           }
         }
       }
@@ -3664,6 +3714,16 @@
         }
       }
     },
+    "Depósitos, retiros y metas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deposits, withdrawals, and goals"
+          }
+        }
+      }
+    },
     "Desactivada" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3850,12 +3910,21 @@
       }
     },
     "Día de entrega" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Allowance day"
+          }
+        }
+      }
+    },
+    "Dinero cada semana" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Money every week"
           }
         }
       }
@@ -4424,6 +4493,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose a photo from the library"
+          }
+        }
+      }
+    },
+    "Elige cuánto y qué día." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose how much and which day."
           }
         }
       }
@@ -5755,6 +5834,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Save goal"
+          }
+        }
+      }
+    },
+    "Guardar montos" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save amounts"
           }
         }
       }
@@ -7487,6 +7577,28 @@
         }
       }
     },
+    "Monto sugerido %lld" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggested amount %lld"
+          }
+        }
+      }
+    },
+    "Montos rápidos" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quick amounts"
+          }
+        }
+      }
+    },
     "Mostramos las primeras %@ semanas." : {
 
     },
@@ -7839,6 +7951,17 @@
         }
       }
     },
+    "No se pudieron guardar los cambios." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not save your changes."
+          }
+        }
+      }
+    },
     "No se pudieron guardar los datos de tu perfil." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7846,6 +7969,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your profile details could not be saved."
+          }
+        }
+      }
+    },
+    "No se pudieron guardar los montos." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not save the amounts."
           }
         }
       }
@@ -9119,6 +9253,17 @@
         }
       }
     },
+    "Retiros y gastos" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Withdrawals and spending"
+          }
+        }
+      }
+    },
     "Reverso de un movimiento" : {
       "localizations" : {
         "en" : {
@@ -9180,6 +9325,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Review local goals before applying iCloud changes."
+          }
+        }
+      }
+    },
+    "Revisa que los montos sean positivos, no se repitan y no excedan el límite de una meta." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use positive amounts with no repeats. Keep them within the savings goal limit."
           }
         }
       }
@@ -10157,6 +10312,17 @@
         }
       }
     },
+    "Tu apodo aparece en la alcancía. El género y el año se respaldan en tu iCloud privado." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your nickname appears on your piggy bank. Your gender and birth year are backed up privately in iCloud."
+          }
+        }
+      }
+    },
     "Tu apodo aparece en tu alcancía. El año de nacimiento es opcional y se guarda en este iPhone." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -10573,6 +10739,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usa la misma cuenta de iCloud con la que creaste tu familia o aceptaste la invitación."
+          }
+        }
+      }
+    },
+    "Usa montos enteros sin repetir en cada lista. Los campos vacíos se omiten." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use whole amounts without repeats in each list. Empty fields are skipped."
           }
         }
       }

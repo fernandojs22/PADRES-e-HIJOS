@@ -304,7 +304,7 @@ import SwiftUI
             {
               try? await Task.sleep(for: .seconds(8))
               guard !Task.isCancelled else { return }
-              await bankCatalogState.refresh(bankCatalog, isActive: canDisplay)
+              await bankCatalogState.refresh(bankCatalog, isActive: canReadCatalog)
               try? await Task.sleep(for: .seconds(22))
             } else {
               try? await Task.sleep(for: .seconds(30))
@@ -416,6 +416,10 @@ import SwiftUI
       Task { await synchronize() }
     }
 
+    private func canReadCatalog() -> Bool {
+      canDisplay() && !sync.resetting
+    }
+
     private func canQueueCatalogChanges() -> Bool {
       canDisplay() && !sync.resetting && !sync.resetPending
     }
@@ -431,7 +435,7 @@ import SwiftUI
 
     private var depositConceptsKey: String? {
       guard family.isOwner, let accountKey else { return nil }
-      return "depositConcepts.\(accountKey).\(family.familyID.uuidString)"
+      return FamilyPreferenceSync.conceptsKey(account: accountKey, familyID: family.familyID)
     }
 
     private func profileView() -> AnyView {
@@ -468,7 +472,6 @@ import SwiftUI
             }
             ClassicFamilyProfileFields(
               key: FamilyOnboardingProfile.photoKey(account: accountKey, family: family),
-              nickname: family.isOwner ? (family.ownerNickname ?? family.ownerGivenName ?? "") : "",
               isOwner: family.isOwner, greeting: greetingName
             ) { name in
               greetingName = name
@@ -483,9 +486,18 @@ import SwiftUI
       AnyView(Group {
         Section("Preferencias") {
           if family.isOwner { AdministratorSimpleModeToggle() }
-          if let depositConceptsKey {
+          if family.isOwner, let accountKey {
             NavigationLink {
-              ClassicDepositConceptsEditor(storageKey: depositConceptsKey)
+              ClassicFamilyQuickAmountsEditor(
+                store: store, family: family, account: accountKey, canEdit: canAccess)
+            } label: {
+              Label("Montos rápidos", systemImage: "number.circle.fill")
+            }
+          }
+          if let depositConceptsKey, let profilePhotoStorageKey {
+            NavigationLink {
+              ClassicDepositConceptsEditor(
+              storageKey: depositConceptsKey, profileKey: profilePhotoStorageKey)
             } label: {
               Label("Conceptos de depósito", systemImage: "list.bullet")
             }
@@ -533,11 +545,15 @@ import SwiftUI
             Button("Borrar datos", role: .destructive) {
               Task {
                 guard canResetFamilyData else { return }
-                bankCatalogState.clearCache()
                 resetMessage = await sync.reset(
-                  family: family, store: store, context: context, isSelected: isSelected)
+                  family: family, store: store, context: context,
+                  catalogState: bankCatalogState, isSelected: isSelected)
                 reloadSnapshots()
                 showingResetResult = true
+                if !sync.resetPending {
+                  await bankCatalogState.refresh(
+                    bankCatalog, restartAfterCurrent: true, isActive: canReadCatalog)
+                }
               }
             }
           } message: {
@@ -559,9 +575,9 @@ import SwiftUI
       let previousSpending = sync.memberLocalSpending
       let previousBanks = bankCatalogState.snapshot.banks
       if !family.isOwner { Task { await publishMemberPortrait() } }
-      await bankCatalogState.refresh(bankCatalog, isActive: canDisplay)
+      await bankCatalogState.refresh(bankCatalog, isActive: canReadCatalog)
       if queueOnboardingNickname() {
-        await bankCatalogState.refresh(bankCatalog, isActive: canDisplay)
+        await bankCatalogState.refresh(bankCatalog, isActive: canReadCatalog)
       }
       let catalogNotified = canChangeLedger ? await deliverCatalogNotifications() : false
       await sync.synchronize(

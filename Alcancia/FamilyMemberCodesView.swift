@@ -140,6 +140,7 @@
     @State private var pin = ""
     @State private var confirmation = ""
     @State private var showingRemoval = false
+    @State private var removingMember = false
     @State private var showingDisable = false
     @State private var status: String?
     @State private var cotitular: Bool?
@@ -177,13 +178,13 @@
               DreamTag(
                 title: enabled ? "Activada" : "Desactivada",
                 systemImage: enabled ? "checkmark.circle.fill" : nil, background: Palette.mint,
-                color: Color(hex: 0x0A5C35))
+                color: Color(light: 0x0A5C35, dark: 0x86E8B4))
             }
             SecureField("PIN de 4 dígitos", text: $pin)
-              .keyboardType(.numberPad)
+              .formKeyboard(.numberPad, initialFocus: !isWorking)
               .dreamField()
             SecureField("Repite el PIN", text: $confirmation)
-              .keyboardType(.numberPad)
+              .formKeyboard(.numberPad)
               .dreamField()
             if !confirmation.isEmpty && confirmation != pin {
               DreamCaption("Los códigos deben coincidir.")
@@ -218,6 +219,7 @@
       .disabled(isWorking)
       .navigationTitle(member.name)
       .task { await load() }
+      .overlay { if removingMember { FamilyActionProgress("Retirando miembro…") } }
       .confirmationDialog("¿Retirar a este miembro?", isPresented: $showingRemoval) {
         Button("Retirar miembro", role: .destructive) { Task { await removeMember() } }
       } message: {
@@ -262,7 +264,11 @@
     private func removeMember() async {
       guard !isWorking, canEdit() else { return }
       isWorking = true
-      defer { isWorking = false }
+      removingMember = true
+      defer {
+        isWorking = false
+        removingMember = false
+      }
       do {
         try await state.remove(member, from: catalog, isActive: canEdit)
         onRemoved()

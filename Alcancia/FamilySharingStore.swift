@@ -90,6 +90,7 @@
     private static let ledgerRecipientField = "personalHistoryRecipient"
     private static let ledgerGenerationField = "ledgerGeneration"
     private static let ledgerResetField = "ledgerResetPending"
+    private static let quickAmountsField = "quickAmounts"
 
     @ObservationIgnored lazy var container = CKContainer(
       identifier: "iCloud.do.fernandojs.cofredesuenos.pruebas")
@@ -103,6 +104,7 @@
     private(set) var share: CKShare?
     private var confirmedInvitation: ConfirmedInvitation?
     private var notificationSettings: [UUID: FamilyNotificationPreferences] = [:]
+    private var quickAmountSnapshots: [String: FamilyQuickAmounts.Snapshot] = [:]
     private var invitationSummary: InvitationSummary?
     private var invitationSummaryFamilyID: UUID?
     private(set) var deferredExpensePending = false
@@ -566,7 +568,83 @@
         try await container.userRecordID() == account, revision == accountRevision
       else { throw Failure.invalidShare }
       notificationSettings[family.familyID] = Self.notificationPreferences(from: record)
+      let key = Self.ledgerKey(for: account)
+      if accountLedgerKey == key, let snapshot = try? Self.quickAmountSnapshot(from: record) {
+        cacheQuickAmounts(snapshot, for: family, account: key)
+      }
       return (account, state.number)
+    }
+
+    private func quickAmountsKey(for family: Membership, account: String) -> String {
+      "family.quickAmounts.\(account).\(family.familyID).\(family.isOwner)"
+    }
+
+    private func cachedQuickAmounts(for key: String) -> FamilyQuickAmounts.Snapshot? {
+      quickAmountSnapshots[key] ?? UserDefaults.standard.data(forKey: key).flatMap {
+        guard let cached = try? JSONDecoder().decode(FamilyQuickAmounts.Snapshot.self, from: $0),
+          cached.revision >= 0, cached.amounts.isValid
+        else { return nil }
+        return cached
+      }
+    }
+
+    func quickAmounts(for family: Membership, account: String) -> FamilyQuickAmounts {
+      cachedQuickAmounts(for: quickAmountsKey(for: family, account: account))?.amounts
+        ?? .defaults
+    }
+
+    private func cacheQuickAmounts(
+      _ snapshot: FamilyQuickAmounts.Snapshot, for family: Membership, account: String
+    ) {
+      let key = quickAmountsKey(for: family, account: account)
+      let previous = cachedQuickAmounts(for: key)
+      guard previous != snapshot, previous.map({ $0.revision <= snapshot.revision }) ?? true
+      else { return }
+      quickAmountSnapshots[key] = snapshot
+      UserDefaults.standard.set(try? JSONEncoder().encode(snapshot), forKey: key)
+    }
+
+    private static func quickAmountSnapshot(from record: CKRecord) throws
+      -> FamilyQuickAmounts.Snapshot
+    {
+      guard let data = record[quickAmountsField] as? Data else { return .initial }
+      let snapshot = try JSONDecoder().decode(FamilyQuickAmounts.Snapshot.self, from: data)
+      guard snapshot.revision > 0, snapshot.amounts.isValid else { throw Failure.invalidShare }
+      return snapshot
+    }
+
+    func saveQuickAmounts(
+      _ amounts: FamilyQuickAmounts, replacing baseline: FamilyQuickAmounts, in family: Membership,
+      account: String, isSelected: () -> Bool
+    ) async throws {
+      guard amounts.isValid, family.isOwner, isSelected(), memberships.contains(family),
+        accountLedgerKey == account, !ledgerAccessNeedsCheck
+      else { throw Failure.invalidShare }
+
+      let revision = accountRevision
+      let database = container.privateCloudDatabase
+      let user = try await container.userRecordID()
+      guard Self.ledgerKey(for: user) == account else { throw Failure.accountChanged }
+      let record = try await readOwnedFamily(family, in: database)
+      guard try await container.userRecordID() == user, revision == accountRevision,
+        accountLedgerKey == account, isSelected(), memberships.contains(family),
+        !ledgerAccessNeedsCheck
+      else { throw Failure.accountChanged }
+
+      let current = try Self.quickAmountSnapshot(from: record)
+      cacheQuickAmounts(current, for: family, account: account)
+      if current.amounts == amounts { return }
+      guard current.amounts == baseline, current.revision < Int.max else { throw Failure.invalidShare }
+
+      let update = FamilyQuickAmounts.Snapshot(revision: current.revision + 1, amounts: amounts)
+      record[Self.quickAmountsField] = try JSONEncoder().encode(update)
+      let result = try await database.modifyRecords(
+        saving: [record], deleting: [], savePolicy: .ifServerRecordUnchanged)
+      guard let saved = result.saveResults[record.recordID] else { throw Failure.invalidShare }
+      _ = try saved.get()
+      if revision == accountRevision && accountLedgerKey == account && isSelected() {
+        cacheQuickAmounts(update, for: family, account: account)
+      }
     }
 
     func legacyBankMember(
@@ -635,7 +713,7 @@
     func resetLedger(
       in family: Membership, resuming previousAttempt: Int?, isSelected: () -> Bool,
       clearLocal: (Int) throws -> Void
-    ) async throws {
+    ) async throws -> FamilyBankCatalog.Snapshot? {
       guard family.isOwner, memberships.contains(family), isSelected(), !ledgerAccessNeedsCheck
       else { throw Failure.invalidShare }
       let database = container.privateCloudDatabase
@@ -653,7 +731,7 @@
       try await checkSession()
       if let previousAttempt, state.number >= previousAttempt, !state.pending {
         try clearLocal(state.number)
-        return
+        return nil
       }
       let generation: Int
       if state.pending {
@@ -666,15 +744,24 @@
         try await Self.saveLedgerState(record, in: database)
       }
 
-      try await checkSession()
+      func checkPendingReset() async throws {
+        try await checkSession()
+        let current = try await readOwnedFamily(family, in: database)
+        guard try Self.ledgerState(from: current) == .init(number: generation, pending: true),
+          isSelected()
+        else { throw Failure.invalidShare }
+      }
+
+      try await checkPendingReset()
       try clearLocal(generation)
       for channel in ExpenseSharingTrial.allCases {
-        try await checkSession()
+        try await checkPendingReset()
         try await channel.removeLedgerData(
           familyID: family.familyID, before: generation, in: database)
       }
 
-      try await FamilyBankCatalog(store: self, family: family).removeAllBanks()
+      let snapshot = try await FamilyBankCatalog(store: self, family: family).resetBanks(
+        account: account, generation: generation, checkReset: checkPendingReset)
       let latest = try await readOwnedFamily(family, in: database)
       guard try Self.ledgerState(from: latest).number == generation else {
         throw Failure.invalidShare
@@ -684,6 +771,7 @@
         latest[Self.ledgerResetField] = 0
         try await Self.saveLedgerState(latest, in: database)
       }
+      return snapshot
     }
 
     private static func saveLedgerState(_ record: CKRecord, in database: CKDatabase) async throws {

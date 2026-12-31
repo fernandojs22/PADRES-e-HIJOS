@@ -96,6 +96,7 @@ import SwiftUI
     @State private var pin = ""
     @State private var confirmation = ""
     @State private var showingRemoval = false
+    @State private var removingMember = false
     @State private var showingDisable = false
     @State private var status: String?
     @State private var cotitular: Bool?
@@ -116,9 +117,9 @@ import SwiftUI
           if let enabled {
             LabeledContent("Protección", value: enabled ? "Activada" : "Desactivada")
             SecureField("PIN de 4 dígitos", text: $pin)
-              .keyboardType(.numberPad)
+              .formKeyboard(.numberPad, initialFocus: !isWorking)
             SecureField("Repite el PIN", text: $confirmation)
-              .keyboardType(.numberPad)
+              .formKeyboard(.numberPad)
             if !confirmation.isEmpty && confirmation != pin {
               Text("Los códigos deben coincidir.")
                 .foregroundStyle(.secondary)
@@ -152,6 +153,7 @@ import SwiftUI
       .disabled(isWorking)
       .navigationTitle(member.name)
       .task { await load() }
+      .overlay { if removingMember { FamilyActionProgress("Retirando miembro…") } }
       .confirmationDialog("¿Retirar a este miembro?", isPresented: $showingRemoval) {
         Button("Retirar miembro", role: .destructive) { Task { await removeMember() } }
       } message: {
@@ -193,7 +195,11 @@ import SwiftUI
     private func removeMember() async {
       guard !isWorking, canEdit() else { return }
       isWorking = true
-      defer { isWorking = false }
+      removingMember = true
+      defer {
+        isWorking = false
+        removingMember = false
+      }
       do {
         try await state.remove(member, from: catalog, isActive: canEdit)
         onRemoved()

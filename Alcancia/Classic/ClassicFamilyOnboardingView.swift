@@ -60,6 +60,7 @@ import SwiftUI
       do {
         try FamilyPreferenceSync.shared.saveProfile(
           at: key, gender: gender, birthDate: birthEdited ? birthDate : nil)
+        if isOwner { try FamilyPreferenceSync.shared.saveGreeting(greeting.trimmingCharacters(in: .whitespacesAndNewlines), at: key) }
         error = nil
         if isOwner { onGreetingSaved(greeting.trimmingCharacters(in: .whitespacesAndNewlines)) }
         dismiss()

@@ -1231,6 +1231,31 @@ la app. Queda por medir la entrega automática con la app en segundo plano.
 
 [cloudkit-network-failure]: https://developer.apple.com/documentation/cloudkit/ckerror/code/networkfailure
 
+### Preparación de pruebas de StoreKit
+
+Si la beta muestra «Las compras todavía no están disponibles», comprueba
+en App Store Connect > Business el estado de la entidad legal y del
+acuerdo de apps de pago, y verifica la disponibilidad de los productos.
+La beta 1.0.0 (1) puede bloquear la entrada del administrador. La
+compilación 1.0.0 (2) retira temporalmente ese bloqueo mientras se
+completa la validación de compras.
+
+El archivo `Configuracion/Administrador-pruebas.storekit` define una
+prueba gratuita y un desbloqueo de US$0.99 para la configuración local.
+`AdministratorPurchaseStore` verifica transacciones y calcula una hora
+para entornos de prueba y 60 días para Production. Para probar localmente,
+abre el esquema en Xcode, entra en **Edit Scheme > Run > Options** y elige
+`Configuracion/Administrador-pruebas.storekit` en **StoreKit Configuration**.
+Comprueba el inicio de la prueba, el acceso, el vencimiento después de
+una hora, la compra y **Restaurar compra** tras reinstalar. Xcode permite
+gestionar las transacciones de prueba desde **Debug > StoreKit**.
+
+Para TestFlight deben existir ambos productos no consumibles en App Store
+Connect con los identificadores del archivo. Configura la prueba gratuita
+y el precio de prueba antes de distribuir la compilación. La duración de
+una hora también se aplica en sandbox. La disponibilidad de los productos,
+el flujo completo y la restauración aún requieren validación en dispositivos.
+
 ### Borrar los datos de la familia
 
 En ambos iPhone, instala una compilación actualizada de Debug o Release.
@@ -1705,3 +1730,35 @@ un movimiento admite el separador decimal, y que los formularios de
 correo y enlace muestran sus teclados respectivos. **Listo** oculta
 el teclado numérico. En el registro, **Siguiente** pasa del nombre de la
 familia al apodo. Con VoiceOver activo, el usuario elige el foco inicial.
+
+### Prueba voluntaria de StoreKit en TestFlight
+
+La compilación 1.0.0 (3) añade **Mi perfil → Prueba de StoreKit** al
+administrador en Debug y cuando se detecta el recibo de sandbox de TestFlight.
+Permite consultar productos, iniciar la prueba de una hora, comprar el
+desbloqueo y restaurar sin bloquear el acceso existente. El precio se obtiene
+de Apple y el recibo de sandbox no supone un cargo real. La disponibilidad del
+acceso de prueba y las transacciones aún requieren validación en un iPhone con
+TestFlight. La ficha del producto gratuito usa un nombre sin duración; la beta calcula una hora. Los estados y el vencimiento no constituyen aún validación
+para publicación.
+
+El build 1.0.0 (3) se archivó y subió correctamente; App Store Connect lo
+mostró en procesamiento. Falta asignarlo a Pruebas internas y comprobarlo en
+el iPhone. Compilaron Debug y Release y pasó la prueba automatizada de duración.
+
+En TestFlight el creador confirmó que el desbloqueo apareció a US$0.99 tras
+esperar aproximadamente una hora, y que su compra se reconoció después de
+reinstalar la aplicación. La prueba del vencimiento y del botón de
+restauración quedan pendientes de confirmación explícita.
+
+La beta mostró que `FamilyPrivatePreferences` aún no estaba desplegado en
+CloudKit Production, aunque existía en Development. El perfil del
+administrador guarda apodo y retrato en un registro privado separado por
+cuenta y familia, para que versiones anteriores no los sobrescriban. Los cambios locales esperan sincronización; desinstalar
+antes de que se confirme la subida puede perderlos. La actualización requiere
+revisar el esquema completo que CloudKit propone publicar y validar la
+recuperación en TestFlight después de actualizar la app.
+
+Para esta corrección compilaron Debug y Release y pasaron dos pruebas locales
+de preferencias. Falta publicar el esquema de CloudKit y validar el respaldo
+y la recuperación real antes de considerar corregida la reinstalación.

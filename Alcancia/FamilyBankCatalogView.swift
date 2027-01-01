@@ -522,8 +522,8 @@
       if bank.personalOwner == nil {
         return .shared(symbol: bank.symbol, photo: confirmedSnapshot.sharedPhotos?[bank.id])
       }
-      guard isOwner else { return .profile(defaultAsset: "Xavier") }
-      if bank.id == confirmedSnapshot.ownerBankID { return .profile(defaultAsset: "Avatar") }
+      guard isOwner else { return .profile(defaultAsset: "") }
+      if bank.id == confirmedSnapshot.ownerBankID { return .profile(defaultAsset: "") }
       return confirmedSnapshot.memberPhotos?[bank.id].map(BankAvatar.photo) ?? .unknown
     }
 

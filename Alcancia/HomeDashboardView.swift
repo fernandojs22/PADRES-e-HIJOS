@@ -190,7 +190,7 @@ struct HomeDashboardView: View {
   // MARK: - Miembro
 
   private var avatar: BankAvatar {
-    .profile(defaultAsset: role == .administrator ? "Avatar" : "Xavier")
+    .profile(defaultAsset: "")
   }
 
   private var memberName: String? {

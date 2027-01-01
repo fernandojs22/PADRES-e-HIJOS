@@ -44,7 +44,7 @@ struct HomeView: View {
   }
 
   private var avatar: BankAvatar {
-    .profile(defaultAsset: role == .administrator ? "Avatar" : "Xavier")
+    .profile(defaultAsset: "")
   }
 
   private var destinations: [HomeDestination] {

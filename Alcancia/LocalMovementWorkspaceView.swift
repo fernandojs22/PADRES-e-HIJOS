@@ -272,8 +272,8 @@
         .onAppear {
           allowanceRemindersActive = true
           if family.isOwner, let accountKey {
-            greetingName = UserDefaults.standard.string(forKey: "administrator.greeting.\(accountKey)") ?? ""
             let key = FamilyOnboardingProfile.photoKey(account: accountKey, family: family)
+            greetingName = UserDefaults.standard.string(forKey: key + ".greeting") ?? ""
             if UserDefaults.standard.data(forKey: key) == nil,
               let profile = FamilyOnboardingProfile.load(at: key), !profile.avatar.isEmpty {
               try? profile.saveAvatar(at: key)
@@ -284,6 +284,12 @@
               accountKey: accountKey, familyID: family.familyID, isOwner: family.isOwner))
           }
           store.observeLedgerChanges(id: remoteObserverID) { await synchronize() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
+          guard family.isOwner, let accountKey,
+            let restored = UserDefaults.standard.string(forKey: FamilyOnboardingProfile.photoKey(account: accountKey, family: family) + ".greeting"),
+            restored != greetingName else { return }
+          greetingName = restored
         }
         .onDisappear {
           allowanceRemindersActive = false
@@ -500,7 +506,7 @@
             isOwner: family.isOwner, greeting: greetingName, gender: gender
           ) { name in
             greetingName = name
-            UserDefaults.standard.set(name, forKey: "administrator.greeting.\(accountKey)")
+            UserDefaults.standard.set(name, forKey: FamilyOnboardingProfile.photoKey(account: accountKey, family: family) + ".greeting")
           }
         }
       })

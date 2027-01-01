@@ -1,0 +1,6 @@
+# Archivos locales de macOS
+.DS_Store
+
+# Estado visual y preferencias personales de Xcode
+*.xcuserstate
+xcuserdata/

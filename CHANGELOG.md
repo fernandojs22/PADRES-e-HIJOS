@@ -2,6 +2,15 @@
 
 ## Sin publicar
 
+- La beta permite nuevamente entrar a las familias mientras se corrige y
+  valida la disponibilidad de los productos de StoreKit.
+
+- Se prepara la versión 1.0.0 (1) para las pruebas de StoreKit.
+
+- El acceso del administrador consulta la prueba gratuita y la compra
+  permanente mediante StoreKit. Se prepararon productos locales para probar
+  una hora gratuita y un desbloqueo de US$0.99.
+
 - En el Inicio infantil del administrador, con más de cuatro alcancías se ven
   de cuatro en cuatro y se desliza para ver el resto. Asoma el borde de la
   página siguiente.
@@ -419,3 +428,10 @@
 - Se integraron en Xcode las comprobaciones existentes y se añadieron casos de importes, permisos y fechas.
 - Se añadieron pruebas locales para preferencias de notificaciones,
   deduplicación y validación de contribuciones de Cotitular.
+
+- Preparada la compilación 1.0.0 (3) para probar StoreKit voluntariamente sin
+  bloquear el acceso de familias existentes; validación en TestFlight pendiente.
+
+- Preparada la recuperación privada del apodo y avatar del administrador y
+  una imagen neutra mientras falta el perfil; pendiente esquema de Production
+  y prueba de reinstalación en TestFlight.

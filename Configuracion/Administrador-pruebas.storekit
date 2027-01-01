@@ -1,0 +1,41 @@
+{
+  "identifier": "6D4D0D0A-0DD5-4D01-8BD6-600000000001",
+  "products": [
+    {
+      "displayPrice": "0",
+      "familyShareable": false,
+      "internalID": "1001",
+      "localizations": [
+        {
+          "description": "Prueba gratuita de administración.",
+          "displayName": "Prueba gratis de una hora",
+          "locale": "es_ES"
+        }
+      ],
+      "productID": "do.fernandojs.cofredesuenos.administrador.prueba",
+      "referenceName": "Prueba de administración",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "0.99",
+      "familyShareable": false,
+      "internalID": "1002",
+      "localizations": [
+        {
+          "description": "Desbloqueo permanente de administración.",
+          "displayName": "Administración",
+          "locale": "es_ES"
+        }
+      ],
+      "productID": "do.fernandojs.cofredesuenos.administrador.desbloqueo",
+      "referenceName": "Administración",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_locale": "en_US",
+    "_storefront": "USA"
+  },
+  "subscriptionGroups": [],
+  "version": { "major": 3, "minor": 0 }
+}

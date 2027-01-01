@@ -42,6 +42,22 @@
       }
     }
 
+    private struct Portrait: Codable, Equatable {
+      var data: Data
+      var animal: String
+    }
+
+    // Las versiones anteriores no escriben este registro y no pueden borrar estos campos.
+    private struct OwnerIdentity: Codable, Equatable {
+      var greeting: Edit<String>?
+      var portrait: Edit<Portrait>?
+
+      func merged(with other: Self) -> Self {
+        .init(greeting: greeting?.merged(with: other.greeting) ?? other.greeting,
+              portrait: portrait?.merged(with: other.portrait) ?? other.portrait)
+      }
+    }
+
     private var changes: [String: Int] = [:]
     @ObservationIgnored private var syncing: Set<String> = []
 
@@ -101,6 +117,19 @@
       try write(saved, at: profileKey)
     }
 
+    func saveGreeting(_ name: String, at key: String) throws {
+      var saved = try readIdentity(key)
+      if saved.greeting?.value != name { saved.greeting = .changed(name, after: saved.greeting) }
+      try writeIdentity(saved, at: key)
+    }
+
+    func savePortrait(_ data: Data, animal: String, at key: String) throws {
+      var saved = try readIdentity(key)
+      let portrait = Portrait(data: data, animal: animal)
+      if saved.portrait?.value != portrait { saved.portrait = .changed(portrait, after: saved.portrait) }
+      try writeIdentity(saved, at: key)
+    }
+
     /// Lee y escribe únicamente en la base privada de la cuenta confirmada.
     func synchronize(
       store: FamilySharingStore, family: FamilySharingStore.Membership, account: String,
@@ -144,14 +173,71 @@
           merged.concepts = .legacy(concepts)
         }
         try write(merged, at: key)
-        guard merged != remote else { return }
-        record["preferences"] = try JSONEncoder().encode(merged)
-        let result = try await database.modifyRecords(
-          saving: [record], deleting: [], savePolicy: .ifServerRecordUnchanged)
-        _ = try result.saveResults[id]?.get()
+        if merged != remote {
+          record["preferences"] = try JSONEncoder().encode(merged)
+          let result = try await database.modifyRecords(
+            saving: [record], deleting: [], savePolicy: .ifServerRecordUnchanged)
+          _ = try result.saveResults[id]?.get()
+        }
+        guard family.isOwner, isSelected() else { return }
+        try await synchronizeOwnerIdentity(database: database, familyID: family.familyID,
+          account: account, key: key, isSelected: isSelected)
       } catch {
         // Los valores quedan persistidos para el próximo intento, incluso ante conflictos.
       }
+    }
+
+    private func synchronizeOwnerIdentity(
+      database: CKDatabase, familyID: UUID, account: String, key: String, isSelected: () -> Bool
+    ) async throws {
+      let id = CKRecord.ID(recordName: "FamilyOwnerIdentity-\(familyID)")
+      let record: CKRecord
+      do { record = try await database.record(for: id) }
+      catch let error as CKError where error.code == .unknownItem {
+        record = CKRecord(recordType: Self.recordType, recordID: id)
+      }
+      guard isSelected() else { return }
+      let remote = try (record["preferences"] as? Data).map {
+        try JSONDecoder().decode(OwnerIdentity.self, from: $0)
+      } ?? OwnerIdentity()
+      var merged = try readIdentity(key).merged(with: remote)
+      let defaults = UserDefaults.standard
+      let greetingKey = key + ".greeting"
+      let legacyName = FamilyOnboardingProfile.loadLocal(at: key).flatMap { _ in
+        defaults.string(forKey: "administrator.greeting.\(account)")
+      }
+      if merged.greeting == nil, let name = defaults.string(forKey: greetingKey) ?? legacyName, !name.isEmpty {
+        merged.greeting = .legacy(name)
+      }
+      if merged.portrait == nil, let data = defaults.data(forKey: key) {
+        merged.portrait = .legacy(.init(data: data, animal: defaults.string(forKey: FamilyOnboardingProfile.animalKey(for: key)) ?? ""))
+      }
+      try writeIdentity(merged, at: key)
+      if let greeting = merged.greeting?.value, defaults.string(forKey: greetingKey) != greeting {
+        defaults.set(greeting, forKey: greetingKey)
+      }
+      if let portrait = merged.portrait?.value, defaults.data(forKey: key) != portrait.data {
+        defaults.set(portrait.data, forKey: key)
+        defaults.set(portrait.animal, forKey: FamilyOnboardingProfile.animalKey(for: key))
+      }
+      guard merged != remote, isSelected() else { return }
+      record["preferences"] = try JSONEncoder().encode(merged)
+      let result = try await database.modifyRecords(
+        saving: [record], deleting: [], savePolicy: .ifServerRecordUnchanged)
+      _ = try result.saveResults[id]?.get()
+    }
+
+    private func readIdentity(_ key: String) throws -> OwnerIdentity {
+      do { return try JSONDecoder().decode(OwnerIdentity.self, from: Data(contentsOf: file(for: key + ".identity"))) }
+      catch let error as CocoaError where error.code == .fileReadNoSuchFile { return OwnerIdentity() }
+    }
+
+    private func writeIdentity(_ values: OwnerIdentity, at key: String) throws {
+      guard try readIdentity(key) != values else { return }
+      let url = file(for: key + ".identity")
+      try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+      try JSONEncoder().encode(values).write(to: url, options: [.atomic, .completeFileProtection])
+      changes[key, default: 0] += 1
     }
 
     private func read(_ key: String) throws -> Preferences {

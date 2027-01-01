@@ -1,56 +1,6 @@
 {
   "sourceLanguage" : "es",
   "strings" : {
-    "Montos a un toque" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Amounts one tap away"
-          }
-        }
-      }
-    },
-    "¿De dónde viene?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Where is it from?"
-          }
-        }
-      }
-    },
-    "Eliminar %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete %@"
-          }
-        }
-      }
-    },
-    "¿Quitar este concepto?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remove this description?"
-          }
-        }
-      }
-    },
-    "Toca la papelera para quitar un concepto. Los depósitos anteriores conservan su descripción." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap the trash can to remove a description. Earlier deposits keep their description."
-          }
-        }
-      }
-    },
     "\nCódigo para «Tengo una invitación»: %@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -487,6 +437,16 @@
         }
       }
     },
+    "¿De dónde viene?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where is it from?"
+          }
+        }
+      }
+    },
     "¿De qué alcancía?" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -593,6 +553,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "What do you want to achieve?"
+          }
+        }
+      }
+    },
+    "¿Quitar este concepto?" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove this description?"
           }
         }
       }
@@ -1251,6 +1222,9 @@
           }
         }
       }
+    },
+    "Administrar mi familia" : {
+
     },
     "Agregar alcancía" : {
       "localizations" : {
@@ -2795,7 +2769,6 @@
       }
     },
     "Conceptos de depósito" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4647,6 +4620,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete"
+          }
+        }
+      }
+    },
+    "Eliminar %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete %@"
           }
         }
       }
@@ -7588,8 +7571,17 @@
         }
       }
     },
+    "Montos a un toque" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amounts one tap away"
+          }
+        }
+      }
+    },
     "Montos rápidos" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -8260,7 +8252,6 @@
       }
     },
     "Nuevo concepto" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -8913,6 +8904,9 @@
           }
         }
       }
+    },
+    "Prueba la administración gratis. Al terminar, puedes desbloquearla con un pago único. Los miembros pueden seguir entrando gratis." : {
+
     },
     "Publicar los movimientos y metas" : {
       "extractionState" : "stale",
@@ -10041,6 +10035,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tap Check now to review iCloud."
+          }
+        }
+      }
+    },
+    "Toca la papelera para quitar un concepto. Los depósitos anteriores conservan su descripción." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the trash can to remove a description. Earlier deposits keep their description."
           }
         }
       }

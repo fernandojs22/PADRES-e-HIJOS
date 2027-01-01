@@ -273,7 +273,7 @@ import SwiftUI
         .onAppear {
           allowanceRemindersActive = true
           if family.isOwner, let accountKey {
-            greetingName = UserDefaults.standard.string(forKey: "administrator.greeting.\(accountKey)") ?? ""
+            greetingName = UserDefaults.standard.string(forKey: FamilyOnboardingProfile.photoKey(account: accountKey, family: family) + ".greeting") ?? ""
             let key = FamilyOnboardingProfile.photoKey(account: accountKey, family: family)
             if UserDefaults.standard.data(forKey: key) == nil,
               let profile = FamilyOnboardingProfile.load(at: key), !profile.avatar.isEmpty {
@@ -285,6 +285,12 @@ import SwiftUI
               accountKey: accountKey, familyID: family.familyID, isOwner: family.isOwner))
           }
           store.observeLedgerChanges(id: remoteObserverID) { await synchronize() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
+          guard family.isOwner, let accountKey,
+            let restored = UserDefaults.standard.string(forKey: FamilyOnboardingProfile.photoKey(account: accountKey, family: family) + ".greeting"),
+            restored != greetingName else { return }
+          greetingName = restored
         }
         .onDisappear {
           allowanceRemindersActive = false
@@ -475,7 +481,7 @@ import SwiftUI
               isOwner: family.isOwner, greeting: greetingName
             ) { name in
               greetingName = name
-              UserDefaults.standard.set(name, forKey: "administrator.greeting.\(accountKey)")
+              UserDefaults.standard.set(name, forKey: FamilyOnboardingProfile.photoKey(account: accountKey, family: family) + ".greeting")
             }
           }
         }

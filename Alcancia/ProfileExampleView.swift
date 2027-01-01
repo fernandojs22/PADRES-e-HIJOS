@@ -85,7 +85,7 @@ struct ProfileExampleView: View {
       ZStack(alignment: .bottom) {
         DreamLandscape(horizon: 0.62)
         DreamAvatar(
-          avatar: .profile(defaultAsset: role == .administrator ? "Avatar" : "Xavier"),
+          avatar: .profile(defaultAsset: ""),
           size: tablet ? 160 : 112, border: 5)
           .padding(.bottom, tablet ? 18 : 8)
       }
@@ -132,6 +132,11 @@ struct ProfileExampleView: View {
         }
       }
       if let settingsLinks { settingsLinks() }
+      if role == .administrator, familyManagement != nil, AdministratorPurchaseTestView.isAvailable {
+        NavigationLink { AdministratorPurchaseTestView() } label: {
+          ProfileOptionLabel(title: "Prueba de StoreKit", detail: Text("Compra y restauración de prueba"), systemImage: "checkmark.seal", color: .teal)
+        }
+      }
       languageMenu
     }
     if let sessionActions { sessionActions() }

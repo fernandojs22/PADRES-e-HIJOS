@@ -1440,13 +1440,59 @@ quedan como referencia para cuando se inicie esta fase.
 
 ## Modelo de pago
 
+- Incidente de la beta 1.0.0 (1): StoreKit informó que los productos no
+  estaban disponibles y bloqueó el acceso de un administrador existente.
+  La compilación 1.0.0 (2) retira temporalmente la pantalla obligatoria de
+  compra. Investigar la disponibilidad de productos, validar compra y
+  recuperación antes de volver a activar el control de acceso. No eliminar
+  datos locales ni de CloudKit durante el diagnóstico.
+- La compilación 1.0.0 (2) se subió y se asignó a «Pruebas internas».
+  La duplicación del iPhone se desconectó por uso del dispositivo antes de
+  instalarla. Queda por confirmar la familia y los datos en el iPhone.
+- App Store Connect muestra que es necesario actualizar la información de
+  la entidad legal antes de firmar el acuerdo de apps de pago. El titular
+  debe revisar ese requisito. Es una posible causa de la indisponibilidad
+  de productos y aún no se ha confirmado como causa única.
+
+- La compilación 1.0.0 (1) se subió a App Store Connect con la advertencia
+  conocida del SDK y se asignó al grupo «Pruebas internas» de TestFlight.
+  Falta confirmar la instalación y las transacciones en dispositivos.
+- Se crearon en App Store Connect dos productos no consumibles en estado
+  «Prepare for Submission», con disponibilidad seleccionada para todos los
+  territorios. La prueba tiene precio cero y el desbloqueo US$0.99 para la
+  beta. Ese precio es la configuración real del producto y debe revisarse
+  antes de publicar, cuando el objetivo es US$4.15. La ficha de la prueba utiliza un nombre sin duración; la beta indica
+  explícitamente una hora. Falta verificar compras y restauración y
+  completar los datos necesarios para revisión de Apple.
+- Para la próxima prueba de StoreKit, el creador eligió la versión 1.0.0
+  con compilación 1. Confirmar que App Store Connect acepte esa combinación
+  antes de distribuirla, pues ya existen compilaciones beta 1.8.6.
+- Pendiente de validación: StoreKit para la prueba y el desbloqueo del
+  administrador. En pruebas se usarán una hora y US$0.99;
+  en producción, 60 días y el precio objetivo de US$4.15.
+- `AdministratorPurchaseStore` consulta productos, verifica transacciones
+  y ofrece restauración. El archivo
+  `Configuracion/Administrador-pruebas.storekit` describe los productos
+  locales. El acceso de administrador consulta StoreKit y los miembros
+  conservan su entrada. Falta configurar y verificar los productos de App
+  Store Connect y ejecutar
+  compras y restauraciones de prueba antes de considerar terminado StoreKit.
+- Pendiente de preparación para publicar: el creador informó que la Mac
+  Intel no permite actualizar a Xcode 27.3. Planea adquirir una Mac
+  compatible antes de abril de 2027, cuando Apple exige el SDK de iOS 27
+  o posterior para nuevas subidas. Volver a compilar y probar con Xcode 27
+  antes de distribuir el nuevo archivo.
+- El creador confirmó que probó un gasto sin conexión en TestFlight y que
+  apareció una sola vez en ambos dispositivos después de reconectar. Faltan
+  los demás casos individuales de la validación entre cuentas.
+
 - Distribuir una sola app de descarga gratuita en App Store. Cobrar al
   administrador por habilitar la administración básica. Los miembros de
   cualquier edad se unen gratis mediante una invitación válida y conservan
   las funciones que corresponden a su rol sin compra ni suscripción.
 - Al elegir «Comenzar como administrador», comprobar primero si la cuenta
   ya tiene una compra vigente o una prueba activa. A quien pueda iniciar una
-  prueba, ofrecer **15 días gratis** de administración. Antes de que acepte,
+  prueba, ofrecer **60 días gratis** de administración. Antes de que acepte,
   mostrar la duración, qué funciones dejarán de estar disponibles al vencer
   y el precio localizado del desbloqueo permanente. El precio objetivo del
   pago único es **US$4.15**.
@@ -1460,6 +1506,10 @@ quedan como referencia para cuando se inicie esta fase.
   StoreKit. Habilitar la administración tras verificar la transacción
   correspondiente. Mantener «Tengo una invitación» y la recuperación del
   acceso de miembros sin pantalla de compra.
+- Para las pruebas de StoreKit, usar una duración de una hora y un precio
+  de US$0.99 para el desbloqueo de prueba. Los valores de producción siguen
+  siendo 60 días y el precio objetivo de US$4.15. Validar vencimiento y
+  restauración antes de distribuir.
 - Ofrecer «Restaurar compra» para el administrador que reinstala o cambia
   de dispositivo con la cuenta que compró en App Store. La compra habilita
   la función de administrar, no el acceso a una familia concreta. CloudKit
@@ -1919,3 +1969,49 @@ app cuando el creador haya elegido una opción.
   CloudKit.
 - Antes de añadir un endpoint, una regla de compartición o una migración de
   esquema, leer `security/AGENTS.md`.
+
+### Prueba aislada de StoreKit en la beta 1.0.0 (3)
+
+El creador confirmó que recuperó su familia y sus datos en 1.0.0 (2).
+App Store Connect mostró activos el acuerdo de apps de pago, la cuenta
+bancaria y los dos formularios fiscales. La prueba de compra es voluntaria
+para el administrador desde Mi perfil; no bloquea la familia existente ni
+modifica la entrada de miembros. La prueba de sandbox dura una hora; el
+producto de desbloqueo está configurado en US$0.99 y debe revisarse antes de
+publicar. La ficha de prueba usa un nombre sin duración; la app explica que la beta dura una hora.
+Validar disponibilidad, vencimiento, compra y restauración en TestFlight antes
+de activar el control obligatorio. Apple administra el tiempo de propagación.
+
+El build 1.0.0 (3) se archivó y subió a Apple. Al consultarlo figuraba
+«Processing»; aún no estaba asignado a Pruebas internas. Debug y Release
+compilaron y pasó la prueba automatizada de duración de StoreKit. La compra,
+el vencimiento real, la restauración y la visibilidad del enlace en TestFlight
+siguen pendientes de validación en el iPhone.
+
+El creador instaló 1.0.0 (3) y observó la prueba activa, pero no apareció el
+botón de desbloqueo y la pantalla indicó que las compras aún no están
+disponibles. App Store Connect muestra el producto de desbloqueo en
+«Prepare for Submission», disponible en todos los territorios y con precio
+US$0.99 en República Dominicana. Falta identificar por qué StoreKit no lo
+devuelve y repetir la compra y restauración; no presentar esto como resuelto.
+
+El creador confirmó que, después de aproximadamente una hora, el producto
+«Desbloquear administrador» apareció a US$0.99 en TestFlight. También indicó
+que, tras borrar y reinstalar la app, se reconoció su compra. La prueba de
+vencimiento de una hora y la comprobación específica del botón Restaurar
+compra siguen pendientes de confirmación explícita.
+
+### Recuperación de perfil en la beta
+
+El creador informó que al reinstalar TestFlight no recuperó año, apodo ni
+avatar del administrador. Se comprobó que `FamilyPrivatePreferences` existe
+en Development pero no en Production. El esquema pendiente incluye ese tipo,
+`quickAmounts` y cambios de índices y roles; revisar antes de publicarlo. El
+código conserva el apodo y el retrato del administrador en un registro
+privado separado por cuenta y familia, y usa una imagen neutra mientras no hay foto.
+La recuperación real y la copia del perfil previa a reinstalar siguen pendientes
+de comprobarse. No se pueden recuperar datos que nunca llegaron a iCloud.
+
+La corrección compiló en Debug y Release y las dos pruebas locales de
+preferencias pasaron. La publicación del esquema y la validación en TestFlight
+quedan pendientes de aprobación y ejecución.

@@ -19,9 +19,8 @@ struct ClassicProfileAvatar: View {
         .resizable()
         .scaledToFill()
     } else {
-      Image(defaultAsset)
-        .resizable()
-        .scaledToFit()
+      Image(systemName: "person.crop.circle.fill")
+        .resizable().scaledToFit().foregroundStyle(.secondary)
     }
   }
 }
@@ -96,6 +95,10 @@ struct ClassicProfilePhotoPicker: View {
   }
 
   private func save(_ data: Data) {
+    if isOwner {
+      do { try FamilyPreferenceSync.shared.savePortrait(data, animal: "", at: photoKey) }
+      catch { failure = "No se pudo guardar la foto."; return }
+    }
     selectedAt = Date.now.timeIntervalSince1970
     photo = data
     onSaved()

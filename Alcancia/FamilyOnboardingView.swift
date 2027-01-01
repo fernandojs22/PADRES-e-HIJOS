@@ -153,6 +153,7 @@
       do {
         try FamilyPreferenceSync.shared.saveProfile(
           at: key, gender: gender, birthDate: birthEdited ? birthDate : nil)
+        if isOwner { try FamilyPreferenceSync.shared.saveGreeting(greeting.trimmingCharacters(in: .whitespacesAndNewlines), at: key) }
         status = "Cambios guardados."
         if isOwner { onGreetingSaved(greeting.trimmingCharacters(in: .whitespacesAndNewlines)) }
         dismiss()

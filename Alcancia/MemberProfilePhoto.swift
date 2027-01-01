@@ -106,6 +106,10 @@ struct ProfilePhotoPicker: View {
   }
 
   private func save(_ data: Data, animal name: String) {
+    if isOwner {
+      do { try FamilyPreferenceSync.shared.savePortrait(data, animal: name, at: storageKey) }
+      catch { failure = "No se pudo guardar la foto."; return }
+    }
     selectedAt = Date.now.timeIntervalSince1970
     photo = data
     animal = name

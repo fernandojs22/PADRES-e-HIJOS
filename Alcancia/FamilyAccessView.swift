@@ -94,12 +94,12 @@
           }
         } else if let selectedFamily, let selectedLedger, !showingExpenseTrial {
           confirmedHome(for: selectedFamily, ledger: selectedLedger)
-            .opacity(canUseSession ? 1 : 0)
-            .allowsHitTesting(canUseSession)
-            .accessibilityHidden(!canUseSession)
-            .overlay {
-              if !canUseSession { sessionCheckStatus }
-            }
+          .opacity(canUseSession ? 1 : 0)
+          .allowsHitTesting(canUseSession)
+          .accessibilityHidden(!canUseSession)
+          .overlay {
+            if !canUseSession { sessionCheckStatus }
+          }
         } else {
           NavigationStack {
             #if DEBUG
@@ -607,6 +607,11 @@
         at: key, gender: profile.gender, birthDate: profile.birthDate)
       try profile.saveAvatar(at: key)
       UserDefaults.standard.set(profile.nickname, forKey: "administrator.greeting.\(account)")
+      UserDefaults.standard.set(profile.nickname, forKey: key + ".greeting")
+      try FamilyPreferenceSync.shared.saveGreeting(profile.nickname, at: key)
+      if let photo = UserDefaults.standard.data(forKey: key) {
+        try FamilyPreferenceSync.shared.savePortrait(photo, animal: UserDefaults.standard.string(forKey: FamilyOnboardingProfile.animalKey(for: key)) ?? "", at: key)
+      }
       let catalog = FamilyBankCatalog(store: store, family: family, expectedAccountKey: account)
       let preload = FamilyBankCatalogState()
       preload.restoreCache(.init(accountKey: account, familyID: family.familyID, isOwner: true))

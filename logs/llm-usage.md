@@ -105,6 +105,7 @@ verificables para este proyecto.
 | T85 | Montos rápidos y conceptos infantiles | Rediseñar dos pantallas del perfil del administrador | Capturas claras y oscuras | Claude Code | | | | | | | | | In review | PDF 212; pruebas en ambos simuladores y Release. Contadores no disponibles (partial). |
 | T86 | Perfil sin foco inicial | Mantener el teclado oculto al entrar en ambos roles y diseños | Comprobar el teclado en iPhone | Codex | | | | | | | | | In review | PDF 213. Debug y Release compilaron. Contadores no disponibles (partial). |
 | T87 | Carrusel de alcancías en el Inicio | Mostrar de cuatro en cuatro | Capturas con siete alcancías | Claude Code | | | | | | | | | In review | PDF 214; pruebas en ambos simuladores y Release. Contadores no disponibles (partial). |
+| T88 | Acceso StoreKit del administrador | Entrada, recuperación y restauración | Configurar productos y probar transacciones | Codex | | | | | | | | | In review | PDF 215. Debug y Release compilaron. Pasaron 43 pruebas de Xcode y 13 de autorización. Contadores no disponibles (partial). |
 
 ### Cobertura de M6
 

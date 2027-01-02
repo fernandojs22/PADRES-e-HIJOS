@@ -4,3 +4,6 @@
 # Estado visual y preferencias personales de Xcode
 *.xcuserstate
 xcuserdata/
+
+# Repositorio independiente del sitio de privacidad
+/Configuracion/privacidad/sitio/

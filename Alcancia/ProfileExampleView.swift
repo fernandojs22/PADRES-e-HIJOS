@@ -132,11 +132,13 @@ struct ProfileExampleView: View {
         }
       }
       if let settingsLinks { settingsLinks() }
-      if role == .administrator, familyManagement != nil, AdministratorPurchaseTestView.isAvailable {
-        NavigationLink { AdministratorPurchaseTestView() } label: {
-          ProfileOptionLabel(title: "Prueba de StoreKit", detail: Text("Compra y restauración de prueba"), systemImage: "checkmark.seal", color: .teal)
+      #if DEBUG
+        if role == .administrator, familyManagement != nil {
+          NavigationLink { AdministratorPurchaseTestView() } label: {
+            ProfileOptionLabel(title: "Prueba de StoreKit", detail: Text("Compra y restauración de prueba"), systemImage: "checkmark.seal", color: .teal)
+          }
         }
-      }
+      #endif
       languageMenu
     }
     if let sessionActions { sessionActions() }

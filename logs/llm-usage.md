@@ -106,6 +106,15 @@ verificables para este proyecto.
 | T86 | Perfil sin foco inicial | Mantener el teclado oculto al entrar en ambos roles y diseños | Comprobar el teclado en iPhone | Codex | | | | | | | | | In review | PDF 213. Debug y Release compilaron. Contadores no disponibles (partial). |
 | T87 | Carrusel de alcancías en el Inicio | Mostrar de cuatro en cuatro | Capturas con siete alcancías | Claude Code | | | | | | | | | In review | PDF 214; pruebas en ambos simuladores y Release. Contadores no disponibles (partial). |
 | T88 | Acceso StoreKit del administrador | Entrada, recuperación y restauración | Configurar productos y probar transacciones | Codex | | | | | | | | | In review | PDF 215. Debug y Release compilaron. Pasaron 43 pruebas de Xcode y 13 de autorización. Contadores no disponibles (partial). |
+| T89 | Carrusel en Alcancías y Metas | Cuatro alcancías y dos metas por grupo a la vista | Capturas con datos ficticios | Claude Code | | | | | | | | | In review | PDF 220; 55 pruebas en ambos simuladores y Release. Contadores no disponibles (partial). |
+| T90 | Tarjetas de alcancías del mismo tamaño | Igualar tarjetas con y sin meta | Captura con datos ficticios | Claude Code | | | | | | | | | In review | PDF 221; 55 pruebas en ambos simuladores y Release. Contadores no disponibles (partial). |
+
+| T91 | Control de acceso StoreKit | Bloqueo del administrador y acceso gratuito del miembro | Validar en TestFlight | Codex | | | | | | | | | In review | PDF 222; contadores no disponibles (partial). |
+
+| T92 | Diseño de StoreKit | Rediseñar acceso y diagnóstico; ocultar el diagnóstico público | Validar en dispositivos | Codex | | | | | | | | | In review | PDF 223; contadores no disponibles (partial). |
+| T93 | Diagnóstico de StoreKit | Listar transacciones y reembolsar las de Sandbox | Validar en TestFlight | Claude Code | | | | | | | | | In review | PDF 224; contadores no disponibles (partial). |
+| T94 | Entrada y compra del administrador | Compra solo al pedirla, entrada directa y un botón de restaurar | Validar en TestFlight | Claude Code | | | | | | | | | In review | PDF 225; contadores no disponibles (partial). |
+| T95 | Compra infantil y prueba de 60 días | Rediseñar la compra, 60 días en todo entorno y diagnóstico solo en Debug | Validar en TestFlight | Claude Code | | | | | | | | | In review | PDF 226; contadores no disponibles (partial). |
 
 ### Cobertura de M6
 

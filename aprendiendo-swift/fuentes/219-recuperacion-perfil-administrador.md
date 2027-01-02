@@ -32,8 +32,8 @@ que no llegaron a iCloud antes de borrar la app no se pueden reconstruir.
 
 ## Validación pendiente
 
-Revisar el despliegue completo que ofrece CloudKit: crea el tipo privado,
-añade `quickAmounts` y modifica índices y roles. Tras desplegar, actualizar la
-beta, guardar el perfil y confirmar la sincronización antes de reinstalar.
+El creador autorizó el despliegue completo: CloudKit confirmó la publicación
+del tipo privado, `quickAmounts`, índices y roles. En la beta 1.0.0 (4),
+guardar el perfil y confirmar la sincronización antes de reinstalar.
 Comprobar el perfil con la misma cuenta y repetir con otra familia y cuenta.
 No borrar la app mientras haya cambios pendientes.

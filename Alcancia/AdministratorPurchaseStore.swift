@@ -21,11 +21,18 @@ final class AdministratorPurchaseStore {
   private(set) var access: Access = .unavailable
   private(set) var issue: String?
   private(set) var isLoading = false
+  private(set) var isRestoring = false
+  /// Resultado de la última restauración, separado de la carga de productos.
+  private(set) var restoreMessage: String?
 
   var hasAccess: Bool {
+    Self.hasAccess(access, now: .now)
+  }
+
+  static func hasAccess(_ access: Access, now: Date) -> Bool {
     switch access {
     case .purchased: return true
-    case .trial(let end): return end > .now
+    case .trial(let end): return end > now
     case .unavailable, .expired: return false
     }
   }
@@ -33,18 +40,23 @@ final class AdministratorPurchaseStore {
   var trial: Product? { products.first { $0.id == Self.trialID } }
   var unlock: Product? { products.first { $0.id == Self.unlockID } }
 
-  static func trialEnd(purchased: Date, isProduction: Bool) -> Date {
-    purchased.addingTimeInterval(isProduction ? 60 * 24 * 60 * 60 : 60 * 60)
+  /// La prueba dura 60 días en todos los entornos, también en Sandbox y TestFlight.
+  static func trialEnd(purchased: Date) -> Date {
+    purchased.addingTimeInterval(60 * 24 * 60 * 60)
   }
 
   func load() async {
     guard !isLoading else { return }
     isLoading = true
     defer { isLoading = false }
+    await refresh()
+    await loadProducts()
+  }
+
+  private func loadProducts() async {
     issue = nil
     do {
       products = try await Product.products(for: [Self.trialID, Self.unlockID])
-      await refresh()
       if products.count != 2 {
         issue = "Las compras todavía no están disponibles."
       }
@@ -64,9 +76,7 @@ final class AdministratorPurchaseStore {
       case Self.unlockID:
         purchased = true
       case Self.trialID:
-        let end = Self.trialEnd(
-          purchased: transaction.originalPurchaseDate,
-          isProduction: transaction.environment == .production)
+        let end = Self.trialEnd(purchased: transaction.originalPurchaseDate)
         trialEnd = max(trialEnd ?? end, end)
       default:
         break
@@ -85,6 +95,7 @@ final class AdministratorPurchaseStore {
     guard product.id == Self.unlockID || (product.id == Self.trialID && access == .unavailable)
     else { return }
     issue = nil
+    restoreMessage = nil
     do {
       switch try await product.purchase() {
       case .success(let result):
@@ -116,13 +127,26 @@ final class AdministratorPurchaseStore {
     }
   }
 
+  /// Restaura y vuelve a comprobar todo. Solo debe llamarse desde un botón:
+  /// `AppStore.sync()` puede pedir la contraseña de la cuenta de Apple.
   func restore() async {
-    issue = nil
+    guard !isRestoring else { return }
+    isRestoring = true
+    defer { isRestoring = false }
+    restoreMessage = nil
+    var syncError: String?
     do {
       try await AppStore.sync()
-      await refresh()
     } catch {
-      issue = error.localizedDescription
+      syncError = error.localizedDescription
     }
+    await refresh()
+    restoreMessage = Self.restoreResult(syncError: syncError, hasAccess: hasAccess)
+    await loadProducts()
+  }
+
+  static func restoreResult(syncError: String?, hasAccess: Bool) -> String? {
+    if let syncError { return syncError }
+    return hasAccess ? nil : "No encontramos una compra para restaurar."
   }
 }

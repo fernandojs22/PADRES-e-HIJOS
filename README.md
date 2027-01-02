@@ -1242,18 +1242,17 @@ completa la validación de compras.
 
 El archivo `Configuracion/Administrador-pruebas.storekit` define una
 prueba gratuita y un desbloqueo de US$0.99 para la configuración local.
-`AdministratorPurchaseStore` verifica transacciones y calcula una hora
-para entornos de prueba y 60 días para Production. Para probar localmente,
+`AdministratorPurchaseStore` verifica transacciones y calcula 60 días desde la
+compra original en todos los entornos. Para probar localmente,
 abre el esquema en Xcode, entra en **Edit Scheme > Run > Options** y elige
 `Configuracion/Administrador-pruebas.storekit` en **StoreKit Configuration**.
-Comprueba el inicio de la prueba, el acceso, el vencimiento después de
-una hora, la compra y **Restaurar compra** tras reinstalar. Xcode permite
+Comprueba el inicio de la prueba, el acceso, la compra y **Restaurar compra** tras reinstalar. Xcode permite
 gestionar las transacciones de prueba desde **Debug > StoreKit**.
 
 Para TestFlight deben existir ambos productos no consumibles en App Store
 Connect con los identificadores del archivo. Configura la prueba gratuita
-y el precio de prueba antes de distribuir la compilación. La duración de
-una hora también se aplica en sandbox. La disponibilidad de los productos,
+y el precio antes de distribuir la compilación. Los 60 días también se aplican
+en sandbox; el vencimiento se comprueba con las pruebas de fechas. La disponibilidad de los productos,
 el flujo completo y la restauración aún requieren validación en dispositivos.
 
 ### Borrar los datos de la familia
@@ -1733,6 +1732,9 @@ familia al apodo. Con VoiceOver activo, el usuario elige el foco inicial.
 
 ### Prueba voluntaria de StoreKit en TestFlight
 
+Esta sección describe las compilaciones 3 a 9. Desde la 1.0.0 (10) el enlace
+existe solo en Debug y la prueba dura 60 días en todos los entornos.
+
 La compilación 1.0.0 (3) añade **Mi perfil → Prueba de StoreKit** al
 administrador en Debug y cuando se detecta el recibo de sandbox de TestFlight.
 Permite consultar productos, iniciar la prueba de una hora, comprar el
@@ -1762,3 +1764,116 @@ recuperación en TestFlight después de actualizar la app.
 Para esta corrección compilaron Debug y Release y pasaron dos pruebas locales
 de preferencias. Falta publicar el esquema de CloudKit y validar el respaldo
 y la recuperación real antes de considerar corregida la reinstalación.
+
+CloudKit confirmó el despliegue del esquema de preferencias y montos rápidos a
+Production. La restauración del perfil todavía debe comprobarse con la nueva
+beta y la misma cuenta de iCloud, tras confirmar que los datos se respaldaron.
+
+La beta 1.0.0 (4) se subió a App Store Connect y estaba en procesamiento al
+revisarla. Falta asignarla a Pruebas internas y confirmar el respaldo del
+perfil antes de ensayar una reinstalación.
+
+### Validación del bloqueo de StoreKit
+
+Con una beta instalada y una cuenta Sandbox sin desbloqueo, cerrar sesión en
+Contenido y compras, verificar la cuenta Sandbox en Configuración > Desarrollador
+y comenzar la prueba desde «Comenzar como administrador». Comprobar la compra y
+la restauración. El vencimiento tras una hora solo se puede ver hasta la
+compilación 9; después son 60 días. Comprobar por separado que
+un miembro con invitación accede gratis. No borrar el historial de compras ni
+los datos de familia para cambiar de cuenta. Volver a iniciar sesión en Contenido
+y compras después de las pruebas. La duración es de 60 días; el
+precio de producción debe configurarse y verificarse antes de publicar.
+
+El creador confirmó en TestFlight el vencimiento, la compra y la restauración
+tras reinstalar, junto con la recuperación del perfil del administrador. La
+prueba de bloqueo efectivo y la entrada gratuita del miembro siguen pendientes.
+
+El control de acceso tiene dos pruebas automáticas de duración y vencimiento;
+ambas pasaron en el simulador. No sustituyen la prueba real de acceso por rol
+en TestFlight.
+
+El control de StoreKit compiló en Debug y Release; su validación en una nueva
+beta y con ambos roles sigue pendiente.
+
+Las pantallas de acceso y diagnóstico de StoreKit reutilizan los componentes
+visuales de la app. El enlace de diagnóstico existe solo en Debug desde la
+compilación 10. La pantalla de acceso conserva la compra y restauración.
+Validar el diseño y la localización en dispositivos antes de publicar.
+
+La suite focalizada `AlcanciaTests/AdministratorPurchaseTests` pasó tres
+comprobaciones, incluyendo visibilidad del diagnóstico en Debug, Sandbox,
+recibo público y recibo ausente. La presentación en iPhone y iPad sigue
+pendiente de revisión visual.
+Debug y Release compilaron con las traducciones finales de StoreKit.
+
+### Repetir la prueba gratuita en Sandbox
+
+Para configurar una prueba de TestFlight con una cuenta Sandbox específica:
+
+1. Descarga la beta desde TestFlight con tu cuenta de Apple habitual.
+2. Abre **Configuración → tu cuenta → Contenido y compras** y cierra sesión
+   únicamente allí. Esto puede afectar temporalmente el acceso al contenido
+   comprado hasta que vuelvas a iniciar sesión.
+3. Abre **Configuración → Desarrollador → Cuenta de entorno de pruebas de
+   Apple** e inicia sesión con la cuenta Sandbox. Activa el modo desarrollador
+   si aún no aparece esa sección.
+4. Abre la app y realiza la prueba. TestFlight usa el entorno Sandbox y sus
+   compras de prueba no tienen cargos. Si vuelves a entrar con tu cuenta
+   habitual en **Contenido y compras**, Apple atribuye las compras de
+   TestFlight a esa cuenta y no a la cuenta Sandbox seleccionada.
+5. Al terminar, vuelve a iniciar sesión en **Contenido y compras** si lo deseas.
+
+Si se decide reiniciar el historial de la cuenta Sandbox, Apple indica hacerlo
+desde **Configuración → Desarrollador → cuenta Sandbox → Administrar → Borrar
+historial de compras**, o desde App Store Connect. Después hay que cerrar sesión
+en esa cuenta Sandbox y volver a entrar para limpiar la caché del dispositivo.
+La operación borra su historial de prueba y puede tardar varios minutos.
+
+Si una compra anterior de TestFlight se realizó mientras estaba activa la
+cuenta habitual de **Contenido y compras**, podría estar asociada a esa cuenta
+en el entorno de pruebas y no desaparecer al borrar el historial de la cuenta
+Sandbox. Es una hipótesis que requiere investigar la transacción, no una causa
+confirmada. También hay reportes de compras no consumibles que siguen apareciendo
+en `Transaction.currentEntitlements` tras borrar el historial. Apple solicitó
+un informe con diagnóstico para investigar esos casos.
+
+Fuentes: [pruebas Sandbox de Apple](https://developer.apple.com/documentation/storekit/testing-in-app-purchases-with-sandbox)
+y [reporte en Apple Developer Forums](https://developer.apple.com/forums/thread/829459).
+
+Otra opción es solicitar un reembolso de una transacción Sandbox concreta. En
+TestFlight solo sirve con las compilaciones 8 y 9, porque desde la 10 el
+diagnóstico existe solo en Debug:
+
+1. Abrir **Mi perfil → Prueba de StoreKit** y revisar «Diagnóstico de
+   transacciones».
+2. En la compra **Prueba gratis**, pulsar **Reembolsar compra de prueba**, elegir
+   un motivo y enviar. Repetir con **Desbloqueo**.
+3. Comprobar que `revocationDate` tenga fecha en ambas y que el estado sea
+   «Prueba disponible».
+
+El botón solo aparece si `environment` es `Sandbox`. Si el reembolso retira el
+acceso, abrir la misma pantalla desde la pantalla de compra.
+
+La beta 1.0.0 (8) incluye este diagnóstico y se subió a App Store Connect el
+1 de enero de 2027. Falta confirmar su procesamiento, instalarla desde
+TestFlight y validar el reembolso en el iPhone.
+
+### Validar la entrada del administrador
+
+El build 1.0.0 (9) cambia la entrada y se subió a App Store Connect el 1 de
+enero de 2027. Cuando Apple termine de procesarlo, valida en TestFlight:
+
+1. Sin prueba vigente ni desbloqueo, abre la app. Debe mostrar Bienvenida,
+   aunque recuerde tu familia.
+2. Pulsa **Comenzar como administrador**. Debe aparecer la pantalla de compra.
+3. Inicia la prueba, compra o usa **Restaurar compra**. Si la cuenta ya tiene
+   una familia propia, debe abrirse el Inicio sin más pasos.
+4. Comprueba que **Tengo una invitación** y **Recuperar acceso** permiten entrar
+   como miembro sin comprar.
+
+En la compilación 9 la pantalla dice 60 días, pero en TestFlight la prueba vence
+en una hora. Desde la 1.0.0 (10), subida a App Store Connect el 1 de enero de
+2027, dura 60 días también allí. Una prueba que ya venció vuelve a estar activa
+hasta cumplir 60 días desde su inicio. Con la 10 comprueba además que «Prueba de
+StoreKit» no aparece en Mi perfil ni en la pantalla de compra.

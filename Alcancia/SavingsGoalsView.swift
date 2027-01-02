@@ -35,7 +35,12 @@ struct SavingsGoalsView: View {
   }
 
   private var pending: [SavingsGoal] { goals.filter { !$0.completed } }
-  private var completed: [SavingsGoal] { goals.filter(\.completed) }
+  /// Las completadas más recientes van primero.
+  private var completed: [SavingsGoal] {
+    goals.filter(\.completed).sorted {
+      ($0.completedDate ?? .distantPast) > ($1.completedDate ?? .distantPast)
+    }
+  }
 
   /// El miembro ve primero su meta propia, dibujada como un camino.
   private var featured: SavingsGoal? {
@@ -72,20 +77,10 @@ struct SavingsGoalsView: View {
       if let featured { featuredCard(featured) }
       let others = pending.filter { $0.id != featured?.id }
       if pending.isEmpty { emptyMessage("Todavía no hay metas en camino.") }
-      if layout.isTablet {
-        DreamGrid(
-          items: others, columns: layout == .tabletLandscape ? 3 : 2, spacing: 18,
-          stretchesLastRow: false
-        ) { goalCard($0) }
-      } else {
-        ForEach(others) { goalCard($0) }
-      }
+      goalPages(others, label: "Metas en progreso") { goalCard($0) }
       DreamSectionTitle("Completadas")
       if completed.isEmpty { emptyMessage("Todavía no hay metas completadas.") }
-      DreamGrid(
-        items: completed, columns: layout.isTablet ? 2 : 1, spacing: layout.isTablet ? 18 : 12,
-        stretchesLastRow: false
-      ) { completedRow($0) }
+      goalPages(completed, label: "Metas completadas") { completedRow($0) }
       Text(workspace == nil ? "Metas de ejemplo."
         : "Al completar una meta, verás su gasto en el historial.")
         .dreamFont(14.5, relativeTo: .footnote)
@@ -96,6 +91,20 @@ struct SavingsGoalsView: View {
         self.selectedBank = nil
       }
     }
+  }
+
+  /// Dos metas a la vista; las demás se deslizan de lado.
+  private func goalPages<Card: View>(
+    _ items: [SavingsGoal], label: LocalizedStringKey,
+    @ViewBuilder card: @escaping (SavingsGoal) -> Card
+  ) -> some View {
+    let spacing: CGFloat = layout.isTablet ? 18 : 12
+    return DreamPager(items: items, pageSize: 2, spacing: spacing, label: label) { page in
+      DreamGrid(
+        items: page, columns: layout.isTablet ? 2 : 1, spacing: spacing, stretchesLastRow: false
+      ) { card($0) }
+    }
+    .id(selectedBank)
   }
 
   private var filters: some View {

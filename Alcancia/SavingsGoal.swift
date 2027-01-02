@@ -8,6 +8,7 @@ struct SavingsGoal: Identifiable, Equatable {
   let target: Int
   var targetDate: Date?
   var completed = false
+  var completedDate: Date?
   var catalogBankID: String?
   var catalogShared: Bool?
   var currency: String?

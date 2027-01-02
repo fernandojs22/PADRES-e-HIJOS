@@ -11,6 +11,14 @@
   permanente mediante StoreKit. Se prepararon productos locales para probar
   una hora gratuita y un desbloqueo de US$0.99.
 
+- En **Alcancías** (iPhone) todas las tarjetas miden igual, con o sin meta. Sin
+  meta dicen «Sin metas definidas».
+
+- En el diseño infantil, **Alcancías** muestra cuatro por página y **Metas** dos
+  en progreso y dos completadas, las más recientes primero. El resto se ve al
+  deslizar. La etiqueta «Personal» ya no sale cortada en iPhone y el filtro
+  «Compartidas» se traduce al inglés.
+
 - En el Inicio infantil del administrador, con más de cuatro alcancías se ven
   de cuatro en cuatro y se desliza para ver el resto. Asoma el borde de la
   página siguiente.
@@ -435,3 +443,29 @@
 - Preparada la recuperación privada del apodo y avatar del administrador y
   una imagen neutra mientras falta el perfil; pendiente esquema de Production
   y prueba de reinstalación en TestFlight.
+
+- Preparada la compilación 1.0.0 (4) con la recuperación del perfil del
+  administrador. El esquema requerido de CloudKit se desplegó a Production.
+
+- Conectado el control de StoreKit al inicio y recuperación del administrador;
+  los miembros mantienen acceso gratuito. Pendiente validar el bloqueo en TestFlight.
+
+- Actualizadas las pantallas de acceso y prueba de StoreKit con el diseño de
+  Cofre de Sueños y localización en español e inglés; diagnóstico oculto en la
+  distribución pública.
+
+- «Prueba de StoreKit» muestra los datos de cada transacción de administración y
+  permite reembolsar las de Sandbox para repetir la prueba. También se abre
+  desde la pantalla de compra en Debug y TestFlight. Pendiente validar en
+  TestFlight.
+
+- La pantalla de compra del administrador aparece solo al pulsar «Comenzar como
+  administrador» sin acceso; con acceso se abre el Inicio. El cuadro dice 60 días
+  y no repite el precio, y «Restaurar compra» también vuelve a comprobar. Build
+  1.0.0 (9), subido a App Store Connect; pendiente validar en TestFlight.
+
+- La pantalla de compra del administrador pasa al diseño infantil, en claro y
+  oscuro, con un estado propio para la prueba vencida. La prueba gratuita dura
+  60 días en todos los entornos. «Prueba de StoreKit» queda solo en Debug. Se
+  traducen al inglés tres mensajes de compra. Compilación
+  1.0.0 (10), subida a App Store Connect; pendiente validar en TestFlight.

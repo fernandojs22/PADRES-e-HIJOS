@@ -115,7 +115,8 @@
 
     private func catalogGoals() -> [SavingsGoal] {
       guard canDisplay() else { return [] }
-      return bankCatalogState.snapshot.banks.flatMap(\.savingsGoals)
+      // Las metas nuevas se agregan al final: se invierten para ver primero las últimas.
+      return bankCatalogState.snapshot.banks.flatMap { $0.savingsGoals.reversed() }
     }
 
     private func createGoal(
@@ -197,7 +198,8 @@
         let available = LocalMovementLedger.balance(movements, in: bank)
         return SavingsGoal(
           id: goal.id, bankName: goal.bankName, name: goal.name, available: available,
-          target: goal.target, targetDate: goal.targetDate, completed: goal.completedAt != nil)
+          target: goal.target, targetDate: goal.targetDate, completed: goal.completedAt != nil,
+          completedDate: goal.completedAt)
       }
     }
 

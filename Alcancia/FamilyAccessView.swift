@@ -93,7 +93,21 @@
             }
           }
         } else if let selectedFamily, let selectedLedger, !showingExpenseTrial {
-          confirmedHome(for: selectedFamily, ledger: selectedLedger)
+          Group {
+            if selectedFamily.isOwner {
+              // Sin acceso conserva la familia recordada. La compra se ofrece
+              // al pulsar «Comenzar como administrador».
+              AdministratorPurchaseGate(noAccess: {
+                AnyView(NavigationStack {
+                  WelcomePreviewView(sharing: store, onFamilySelected: open)
+                })
+              }) {
+                confirmedHome(for: selectedFamily, ledger: selectedLedger)
+              }
+            } else {
+              confirmedHome(for: selectedFamily, ledger: selectedLedger)
+            }
+          }
           .opacity(canUseSession ? 1 : 0)
           .allowsHitTesting(canUseSession)
           .accessibilityHidden(!canUseSession)
@@ -486,6 +500,8 @@
     let mode: Mode
     let onFamilySelected: (FamilySharingStore.Membership) -> Void
     @State private var checkedAccess = false
+    @State private var startedAutomaticCheck = false
+    @State private var ownerAwaitingAccess: FamilySharingStore.Membership?
 
     private var eligibleFamilies: [FamilySharingStore.Membership] {
       store.memberships.filter(mode.includes)
@@ -493,6 +509,53 @@
 
     private var createFamilyTitle: String {
       store.ownFamilyIsArchived ? "Crear otra familia" : "Crear familia"
+    }
+
+    /// Familia que puede abrirse sin preguntar: solo si iCloud confirmó el acceso
+    /// y la cuenta es dueña de exactamente una.
+    static func automaticFamily(
+      in memberships: [FamilySharingStore.Membership], isConfirmed: Bool
+    ) -> FamilySharingStore.Membership? {
+      let owned = memberships.filter(\.isOwner)
+      return isConfirmed && owned.count == 1 ? owned.first : nil
+    }
+
+    private func waitForStore() async {
+      while store.isBusy, !Task.isCancelled {
+        try? await Task.sleep(for: .milliseconds(250))
+      }
+    }
+
+    private func openOwnFamilyIfConfirmed() async {
+      guard mode == .administrator, !startedAutomaticCheck else { return }
+      startedAutomaticCheck = true
+      await waitForStore()
+      guard !Task.isCancelled else { return }
+      // Salir de la pantalla no debe interrumpir la consulta a iCloud a medias.
+      await Task { await store.refresh() }.value
+      await waitForStore()
+      guard !Task.isCancelled,
+        let family = Self.automaticFamily(
+          in: store.memberships,
+          isConfirmed: store.accountLedgerKey != nil && !store.ledgerAccessNeedsCheck)
+      else { return }
+      onFamilySelected(family)
+    }
+
+    /// El administrador sin compra pasa primero por la pantalla de compra.
+    private func select(_ family: FamilySharingStore.Membership) {
+      if family.isOwner && !AdministratorPurchaseStore.shared.hasAccess {
+        ownerAwaitingAccess = family
+      } else {
+        onFamilySelected(family)
+      }
+    }
+
+    private func openAfterPurchase(_ family: FamilySharingStore.Membership) async {
+      await waitForStore()
+      guard !Task.isCancelled else { return }
+      if store.memberships.contains(family) { onFamilySelected(family) }
+      ownerAwaitingAccess = nil
     }
 
     var body: some View {
@@ -534,9 +597,6 @@
           }
           .buttonStyle(DreamPressStyle())
           .disabled(store.isBusy)
-          .task {
-            if store.accountLedgerKey == nil { await store.refresh() }
-          }
         }
 
         Button {
@@ -550,7 +610,7 @@
             guard !store.isBusy else { return }
             checkedAccess = true
             if eligibleFamilies.count == 1, let family = eligibleFamilies.first {
-              onFamilySelected(family)
+              select(family)
             }
           }
         } label: {
@@ -575,7 +635,7 @@
             DreamFieldLabel(title: mode == .recovery ? "Elige tu familia" : "Familias")
             ForEach(eligibleFamilies) { membership in
               Button {
-                onFamilySelected(membership)
+                select(membership)
               } label: {
                 HStack {
                   familyAccessLabel(for: membership)
@@ -592,6 +652,20 @@
         }
       }
       .navigationTitle(mode.title)
+      .task { await openOwnFamilyIfConfirmed() }
+      .navigationDestination(
+        isPresented: Binding {
+          ownerAwaitingAccess != nil
+        } set: { isPresented in
+          if !isPresented { ownerAwaitingAccess = nil }
+        }
+      ) {
+        if let family = ownerAwaitingAccess {
+          AdministratorPurchaseGate {
+            ProgressView().task { await openAfterPurchase(family) }
+          }
+        }
+      }
     }
 
     private func createFamily(_ name: String?, _ profile: FamilyOnboardingProfile) async throws {

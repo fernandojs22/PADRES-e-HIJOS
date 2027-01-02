@@ -1,5 +1,30 @@
 # Instrucciones para agentes
 
+## Pendiente: transferencia de datos JSON
+
+Implementar en el perfil del administrador una opción para exportar e importar
+alcancías, movimientos, metas y demás datos necesarios entre dispositivos y
+entre los entornos de Debug y Release. Mantener el diseño aprobado y comprobar
+la identidad y los permisos de la familia de destino. La importación debe
+permitir asociar de forma explícita cada alcancía personal con el miembro
+correcto, conservar la autoría y las anulaciones, y evitar duplicados al
+repetirse mediante identificadores estables. Definir y validar la conciliación
+de cambios, metas eliminadas y sincronización pendiente antes de escribir en
+CloudKit. Compilar y probar en Debug y Release. Esta función aún no está
+implementada.
+
+## Seguimiento de StoreKit para publicación
+
+El creador confirmó que realizó las comprobaciones pendientes indicadas para
+la compilación final en TestFlight. App Store Connect tiene capturas de la
+pantalla de compra y notas para el equipo de revisión en los productos de
+prueba gratuita y desbloqueo. Cofre de Sueños 1.0.0 (10) y ambos productos
+fueron enviados a revisión de Apple; la aprobación está pendiente. El
+lanzamiento está configurado como manual y no será automático al aprobarse.
+El desbloqueo está configurado en US$4.99 para Estados Unidos y República
+Dominicana. La causa técnica de la persistencia anterior del desbloqueo en
+Sandbox no se ha identificado.
+
 ## Estado del repositorio
 
 La primera prueba de la aplicación está en desarrollo; existen el proyecto de
@@ -1100,6 +1125,20 @@ En el Inicio infantil del administrador se muestran como máximo cuatro
 tarjetas por página (2 × 2; en iPad horizontal, 4 en fila). Con más, se desliza
 y asoma el borde de la siguiente. Así los botones y la actividad no bajan.
 
+### Carrusel en Alcancías y Metas (31 de diciembre de 2026)
+
+Usa `DreamPager` (`Design/DreamCards.swift`), igual que el Inicio: pasa de
+página cuando no caben y asoma el borde de la siguiente.
+
+- Alcancías: cuatro por página (en iPad horizontal, en fila). Con páginas,
+  «Agregar alcancía» y «Ver invitaciones» van debajo, también en iPad.
+- En iPhone todas las tarjetas miden igual: la meta va en una línea bajo el
+  saldo y, sin meta, dice «Sin metas definidas». Si el nombre es largo, la
+  etiqueta «Personal» o «Compartida» se cambia por su icono.
+- Metas: dos en progreso y dos completadas por página, las más recientes
+  primero. Las metas familiares no guardan fecha de creación: el orden de las
+  que están en progreso es el más reciente dentro de cada alcancía.
+
 ### iPhone angosto (29 de diciembre de 2026)
 
 El creador reportó, con una captura del iPhone 13 de su hijo, piezas encimadas.
@@ -1461,15 +1500,15 @@ quedan como referencia para cuando se inicie esta fase.
   «Prepare for Submission», con disponibilidad seleccionada para todos los
   territorios. La prueba tiene precio cero y el desbloqueo US$0.99 para la
   beta. Ese precio es la configuración real del producto y debe revisarse
-  antes de publicar, cuando el objetivo es US$4.15. La ficha de la prueba utiliza un nombre sin duración; la beta indica
+  antes de publicar; después se estableció US$4.99. La ficha de la prueba utiliza un nombre sin duración; la beta indica
   explícitamente una hora. Falta verificar compras y restauración y
   completar los datos necesarios para revisión de Apple.
 - Para la próxima prueba de StoreKit, el creador eligió la versión 1.0.0
   con compilación 1. Confirmar que App Store Connect acepte esa combinación
   antes de distribuirla, pues ya existen compilaciones beta 1.8.6.
 - Pendiente de validación: StoreKit para la prueba y el desbloqueo del
-  administrador. En pruebas se usarán una hora y US$0.99;
-  en producción, 60 días y el precio objetivo de US$4.15.
+  administrador. La prueba dura 60 días en todos los entornos y el precio
+  definitivo es US$4.99.
 - `AdministratorPurchaseStore` consulta productos, verifica transacciones
   y ofrece restauración. El archivo
   `Configuracion/Administrador-pruebas.storekit` describe los productos
@@ -1495,7 +1534,7 @@ quedan como referencia para cuando se inicie esta fase.
   prueba, ofrecer **60 días gratis** de administración. Antes de que acepte,
   mostrar la duración, qué funciones dejarán de estar disponibles al vencer
   y el precio localizado del desbloqueo permanente. El precio objetivo del
-  pago único es **US$4.15**.
+  pago único es **US$4.99** en la tienda de Estados Unidos.
 - Motivación interna del precio: US$4.15 hace referencia al 15 de abril,
   cumpleaños del hijo del creador. Mantener esta explicación únicamente en
   `AGENTS.md`, fuera de la interfaz, las notificaciones y cualquier otro
@@ -1506,10 +1545,9 @@ quedan como referencia para cuando se inicie esta fase.
   StoreKit. Habilitar la administración tras verificar la transacción
   correspondiente. Mantener «Tengo una invitación» y la recuperación del
   acceso de miembros sin pantalla de compra.
-- Para las pruebas de StoreKit, usar una duración de una hora y un precio
-  de US$0.99 para el desbloqueo de prueba. Los valores de producción siguen
-  siendo 60 días y el precio objetivo de US$4.15. Validar vencimiento y
-  restauración antes de distribuir.
+- Desde la compilación 10 la prueba dura 60 días en todos los entornos, también
+  en Sandbox y TestFlight. Hasta la 9 duraba una hora en pruebas. El precio
+  definitivo es US$4.99. El vencimiento se comprueba con pruebas de fechas.
 - Ofrecer «Restaurar compra» para el administrador que reinstala o cambia
   de dispositivo con la cuenta que compró en App Store. La compra habilita
   la función de administrar, no el acceso a una familia concreta. CloudKit
@@ -1520,9 +1558,8 @@ quedan como referencia para cuando se inicie esta fase.
   tratamiento explícito. Mantener la recuperación de datos y el acceso por
   invitación sujetos a sus permisos y evitar borrar datos por un cambio de
   licencia. Antes del lanzamiento, verificar si App Store Connect permite
-  el punto exacto de US$4.15, mostrar siempre el precio que devuelve StoreKit
-  y probar el vencimiento, la compra y la restauración. Si el precio exacto
-  no está disponible, acordar el precio con el creador. No habilitar cobros
+  el precio de US$4.99 configurado en App Store Connect, mostrar siempre el precio
+  que devuelve StoreKit y probar el vencimiento, la compra y la restauración. No habilitar cobros
   durante la prueba de identidad.
 - La compra única de administración y la futura suscripción avanzada son
   productos distintos. Consultar las [reglas de Apple][app-store-purchase]
@@ -2015,3 +2052,158 @@ de comprobarse. No se pueden recuperar datos que nunca llegaron a iCloud.
 La corrección compiló en Debug y Release y las dos pruebas locales de
 preferencias pasaron. La publicación del esquema y la validación en TestFlight
 quedan pendientes de aprobación y ejecución.
+
+Con autorización del creador, CloudKit confirmó el despliegue completo del
+esquema a Production. Incluyó `FamilyPrivatePreferences`, el campo
+`quickAmounts`, índices y cambios de roles revisados. La recuperación en un
+usuario real sigue pendiente; no borrar la app antes de confirmar el respaldo.
+
+La beta 1.0.0 (4), con la recuperación de perfil, se archivó y se subió a
+App Store Connect. La última consulta mostró «Processing»; la asignación a
+Pruebas internas y la validación en dispositivos quedan pendientes.
+
+El creador indicó que el botón «Restaurar compra» funcionó. La compra ya se
+había reconocido tras reinstalar; queda pendiente una prueba independiente de
+restauración y vencimiento desde una cuenta sandbox sin compras. Al intentar
+administrar la cuenta sandbox, iOS mostró «No se puede conectar» y el reintento
+repitió el error. No se ha identificado la causa ni se ha borrado el historial.
+El creador informó que compartió el build 1.0.0 (4) en Pruebas internas.
+
+### Control de acceso de StoreKit
+
+El creador confirmó en TestFlight, con una cuenta Sandbox nueva, la prueba de
+una hora, su vencimiento, la compra de US$0.99 y la restauración después de
+reinstalar. También recuperó apodo, año de nacimiento y avatar. Para utilizar
+la cuenta Sandbox en TestFlight, cerró sesión únicamente en Contenido y compras.
+
+El acceso del administrador requiere una prueba vigente o desbloqueo verificado,
+tanto al comenzar como al recuperar una familia; el miembro entra gratuitamente.
+El bloqueo conserva los datos. La entrada vigente se describe en «Entrada y
+pantalla de compra del administrador». Está
+pendiente validar el bloqueo real y el acceso del miembro en la nueva beta. Antes
+de publicar, validar la disponibilidad de los productos. Los 60 días rigen en
+todos los entornos desde la compilación 10.
+Debug y Release compilaron y pasaron dos pruebas automatizadas de duración y
+vencimiento. La nueva versión todavía no se ha subido a TestFlight.
+
+### Precio definitivo de StoreKit
+
+App Store Connect mostró que el producto de prueba es gratuito y no consumible;
+la app calculaba entonces 60 días en producción y una hora en Sandbox; desde la
+compilación 10 son 60 días en todos los entornos.
+El 1 de enero de 2027 se buscó US$4.15 entre todos los precios adicionales del
+producto de desbloqueo con Estados Unidos como base y no apareció. Los valores
+adyacentes disponibles son US$4.09 y US$4.19. No se cambió el precio de
+prueba de US$0.99; queda pendiente que el creador elija el precio definitivo y
+validar el funcionamiento de producción y los productos antes de publicar.
+
+El creador eligió US$4.99 como precio definitivo. El 1 de enero de 2027 se
+configuró y verificó en App Store Connect como precio vigente del desbloqueo
+para Estados Unidos y República Dominicana. Apple calcula precios por región.
+Este importe reemplaza el objetivo anterior de US$4.15; su motivación personal
+permanece registrada solo como antecedente. El producto continúa en preparación
+para envío y la prueba de 60 días en producción sigue pendiente de validación.
+
+Las pantallas de prueba y desbloqueo de StoreKit usan las tarjetas, el cofre y
+los botones adaptables de Cofre de Sueños. Desde la compilación 10 «Prueba de
+StoreKit» existe solo en Debug; no reemplaza la pantalla de compra ni la
+restauración. Validar visualmente ambos idiomas,
+modos de color, tamaños accesibles y estados en dispositivos antes de publicar.
+Debug y Release compilaron tras el rediseño y las tres pruebas focalizadas de
+StoreKit pasaron; falta la validación visual y funcional en dispositivos.
+
+### Diagnóstico y reembolso de prueba de StoreKit
+
+El 1 de enero de 2027 el creador informó que, tras borrar el historial Sandbox,
+TestFlight seguía mostrando «Administración desbloqueada». Con su aprobación,
+«Prueba de StoreKit» lista las transacciones del desbloqueo y de la prueba:
+`environment`, `id`, `originalID`, fechas, `ownershipType`, `revocationDate` y
+si siguen en `currentEntitlements`.
+
+- «Reembolsar compra de prueba» aparece solo en transacciones verificadas, sin
+  revocar y con `environment == .sandbox`. No habilitarlo para producción.
+- El acceso no cambió: `refresh()` ya descarta las transacciones revocadas del
+  desbloqueo y de la prueba.
+- **Desde la compilación 10, por pedido del creador, el diagnóstico solo existe
+  en Debug.** `AdministratorPurchaseDiagnostics.swift` y sus enlaces están dentro
+  de `#if DEBUG`, así que su código no se compila en Release. En TestFlight solo
+  las compilaciones 8 y 9 permiten ver el diagnóstico y reembolsar.
+- En Debug la pantalla de compra también abre el diagnóstico, porque un
+  reembolso puede retirar el acceso a Mi perfil.
+- Para repetir la prueba gratuita hay que reembolsar las dos compras.
+- La compilación 1.0.0 (8), con este diagnóstico, se subió a App Store Connect
+  el 1 de enero de 2027, con CloudKit y avisos en Production. Xcode solo advirtió
+  que desde abril de 2027 hará falta el SDK de iOS 27. Falta confirmar que Apple
+  terminó de procesarla.
+- Pendiente validar el reembolso en TestFlight con la compilación 9. La causa de que persistiera el
+  desbloqueo no está confirmada.
+
+### Entrada y pantalla de compra del administrador
+
+El 1 de enero de 2027 el creador pidió estos cambios a partir de `IMG_0012.PNG`.
+El build 1.0.0 (9) los incluye y se subió ese día a App Store Connect, con
+CloudKit y avisos en Production. Xcode solo repitió la advertencia sobre el SDK
+de iOS 27. Falta confirmar que Apple terminó de procesarlo.
+
+- La compra aparece solo tras pulsar «Comenzar como administrador» y comprobar
+  que no hay acceso. Una familia de administrador recordada y sin acceso abre
+  Bienvenida, sin borrar la sesión recordada (`noAccess` en
+  `AdministratorPurchaseGate`). También ocurre si la prueba vence en uso.
+- Con acceso, «Comenzar como administrador» consulta iCloud una vez y abre el
+  Inicio si la cuenta confirmada es dueña de exactamente una familia. Sin
+  familia ofrece crearla; si iCloud falla, queda «Comprobar mi acceso».
+- En «Recuperar acceso», la familia propia sin compra lleva a la pantalla de
+  compra. Las familias invitadas entran gratis.
+- El cuadro dice siempre «Prueba gratis de 60 días» y no repite el precio, que
+  queda en el botón. Desde la compilación 10 dura 60 días también en Sandbox.
+- «Restaurar compra» es el único botón de comprobación: llama a
+  `AppStore.sync()`, refresca los derechos y recarga los productos aunque la
+  sincronización falle. No llamar a `AppStore.sync()` automáticamente, porque
+  puede pedir la contraseña. Apple exige conservar la restauración.
+- Pendiente validar en TestFlight la compra, la restauración, la entrada con una
+  familia real de iCloud y el acceso gratuito de un miembro con invitación.
+
+### Diseño infantil de la compra y prueba de 60 días
+
+El 1 de enero de 2027 el creador pidió un diseño infantil para la pantalla de
+compra, retirar el enlace de StoreKit de Release y activar los 60 días. Están en
+la compilación 1.0.0 (10), subida ese día a App Store Connect a las 12:36 p. m.,
+con CloudKit y avisos en Production. Xcode solo repitió la advertencia 90725
+sobre el SDK de iOS 27. Falta confirmar que Apple terminó de procesarla.
+
+- `AdministratorPurchaseScreen.swift` usa `DreamEntryPage`: paisaje con el cofre
+  y dos personajes, condiciones de la prueba, tres funciones del administrador y
+  los botones. Una columna en iPhone y dos en iPad horizontal. No agrega activos.
+- La prueba vencida tiene tarjeta rosada, recuerda que los datos siguen guardados
+  y deja el desbloqueo como botón principal.
+- El precio viene de StoreKit y aparece solo en «Desbloquear por …».
+- `trialEnd(purchased:)` suma 60 días a `originalPurchaseDate` en cualquier
+  entorno. Una prueba de una hora ya vencida en TestFlight vuelve a estar activa
+  hasta cumplir 60 días desde su inicio.
+- El control de acceso está en `AdministratorPurchaseGate.swift` y no cambió.
+- La pantalla es única para todos, porque aparece antes de elegir el diseño. El
+  modo sencillo no cambió.
+- Capturas en `design/mockups/fase-1/infantil10-compra-admin-*`. En el iPad con
+  iOS 18.5 los productos no cargaron; la captura «botones-ejemplo» usa botones
+  fijos de una copia temporal, solo para revisar la distribución.
+- Pendiente validar en TestFlight con la 10: los 60 días, la compra, la
+  restauración, la entrada con una familia real, el acceso gratuito de un
+  miembro y que no aparezca «Prueba de StoreKit».
+
+### Distribución inicial y privacidad DSA
+
+Por decisión del creador, la disponibilidad inicial excluye los 27 países de la
+Unión Europea para proteger su dirección personal; se podrán añadir más adelante
+tras revisar los datos públicos y los requisitos aplicables. App Store Connect
+confirmó 148 países o regiones disponibles al publicar, entre ellos República
+Dominicana y Estados Unidos, y los 27 países de la UE como no disponibles. La
+incorporación automática de futuros territorios quedó desactivada. La app no
+se publicó ni se envió a revisión con este cambio. El estado DSA seguía en
+revisión; antes de ampliar a la UE, revisar dirección, teléfono y correo que
+Apple mostrará y considerar un apartado postal verificable.
+
+**Pendiente antes de habilitar los 27 países de la Unión Europea:** sustituir
+la dirección personal que Apple publicaría por un apartado postal verificable,
+aportar la documentación que Apple solicite y confirmar que la nueva dirección
+quede verificada. Revisar también el teléfono y correo públicos antes de
+ampliar la disponibilidad.

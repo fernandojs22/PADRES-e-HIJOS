@@ -551,6 +551,8 @@
         SavingsGoal(
           id: goal.id, bankName: displayName, name: goal.name, available: balance,
           target: goal.target, targetDate: goal.targetDate, completed: goal.completed,
+          // El gasto de completar una meta lleva su mismo identificador.
+          completedDate: movements.first { $0.id == goal.id }?.date,
           catalogBankID: id, catalogShared: personalOwner == nil, currency: currency,
           symbol: goal.symbol)
       }
@@ -613,7 +615,10 @@
           .accessibilityElement(children: .contain)
           .accessibilityLabel("Tipo de alcancía")
           let banks = state.administratorBanks.filter(filter.includes)
-          if layout.isTablet {
+          let paged = banks.count > Self.pageSize
+          if paged {
+            bankPages(banks)
+          } else if layout.isTablet {
             DreamGrid(
               items: cells(for: banks), columns: layout == .tabletLandscape ? 3 : 2, spacing: 18,
               stretchesLastRow: false
@@ -637,9 +642,17 @@
           if banks.isEmpty, !state.busy {
             emptyMessage.dreamFont(16).foregroundStyle(Palette.muted)
           }
-          if catalog.family.isOwner, !layout.isTablet {
-            addMenu(asCard: false)
-            invitationsLink
+          if catalog.family.isOwner {
+            if !layout.isTablet {
+              addMenu(asCard: false)
+              invitationsLink
+            } else if paged {
+              // Con páginas, las acciones quedan fijas debajo y siempre a la vista.
+              DreamPair(spacing: 16) {
+                addMenu(asCard: false)
+                invitationsLink
+              }
+            }
           }
         }
         if state.busy && state.snapshot.banks.isEmpty {
@@ -660,6 +673,23 @@
           inviting = false
         }
       }
+    }
+
+    private static let pageSize = 4
+
+    /// Cuatro alcancías por página: en fila en iPad horizontal, 2 × 2 en vertical.
+    private func bankPages(_ banks: [FamilyBank]) -> some View {
+      let spacing: CGFloat = layout.isTablet ? 18 : 10
+      return DreamPager(
+        items: banks, pageSize: Self.pageSize, spacing: spacing, label: "Alcancías de la familia"
+      ) { page in
+        DreamGrid(
+          items: page,
+          columns: layout == .tabletLandscape ? Self.pageSize : (layout.isTablet ? 2 : 1),
+          spacing: spacing, stretchesLastRow: false
+        ) { bankLink($0) }
+      }
+      .id(filter)
     }
 
     private func cells(for banks: [FamilyBank]) -> [Cell] {
@@ -714,7 +744,7 @@
         if layout.isTablet {
           DreamBankCard(bank: value, showsGoal: true).frame(minHeight: 290)
         } else {
-          DreamBankRow(bank: value)
+          DreamBankRow(bank: value, showsGoal: true)
         }
       }
       .buttonStyle(DreamPressStyle())
@@ -862,7 +892,6 @@
     }
 
     private static let pageSize = 4
-    private static let peek: CGFloat = 30
     let catalog: FamilyBankCatalog
     let state: FamilyBankCatalogState
     let isActive: () -> Bool
@@ -881,10 +910,13 @@
           }
           if catalog.family.isOwner {
             let cells = ownerCells
-            if cells.count > Self.pageSize {
-              pages(of: cells)
-            } else {
-              grid(cells, columns: columns(for: cells.count))
+            DreamPager(
+              items: cells, pageSize: Self.pageSize, spacing: layout.isTablet ? 16 : 12,
+              label: "Alcancías de la familia"
+            ) { page in
+              grid(
+                page, columns: columns(for: cells.count),
+                stretches: cells.count <= Self.pageSize)
             }
           } else {
             ForEach(state.snapshot.banks.filter { $0.personalOwner == nil }) { bankLink($0) }
@@ -913,7 +945,7 @@
       layout == .tabletLandscape ? max(min(count, Self.pageSize), 1) : 2
     }
 
-    private func grid(_ cells: [Cell], columns: Int, stretches: Bool = true) -> some View {
+    private func grid(_ cells: [Cell], columns: Int, stretches: Bool) -> some View {
       DreamGrid(
         items: cells, columns: columns, spacing: layout.isTablet ? 16 : 12,
         stretchesLastRow: stretches
@@ -927,29 +959,6 @@
         case .bank(let bank): bankLink(bank)
         }
       }
-    }
-
-    /// Con más de cuatro, se pasa de página y asoma el borde de la siguiente.
-    private func pages(of cells: [Cell]) -> some View {
-      let spacing: CGFloat = layout.isTablet ? 16 : 12
-      return ScrollView(.horizontal) {
-        HStack(alignment: .top, spacing: spacing) {
-          ForEach(Array(stride(from: 0, to: cells.count, by: Self.pageSize)), id: \.self) { start in
-            grid(
-              Array(cells[start..<min(start + Self.pageSize, cells.count)]),
-              columns: columns(for: cells.count), stretches: false
-            )
-            .containerRelativeFrame(.horizontal) { width, _ in width - spacing - Self.peek }
-          }
-        }
-        .scrollTargetLayout()
-        // Deja sitio a las sombras de las tarjetas.
-        .padding(.vertical, 8)
-      }
-      .scrollTargetBehavior(.viewAligned)
-      .scrollIndicators(.hidden)
-      .padding(.vertical, -8)
-      .accessibilityLabel("Alcancías de la familia")
     }
 
     private func bankLink(_ bank: FamilyBank) -> some View {

@@ -27,10 +27,10 @@ struct DreamBankCard: View {
           // En tarjetas angostas, la etiqueta se cambia por su icono.
           ViewThatFits(in: .horizontal) {
             (bank.shared ? DreamTag.shared : DreamTag.personal).fixedSize()
-            badge
+            BankBadge(shared: bank.shared)
           }
         } else {
-          badge
+          BankBadge(shared: bank.shared)
         }
       }
       Text(verbatim: bank.name).dreamFont(large ? 20 : 17.5, .bold, relativeTo: .headline)
@@ -50,43 +50,83 @@ struct DreamBankCard: View {
     .dreamCard(bank.tint.card, padding: large ? 17 : 14, radius: large ? 28 : 24)
     .accessibilityElement(children: .combine)
   }
-
-  private var badge: some View {
-    Image(systemName: bank.shared ? "person.2.fill" : "star.fill")
-      .font(.system(size: 12, weight: .bold))
-      .foregroundStyle(bank.shared ? Color(light: 0x50359F, dark: 0xCDBEFF) : Color(light: 0x154A96, dark: 0xA9CEFF))
-      .padding(.horizontal, 10)
-      .frame(height: 27)
-      .background(bank.shared ? Palette.lilac : Color(light: 0xEAF4FF, dark: 0x28456F), in: Capsule())
-      .accessibilityLabel(bank.shared ? "Alcancía compartida" : "Alcancía personal")
-  }
 }
 
-/// Alcancía en una fila completa, con su primera meta en camino.
+/// Alcancía en una fila completa. Con `showsGoal`, todas miden igual, tengan meta o no.
 struct DreamBankRow: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   let bank: BankPresentation
+  var showsGoal = false
 
   var body: some View {
     let layout = dynamicTypeSize.isAccessibilitySize
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
       : AnyLayout(HStackLayout(spacing: 12))
-    VStack(alignment: .leading, spacing: 10) {
-      layout {
-        DreamAvatar(avatar: bank.avatar, size: 66)
-        VStack(alignment: .leading, spacing: 1) {
-          Text(verbatim: bank.name).dreamFont(17.5, .bold, relativeTo: .headline).lineLimit(2)
-          Text(verbatim: bank.balance).dreamFont(26, .heavy, relativeTo: .title)
-            .lineLimit(1).minimumScaleFactor(0.5)
+    layout {
+      DreamAvatar(avatar: bank.avatar, size: 66)
+      VStack(alignment: .leading, spacing: 2) {
+        // La etiqueta se cambia por su icono antes que cortar el nombre.
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: 8) {
+            name.fixedSize()
+            Spacer(minLength: 0)
+            (bank.shared ? DreamTag.shared : DreamTag.personal).fixedSize()
+          }
+          HStack(spacing: 8) {
+            name
+            Spacer(minLength: 0)
+            BankBadge(shared: bank.shared)
+          }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        bank.shared ? DreamTag.shared : DreamTag.personal
+        .frame(minHeight: 28)
+        Text(verbatim: bank.balance).dreamFont(26, .heavy, relativeTo: .title)
+          .lineLimit(1).minimumScaleFactor(0.5)
+        if showsGoal { goalLine }
       }
-      if let goal = bank.goal { BankGoalStrip(goal: goal) }
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
     .foregroundStyle(Palette.ink)
-    .dreamCard(bank.tint.card, padding: 14)
+    .dreamCard(bank.tint.card, padding: showsGoal ? 10 : 14)
     .accessibilityElement(children: .combine)
+  }
+
+  private var name: some View {
+    Text(verbatim: bank.name).dreamFont(17.5, .bold, relativeTo: .headline)
+      .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.8)
+  }
+
+  private var goalLine: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      if let goal = bank.goal {
+        HStack(spacing: 4) {
+          Text(verbatim: "\(goal.displaySymbol) \(goal.name)").lineLimit(1)
+          Spacer(minLength: 4)
+          Text(verbatim: "\(goal.percent)%")
+        }
+        .dreamFont(14.5, .bold, relativeTo: .subheadline)
+        DreamProgressBar(value: goal.progress, height: 7)
+      } else {
+        Text("Sin metas definidas").dreamFont(14.5, .medium, relativeTo: .subheadline)
+          .foregroundStyle(Palette.cardMuted).lineLimit(1)
+        // Guarda el sitio de la barra para igualar la altura.
+        Color.clear.frame(height: 7)
+      }
+    }
+  }
+}
+
+/// Icono que reemplaza la etiqueta cuando no hay sitio.
+private struct BankBadge: View {
+  let shared: Bool
+
+  var body: some View {
+    Image(systemName: shared ? "person.2.fill" : "star.fill")
+      .font(.system(size: 12, weight: .bold))
+      .foregroundStyle(shared ? Color(light: 0x50359F, dark: 0xCDBEFF) : Color(light: 0x154A96, dark: 0xA9CEFF))
+      .padding(.horizontal, 10)
+      .frame(height: 27)
+      .background(shared ? Palette.lilac : Color(light: 0xEAF4FF, dark: 0x28456F), in: Capsule())
+      .accessibilityLabel(shared ? "Alcancía compartida" : "Alcancía personal")
   }
 }
 
@@ -107,7 +147,7 @@ private struct BankGoalStrip: View {
           DreamProgressBar(value: goal.progress, height: 9)
         }
       } else {
-        Text("Todavía no tiene metas.").dreamFont(14.5, .medium, relativeTo: .subheadline)
+        Text("Sin metas definidas").dreamFont(14.5, .medium, relativeTo: .subheadline)
           .foregroundStyle(Palette.cardMuted)
           .frame(maxWidth: .infinity, minHeight: 38, alignment: .leading)
       }
@@ -143,6 +183,40 @@ struct DreamGrid<Item: Identifiable, Cell: View>: View {
         }
         .fixedSize(horizontal: false, vertical: true)
       }
+    }
+  }
+}
+
+/// Páginas que se deslizan de lado. Con más de una, asoma el borde de la siguiente.
+struct DreamPager<Item: Identifiable, Page: View>: View {
+  let items: [Item]
+  let pageSize: Int
+  var spacing: CGFloat = 12
+  let label: LocalizedStringKey
+  @ViewBuilder let page: ([Item]) -> Page
+
+  private let peek: CGFloat = 30
+
+  var body: some View {
+    if items.count <= pageSize {
+      page(items)
+    } else {
+      ScrollView(.horizontal) {
+        HStack(alignment: .top, spacing: spacing) {
+          ForEach(Array(stride(from: 0, to: items.count, by: pageSize)), id: \.self) { start in
+            page(Array(items[start..<min(start + pageSize, items.count)]))
+              .containerRelativeFrame(.horizontal) { width, _ in width - spacing - peek }
+          }
+        }
+        .scrollTargetLayout()
+        // Deja sitio a las sombras de las tarjetas.
+        .padding(.vertical, 8)
+      }
+      .scrollTargetBehavior(.viewAligned)
+      .scrollIndicators(.hidden)
+      .padding(.vertical, -8)
+      .accessibilityElement(children: .contain)
+      .accessibilityLabel(label)
     }
   }
 }

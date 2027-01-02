@@ -45,7 +45,10 @@ Estado y pendientes al crear este archivo (27 de diciembre de 2026); confirmar
 los vigentes en `AGENTS.md`:
 
 - Módulos 7, 8 y 9 cerrados en Release. La última compilación registrada en
-  TestFlight es 1.8.6 (10).
+  TestFlight es 1.0.0 (10): prueba de 60 días en todos los entornos, pantalla de
+  compra infantil y «Prueba de StoreKit» solo en Debug. Falta validar allí la
+  compra, la restauración y la entrada del administrador y del miembro. El
+  reembolso de prueba solo se puede validar con la 1.0.0 (9).
 - Pendiente la validación entre dos cuentas de iCloud en CloudKit Production.
 - La app sigue el modo oscuro del sistema. Usar colores de `Palette` o
   `ClassicPalette`, nunca `.white` como fondo: reglas en «Interfaz y activos»

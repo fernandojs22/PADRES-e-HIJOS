@@ -1,6 +1,54 @@
 {
   "sourceLanguage" : "es",
   "strings" : {
+    "gratis" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "free"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gratis"
+          }
+        }
+      }
+    },
+    "60 días" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "60 days"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "60 días"
+          }
+        }
+      }
+    },
+    "ahorrando!" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "saving!"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ahorrando!"
+          }
+        }
+      }
+    },
     "\nCódigo para «Tengo una invitación»: %@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -247,6 +295,22 @@
     },
     "¡META\nCOMPLETADA!" : {
 
+    },
+    "¡Sigue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Sigue"
+          }
+        }
+      }
     },
     "¡Sigue ahorrando!" : {
       "localizations" : {
@@ -614,6 +678,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "¿Te invitaron?"
+          }
+        }
+      }
+    },
+    "¿Y al terminar?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What happens next?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Y al terminar?"
           }
         }
       }
@@ -1190,6 +1270,22 @@
         }
       }
     },
+    "Administración desbloqueada" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Administration unlocked"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Administración desbloqueada"
+          }
+        }
+      }
+    },
     "Administrador" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1224,7 +1320,20 @@
       }
     },
     "Administrar mi familia" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage my family"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Administrar mi familia"
+          }
+        }
+      }
     },
     "Agregar alcancía" : {
       "localizations" : {
@@ -2361,6 +2470,38 @@
         }
       }
     },
+    "Consultando App Store…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking the App Store…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consultando App Store…"
+          }
+        }
+      }
+    },
+    "Crea alcancías personales y compartidas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create personal and shared piggy banks"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea alcancías personales y compartidas"
+          }
+        }
+      }
+    },
     "Código" : {
       "localizations" : {
         "en" : {
@@ -2437,6 +2578,23 @@
         }
       }
     },
+    "Comenzar prueba gratis" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start free trial"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comenzar prueba gratis"
+          }
+        }
+      }
+    },
     "Cómo funcionaría" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2449,6 +2607,17 @@
       }
     },
     "Compartida" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shared"
+          }
+        }
+      }
+    },
+    "Compartidas" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2553,6 +2722,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You completed the example."
+          }
+        }
+      }
+    },
+    "Compra y restauración de prueba" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test purchase and restore"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compra y restauración de prueba"
           }
         }
       }
@@ -3730,6 +3915,55 @@
         }
       }
     },
+    "Desbloquea la administración para continuar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock administration to continue."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desbloquea la administración para continuar."
+          }
+        }
+      }
+    },
+    "Desbloquear por %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock for %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desbloquear por %@"
+          }
+        }
+      }
+    },
+    "Desbloqueo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desbloqueo"
+          }
+        }
+      }
+    },
     "Descartar cambios" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3878,6 +4112,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Detalle del movimiento"
+          }
+        }
+      }
+    },
+    "Diagnóstico de transacciones" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transaction diagnostics"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diagnóstico de transacciones"
           }
         }
       }
@@ -6343,6 +6593,22 @@
         }
       }
     },
+    "Invita a tu familia y elige sus permisos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invite your family and choose their permissions"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invita a tu familia y elige sus permisos"
+          }
+        }
+      }
+    },
     "Invita a un miembro desde Mi perfil > Administrar familia." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6575,6 +6841,22 @@
         }
       }
     },
+    "La administración se pausa hasta que la desbloquees con un pago único. Tus datos se conservan y los miembros siguen gratis." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Administration pauses until you unlock it with a one-time payment. Your data is kept, and members still use the app for free."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La administración se pausa hasta que la desbloquees con un pago único. Tus datos se conservan y los miembros siguen gratis."
+          }
+        }
+      }
+    },
     "La alcancía aparecerá cuando iCloud confirme el acceso." : {
       "localizations" : {
         "en" : {
@@ -6651,6 +6933,23 @@
         }
       }
     },
+    "La compra está pendiente de aprobación." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The purchase is waiting for approval."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La compra está pendiente de aprobación."
+          }
+        }
+      }
+    },
     "La comprobación falló: iCloud permitió editar el marcador ficticio." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6723,6 +7022,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La fototeca y la cámara estarán disponibles más adelante."
+          }
+        }
+      }
+    },
+    "La hoja de reembolso se cerró sin enviar la solicitud." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The refund sheet closed without sending the request."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La hoja de reembolso se cerró sin enviar la solicitud."
           }
         }
       }
@@ -6869,6 +7184,22 @@
         }
       }
     },
+    "La prueba gratis dura 60 días. Al vencer, el administrador necesita el desbloqueo; los miembros conservan su acceso. Las compras de prueba no tienen cargos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The free trial lasts 60 days. After it ends, the administrator needs to unlock access. Members can still use the app. Test purchases are free."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La prueba gratis dura 60 días. Al vencer, el administrador necesita el desbloqueo; los miembros conservan su acceso. Las compras de prueba no tienen cargos."
+          }
+        }
+      }
+    },
     "La solicitud de metas no corresponde al buzón de esta familia." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6898,6 +7229,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Piggy banks will appear when the access check is complete."
+          }
+        }
+      }
+    },
+    "Las compras todavía no están disponibles." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purchases aren't available yet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las compras todavía no están disponibles."
           }
         }
       }
@@ -7130,6 +7478,22 @@
         }
       }
     },
+    "Los miembros siguen entrando gratis." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Members can still use the app for free."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los miembros siguen entrando gratis."
+          }
+        }
+      }
+    },
     "Los movimientos ficticios se guardan en este dispositivo." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7253,6 +7617,17 @@
         }
       }
     },
+    "Metas completadas" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completed goals"
+          }
+        }
+      }
+    },
     "Metas de ahorro" : {
       "localizations" : {
         "en" : {
@@ -7275,6 +7650,17 @@
       }
     },
     "Metas en camino" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goals in progress"
+          }
+        }
+      }
+    },
+    "Metas en progreso" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
@@ -7718,6 +8104,22 @@
         }
       }
     },
+    "No encontramos una compra para restaurar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We couldn’t find a purchase to restore."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No encontramos una compra para restaurar."
+          }
+        }
+      }
+    },
     "No hay movimientos para estos filtros." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8036,6 +8438,23 @@
         }
       }
     },
+    "No se pudo completar la compra." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The purchase couldn't be completed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo completar la compra."
+          }
+        }
+      }
+    },
     "No se pudo completar la operación." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8098,6 +8517,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The photo preview could not be prepared."
+          }
+        }
+      }
+    },
+    "No se pudo solicitar el reembolso." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The refund could not be requested."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo solicitar el reembolso."
+          }
+        }
+      }
+    },
+    "No se pudo verificar la compra." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The purchase could not be verified."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo verificar la compra."
           }
         }
       }
@@ -8857,6 +9308,23 @@
         }
       }
     },
+    "Probar desbloqueo · %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test unlock · %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probar desbloqueo · %@"
+          }
+        }
+      }
+    },
     "Progreso de %@" : {
       "localizations" : {
         "en" : {
@@ -8905,8 +9373,118 @@
         }
       }
     },
-    "Prueba la administración gratis. Al terminar, puedes desbloquearla con un pago único. Los miembros pueden seguir entrando gratis." : {
-
+    "Prueba activa hasta %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trial active until %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prueba activa hasta %@"
+          }
+        }
+      }
+    },
+    "Prueba de compras" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purchase testing"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prueba de compras"
+          }
+        }
+      }
+    },
+    "Prueba de StoreKit" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StoreKit testing"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prueba de StoreKit"
+          }
+        }
+      }
+    },
+    "Prueba disponible" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trial available"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prueba disponible"
+          }
+        }
+      }
+    },
+    "Prueba gratis" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free trial"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prueba gratis"
+          }
+        }
+      }
+    },
+    "Prueba gratis de 60 días" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "60-day free trial"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prueba gratis de 60 días"
+          }
+        }
+      }
+    },
+    "Prueba vencida" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trial expired"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prueba vencida"
+          }
+        }
+      }
     },
     "Publicar los movimientos y metas" : {
       "extractionState" : "stale",
@@ -9055,6 +9633,38 @@
         }
       }
     },
+    "Reembolsar compra de prueba" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refund test purchase"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reembolsar compra de prueba"
+          }
+        }
+      }
+    },
+    "Reembolso solicitado. Espera unos segundos y comprueba que revocationDate tenga fecha." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refund requested. Wait a few seconds and check that revocationDate has a date."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reembolso solicitado. Espera unos segundos y comprueba que revocationDate tenga fecha."
+          }
+        }
+      }
+    },
     "Regalo" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -9084,6 +9694,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Birthday gift"
+          }
+        }
+      }
+    },
+    "Registra depósitos, gastos y metas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record deposits, expenses, and goals"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registra depósitos, gastos y metas"
           }
         }
       }
@@ -9171,6 +9797,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enter the PIN again"
+          }
+        }
+      }
+    },
+    "Restaurar compra" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore purchase"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar compra"
           }
         }
       }
@@ -9671,6 +10314,54 @@
         }
       }
     },
+    "StoreKit la considera vigente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StoreKit considers it active"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StoreKit la considera vigente"
+          }
+        }
+      }
+    },
+    "StoreKit no devuelve transacciones de administración." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StoreKit returns no administration transactions."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StoreKit no devuelve transacciones de administración."
+          }
+        }
+      }
+    },
+    "StoreKit no la considera vigente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StoreKit does not consider it active"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StoreKit no la considera vigente"
+          }
+        }
+      }
+    },
     "Símbolo" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -9726,6 +10417,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sin fecha"
+          }
+        }
+      }
+    },
+    "Sin metas definidas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No goals set"
           }
         }
       }
@@ -10193,6 +10894,7 @@
       }
     },
     "Todavía no tiene metas." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -10554,6 +11256,22 @@
         }
       }
     },
+    "Tu prueba terminó" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your trial has ended"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu prueba terminó"
+          }
+        }
+      }
+    },
     "Tu rol solo puede registrar gastos en tu propia alcancía." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -10588,6 +11306,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tus alcancías"
+          }
+        }
+      }
+    },
+    "Tus datos siguen guardados" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your data is still saved"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus datos siguen guardados"
           }
         }
       }
@@ -10754,6 +11488,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Use whole amounts without repeats in each list. Empty fields are skipped."
+          }
+        }
+      }
+    },
+    "Usa todas las funciones del administrador." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use every administrator feature."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa todas las funciones del administrador."
           }
         }
       }
@@ -11170,6 +11920,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Check again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a comprobar"
           }
         }
       }

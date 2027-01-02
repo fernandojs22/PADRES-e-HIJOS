@@ -74,13 +74,15 @@ struct ClassicProfileExampleView: View {
         }
       }
       if let sessionSettings { sessionSettings() }
-      if role == .administrator, familyManagement != nil, AdministratorPurchaseTestView.isAvailable {
-        Section {
-          NavigationLink { AdministratorPurchaseTestView() } label: {
-            Label("Prueba de StoreKit", systemImage: "checkmark.seal")
+      #if DEBUG
+        if role == .administrator, familyManagement != nil {
+          Section {
+            NavigationLink { AdministratorPurchaseTestView() } label: {
+              Label("Prueba de StoreKit", systemImage: "checkmark.seal")
+            }
           }
         }
-      }
+      #endif
       if familyManagement != nil && role == .member {
         Section {
           Button(

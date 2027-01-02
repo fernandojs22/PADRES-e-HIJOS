@@ -123,8 +123,10 @@ struct WelcomePreviewView: View {
     VStack(spacing: 14) {
       VStack(spacing: 14) {
         NavigationLink {
-          FamilyAccessView(
-            store: sharing, mode: .administrator, onFamilySelected: onFamilySelected)
+          AdministratorPurchaseGate {
+            FamilyAccessView(
+              store: sharing, mode: .administrator, onFamilySelected: onFamilySelected)
+          }
         } label: {
           DreamButtonLabel(
             "Comenzar como administrador", systemImage: "person.badge.key.fill", height: 60)
